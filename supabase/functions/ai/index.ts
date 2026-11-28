@@ -160,23 +160,24 @@ async function getStyleRef(): Promise<string | null> {
 }
 
 /* Сет книги от клиента: краски и орнамент её текущих буквиц и виньеток (тема + книга) и сама буквица картинкой.
-   Игре — мотив орнамента и образец (краски игры клиент перекрашивает сам при показе), иллюстрациям — краски и мотив.
+   Игре — мотив и узоры орнамента и буквица образцом (игра рисует их сама, картинок не вставляет; краски клиент
+   перекрашивает при показе), иллюстрациям — краски и мотив.
    Всё проверяем: краски — только #rrggbb, мотивы — короткие слова, картинка — небольшой data-URL. */
-type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; ref?: string; refType?: string };
+type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; ref?: string; refType?: string };
 function parseArt(a: unknown): Art | null {
   if (!a || typeof a !== "object") return null;
   const o = a as Record<string, unknown>;
   const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "");
   const word = (v: unknown) => (typeof v === "string" && /^[a-z][a-z -]{0,23}$/i.test(v) && v !== "none" ? v : "");
   const art: Art = { ink: hex(o.ink), accent: hex(o.accent), orn: hex(o.orn), leafInk: hex(o.leafInk),
-    leaf: word(o.leaf), flower: word(o.flower), texture: word(o.texture) };
+    leaf: word(o.leaf), flower: word(o.flower), texture: word(o.texture), pattern: word(o.pattern) };
   if (!art.ink || !art.accent) return null;
   const m = typeof o.ref === "string" ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]{100,400000})$/.exec(o.ref) : null;
   if (m) { art.refType = m[1]; art.ref = m[2]; }
   return art;
 }
 function artMotifText(a: Art): string {
-  const parts = [a.leaf && `${a.leaf} leaves`, a.flower && `${a.flower} flowers`, a.texture && `a ${a.texture} texture`].filter(Boolean);
+  const parts = [a.leaf && `${a.leaf} leaves`, a.flower && `${a.flower} flowers`, a.texture && `a ${a.texture} texture`, a.pattern && `a ${a.pattern} pattern`].filter(Boolean);
   return parts.join(", ");
 }
 
@@ -204,10 +205,6 @@ body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-dir
 .choice:hover,.choice[aria-pressed=true]{color:#A23B33;border-color:#A23B33}
 .choice:focus-visible{outline:1px solid #A23B33;outline-offset:2px}
 .right{color:#A23B33}.wrong{color:#6E655C;text-decoration:line-through}
-.vig{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;flex:none}
-.lead{display:flow-root}
-.lead .ini{float:left;width:66px;height:66px;margin:3px 14px 0 0}
-.lead .goal,.lead .tr{text-align:left}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
  <symbol id="sprig" viewBox="0 0 56 56" overflow="visible"><path d="M3 53C5 30 20 12 52 4" stroke="#6F7F5E" stroke-width="1.2" fill="none" stroke-linecap="round"/>
@@ -217,8 +214,7 @@ body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-dir
  <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><line y2="9" stroke="#2B2623" stroke-opacity=".28"/></pattern>
  <marker id="arrow" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0L4 2 0 4Z" fill="#A23B33"/></marker>
 </defs></svg>
-<img class="vig" src="rm:vignette" alt="" aria-hidden="true">
-<div class="lead"><img class="ini" src="rm:initial" alt="K"><p class="goal">to stał na progu obory?</p><p class="tr">Кто стоял на пороге хлева?</p></div>
+<p class="goal">Kto stał na progu obory?</p><p class="tr">Кто стоял на пороге хлева?</p>
 <div class="frame">
  <svg class="sprig tl"><use href="#sprig"/></svg><svg class="sprig tr"><use href="#sprig"/></svg><svg class="sprig bl"><use href="#sprig"/></svg><svg class="sprig br"><use href="#sprig"/></svg>
  <svg class="scene" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet">
@@ -241,13 +237,6 @@ body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-dir
 <div class="choices"><button class="choice">Józia</button><button class="choice" aria-pressed="true">M</button><button class="choice">Ambroży</button></div>
 <p class="tr" aria-live="polite"><span class="right">Tak — M stała na progu.</span></p>
 </body></html>`;
-
-/* Шаблон для клиента без сета книги (старая версия сайта не присылает art и не подставляет метки rm:*) —
-   без виньетки и буквицы, цель — обычной строкой. */
-const KIT_PLAIN = INTERACTIVE_KIT
-  .replace('<img class="vig" src="rm:vignette" alt="" aria-hidden="true">\n', "")
-  .replace('<div class="lead"><img class="ini" src="rm:initial" alt="K"><p class="goal">to stał', '<p class="goal">Kto stał')
-  .replace("хлева?</p></div>", "хлева?</p>");
 
 async function generateImage(prompt: string, size = "1024x1536"): Promise<ImageResult> {
   try {
@@ -369,12 +358,13 @@ Deno.serve(async (req) => {
         `a road as a tinted band with a dashed axis; a fence as a dashed ink line; movement, a gaze or a route as a red dotted line with an arrowhead; names of places in italic. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the frame or full-size wrappers; only small elements (tokens, bands, chips) may have their own fill. ` +
         `Drawing stays schematic, like a plan: never try to draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. Only the template's colours; no gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
-        (art ? `Book ornament: the page carries the book's own vignette and ornamental initial, as in the template — keep <img class="vig" src="rm:vignette" alt="" aria-hidden="true"> as the first element of the body, ` +
-        `and start the goal with <img class="ini" src="rm:initial" alt="X"> inside the .lead block, where X is the first letter of the goal in the original language and the goal text goes on from its second letter (as in the template: alt="K", then "to stał…"). ` +
-        `Keep these two tags exactly, with these src values: the app replaces them with the pictures; no other <img>. ` +
-        `Colours: use exactly the template's hex colours and no others — the app repaints them into the colours of the book's initials when it shows the game.` : "") +
-        (artMotif ? ` The book's ornament is ${artMotif}: you may reshape the leaves of the corner sprig into that leaf and turn one berry into a tiny flower of that kind, keeping its size and colours. ` : " ") +
-        `If an image of an ornamental initial is attached, it is the book's initial: take from it only the mood (fine botanical ornament, printed ink); the template decides the layout and the elements. ` +
+        (art ? `Book ornament: the colours and patterns of the game come from the book's ornamental initials and vignettes${artMotif ? ` — ${artMotif}` : ""}. ` +
+        `Draw them yourself in SVG, as part of the plan: the corner sprigs grow that leaf (and one tiny flower of that kind instead of a berry); ` +
+        `one or two fine <pattern> fills echo the ornament's texture or pattern — on the road band, a field, a garden, roofs or the hatching of buildings — light (opacity about 0.25–0.4), small in scale, never behind text or tokens. ` +
+        `Never put pictures, letters as images, initials or vignettes into the game; no <img>. ` +
+        `Colours: use exactly the template's hex colours and no others — the app repaints them into the colours of the book's initials when it shows the game. ` +
+        `If an image of an ornamental initial is attached, it is the book's initial: take from it the ornament's shapes and pattern (to redraw as above) and its mood, never copy it in; the template decides the layout and the elements. `
+        : `If an image of ornamental initials is attached, take from it only the mood (fine botanical ornament, printed ink); the template decides the layout and the elements. `) +
         `Controls are typography like the template's .choice buttons (at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
         `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for dragging or a scale when it helps. Pointer events for drag and tap (works with mouse and touch). ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels on the plan at least 16px. ` +
@@ -383,7 +373,7 @@ Deno.serve(async (req) => {
         `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, grey (like the template's .tr). ` +
         `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. ` +
         `Use only facts from the passage. Up to about 400 lines, no JavaScript errors.\n\n` +
-        `TEMPLATE (frame, layout and example elements — the example scene, goal and choices are placeholders):\n` + (art ? INTERACTIVE_KIT : KIT_PLAIN);
+        `TEMPLATE (frame, layout and example elements — the example scene, goal and choices are placeholders):\n` + INTERACTIVE_KIT;
       // Доработка по отзыву читателя (👎): модель получает текущий код и жалобу и возвращает улучшенный
       // документ целиком. Один запрос, без цепочек.
       const improve = body.action === "diagram_html_improve";

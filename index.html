@@ -4511,7 +4511,6 @@ function injectInteractives(contents) {
    родителю разметку уже отрисованной страницы (без <script>). Принимаем только от нашей рамки. */
 const SNAPSHOT_SCRIPT = `<script>setTimeout(function(){try{var c=document.documentElement.cloneNode(true);` +
   `c.querySelectorAll('script').forEach(function(s){s.remove()});` +
-  `c.querySelectorAll('img[data-rm]').forEach(function(i){i.setAttribute('src',i.getAttribute('data-rm'))});` + // картинки сета — обратно метками (снимок мал)
   `parent.postMessage({rmSnapshot:'<!doctype html>'+c.outerHTML},'*');}catch(e){}},1500);<\/script>`;
 let currentInteractive = null;
 /* Игра сама сообщает высоту своего содержимого — рамка растёт под неё, и у панели остаётся одна прокрутка.
@@ -4525,9 +4524,9 @@ const FRAME_FIX = '<style>html,body{background:transparent!important}.frame{bord
 function withFrameFix(html) { return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, FRAME_FIX + '</head>') : FRAME_FIX + html; }
 /* ═══════════ Сет книги в визуалах ═══════════
    Краски и орнамент ТЕКУЩИХ буквиц и виньеток (книга + тема + режим): bookArt() собирает их для генерации
-   (игре — мотив орнамента и сама буквица образцом, иллюстрации — краски и мотив), artApply() — при показе игры:
-   шаблонные краски игры (ART_TEMPLATE, из INTERACTIVE_KIT в supabase/functions/ai) перекрашиваются в краски сета,
-   метки rm:vignette и rm:initial заменяются виньеткой и буквицей книги. Игры старше меток получают их здесь же.
+   (игре — мотив и узоры орнамента и буквица образцом: игра рисует их сама в SVG, картинок в неё не вставляем;
+   иллюстрации — краски и мотив), artApply() — при показе игры: шаблонные краски игры (ART_TEMPLATE, из
+   INTERACTIVE_KIT в supabase/functions/ai) перекрашиваются в краски сета, линейка рамки — в краску виньетки.
    Сменили тему или книгу — игра показывается уже в новом сете, перегенерировать не нужно. Фон под игрой всегда
    светлый (--visual-bg), поэтому слишком светлые краски (Dusk) притемняются. */
 const ART_TEMPLATE = { ink: '#2B2623', quiet: '#6E655C', accent: '#A23B33', deep: '#7E2A24', tint: '#EBCFCA', band: '#F0E8DA', axis: '#B9A98F', leaf: '#6F7F5E', leafFill: '#8A9A78' };
@@ -4555,7 +4554,7 @@ async function bookArt() {
   const ornament = mode === 'vine' || !P || P.orn !== 'none';
   return { sid, ink, accent, orn, leafInk,
     leaf: ornament && has('oLeaf') ? String(src.oLeaf) : '', flower: ornament && has('oFlower') ? String(src.oFlower) : '',
-    texture: has('tKind') ? String(src.tKind) : '' };
+    texture: has('tKind') ? String(src.tKind) : '', pattern: has('fPattern') ? String(src.fPattern) : '' };
 }
 // краски шаблона → краски сета (один проход по всем цветам, без цепочек замен)
 function artColors(a) {
@@ -4565,7 +4564,7 @@ function artColors(a) {
 // для запроса: краски, мотив и буквица книги образцом (буква — первая главы не важна, нужен сам сет)
 async function bookArtPayload(withRef) {
   try {
-    const a = await bookArt(), out = { ink: a.ink, accent: a.accent, orn: a.orn, leafInk: a.leafInk, leaf: a.leaf, flower: a.flower, texture: a.texture };
+    const a = await bookArt(), out = { ink: a.ink, accent: a.accent, orn: a.orn, leafInk: a.leafInk, leaf: a.leaf, flower: a.flower, texture: a.texture, pattern: a.pattern };
     if (withRef && dropcapsOn()) { const ref = await iniImage(a.sid, 'A', 0); if (ref && ref.length < 400000) out.ref = ref; }
     return out;
   } catch (e) { console.warn('bookArt:', e); return null; }
@@ -4575,25 +4574,10 @@ async function artApply(html, key) {
   const C = artColors(a), from = {};
   for (const [k, h] of Object.entries(ART_TEMPLATE)) from[h.slice(1).toUpperCase()] = C[k];
   let out = html.replace(/#(2B2623|6E655C|A23B33|7E2A24|EBCFCA|F0E8DA|B9A98F|6F7F5E|8A9A78)\b/gi, (m, h) => from[h.toUpperCase()] || m);
-  // игры, сделанные до меток: виньетка — первой в body, буквица — к началу цели (только латиница, как у буквиц книги)
-  if (!/rm:vignette/.test(out)) out = out.replace(/<body\b[^>]*>/i, m => m + '<img class="vig" src="rm:vignette" alt="" aria-hidden="true">');
-  if (!/rm:initial/.test(out)) out = out.replace(/(<p\b[^>]*class=["'][^"']*\bgoal\b[^"']*["'][^>]*>)\s*([A-Za-z])/i, '<div class="lead" data-rm-lead>$1<img class="ini" src="rm:initial" alt="$2">');
-  out = out.replace(/(<div class="lead" data-rm-lead>[\s\S]*?<\/p>)(\s*<p\b[^>]*class=["'][^"']*\btr\b[^"']*["'][^>]*>[\s\S]*?<\/p>)?/, '$1$2</div>'); // с переводом цели
-  const on = dropcapsOn();
-  const vig = on ? await vigImage(a.sid, Math.abs(hashStr(key || '')) % 1000).catch(() => null) : null;
-  out = out.replace(/<img\b[^>]*\bsrc=["']rm:vignette["'][^>]*>/gi, vig ? `<img class="vig" data-rm="rm:vignette" src="${vig}" alt="" aria-hidden="true">` : '');
-  const tags = [...out.matchAll(/<img\b[^>]*\bsrc=["']rm:initial["'][^>]*>/gi)].map(m => m[0]);
-  for (const tag of new Set(tags)) {
-    const L = ((/\balt=["']([^"']*)["']/i.exec(tag) || [])[1] || '').trim().charAt(0);
-    const url = on && /^[A-Za-z]$/.test(L) ? await iniImage(a.sid, L.toUpperCase(), 0).catch(() => null) : null;
-    out = out.split(tag).join(url ? `<img class="ini" data-rm="rm:initial" src="${url}" alt="${esc(L)}">` : `<span class="ini ini-txt">${esc(L)}</span>`);
-  }
-  const css = `<style>.vig{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;flex:none}.lead{display:flow-root}` +
-    `.lead .ini{float:left;width:66px;height:66px;margin:3px 14px 0 0}.lead .goal,.lead .tr{text-align:left}` +
-    `.ini-txt{width:auto!important;height:auto!important;font:600 62px/54px 'Cormorant Garamond',Georgia,serif;color:${C.accent};margin:2px 8px 0 0!important}` +
-    `.frame::before{border-color:${a.orn}!important}` +
-    // тёмная тема (Dusk): буквица и виньетка светлые, под тёмную страницу — на светлом фоне игры притемняем, как краски выше
-    (hexLum((STYLES[a.sid].preview || {}).bg || '#FFFFFF') < 0.4 ? `img.vig,img.ini{filter:brightness(.45) contrast(1.4)}` : '') + `</style>`;
+  // игры, сделанные со вставными виньеткой и буквицей (метки rm:*): картинок в играх нет — виньетку убираем, буквица снова буква
+  out = out.replace(/<img\b[^>]*\bsrc=["']rm:vignette["'][^>]*>/gi, '')
+    .replace(/(<img\b[^>]*\bsrc=["']rm:initial["'][^>]*>)(\s*<p\b[^>]*>)?/gi, (t, img, p) => (p || '') + esc(((/\balt=["']([^"']*)["']/i.exec(img) || [])[1] || '').trim().charAt(0)));
+  const css = `<style>.frame::before{border-color:${a.orn}!important}</style>`;
   return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, css + '</head>') : css + out;
 }
 function withHeightScript(html) {
