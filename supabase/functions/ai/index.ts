@@ -187,14 +187,13 @@ const INTERACTIVE_KIT = `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
 <style>
+/* palette: ink #2B2623 · quiet #6E655C · accent #A23B33 · deep #7E2A24 · tint #EBCFCA · band #F0E8DA · axis #B9A98F · leaf #6F7F5E · leaf-fill #8A9A78 */
 html,body{height:100%;margin:0}
 html,body{background:transparent}
 body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-direction:column;gap:16px;padding:16px;box-sizing:border-box}
 .frame{position:relative;flex:1;min-height:320px}
 .frame::before{content:'';position:absolute;inset:7px;border:1px solid #A23B33;opacity:.5;pointer-events:none}
 .frame>svg.scene{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.sprig{position:absolute;width:56px;height:56px;overflow:visible;pointer-events:none}
-.sprig.tl{left:8px;top:8px}.sprig.tr{right:8px;top:8px;transform:scaleX(-1)}.sprig.bl{left:8px;bottom:8px;transform:scaleY(-1)}.sprig.br{right:8px;bottom:8px;transform:scale(-1,-1)}
 .lbl{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:17px;fill:#2B2623;letter-spacing:.02em}
 .lbl.quiet{fill:#6E655C}
 .tok{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:19px;text-anchor:middle;dominant-baseline:central}
@@ -207,16 +206,11 @@ body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-dir
 .right{color:#A23B33}.wrong{color:#6E655C;text-decoration:line-through}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
- <symbol id="sprig" viewBox="0 0 56 56" overflow="visible"><path d="M3 53C5 30 20 12 52 4" stroke="#6F7F5E" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-  <g fill="#8A9A78" fill-opacity=".28" stroke="#6F7F5E" stroke-width=".9" stroke-linejoin="round"><path d="M0 0C3-6 10-7 15-3C10 2 3 3 0 0Z" transform="translate(6 42) rotate(-125)"/><path d="M0 0C3-6 10-7 15-3C10 2 3 3 0 0Z" transform="translate(9 31) rotate(-30)"/><path d="M0 0C3-6 10-7 15-3C10 2 3 3 0 0Z" transform="translate(16 22) rotate(-100)"/><path d="M0 0C3-6 10-7 15-3C10 2 3 3 0 0Z" transform="translate(26 15) rotate(5)"/><path d="M0 0C3-6 10-7 15-3C10 2 3 3 0 0Z" transform="translate(39 9) rotate(-70)"/></g>
-  <path d="M26 15L29 22M39 9L42 16M16 22L17 28" stroke="#6F7F5E" stroke-width=".8" stroke-linecap="round"/>
-  <circle cx="29.5" cy="24" r="2.3" fill="#A23B33"/><circle cx="42.5" cy="18" r="2.3" fill="#A23B33"/><circle cx="17.5" cy="30" r="1.8" fill="#A23B33" fill-opacity=".8"/><circle cx="52" cy="4" r="1.3" fill="#6F7F5E"/></symbol>
  <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><line y2="9" stroke="#2B2623" stroke-opacity=".28"/></pattern>
  <marker id="arrow" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0L4 2 0 4Z" fill="#A23B33"/></marker>
 </defs></svg>
 <p class="goal">Kto stał na progu obory?</p><p class="tr">Кто стоял на пороге хлева?</p>
 <div class="frame">
- <svg class="sprig tl"><use href="#sprig"/></svg><svg class="sprig tr"><use href="#sprig"/></svg><svg class="sprig bl"><use href="#sprig"/></svg><svg class="sprig br"><use href="#sprig"/></svg>
  <svg class="scene" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet">
   <!-- дорога: полоса с пунктирной осью; ограда: пунктир чернилами -->
   <rect x="28" y="108" width="504" height="64" fill="#F0E8DA"/><line x1="28" y1="140" x2="532" y2="140" stroke="#B9A98F" stroke-dasharray="4 4"/>
@@ -352,19 +346,15 @@ Deno.serve(async (req) => {
         `predict what happens next, then reveal it; move a slider for time, distance or light and watch the scene change; solve a small puzzle built from facts in the passage (counts, distances, who is where). ` +
         `It has a goal stated in one short line, a real action (drag, tap on the plan, choose, order, trace, slide), immediate quiet feedback on every move, and an ending that shows the line from the passage it was about. ` +
         `NEVER a step-by-step story pager or slideshow: no numbered steps or pages, no "1 2 3 4" row, no ‹ › arrows to page through moments, no "step N of M", no retelling the passage in slides. ` +
-        `Layout and look: copy the template below — its fonts, colours, frame (a single thin red rule inside the paper field, no outer ink border, with a sprig of leaves and berries in each corner), and its plan elements. Keep the frame; replace the example scene, goal and choices with this passage's game. ` +
+        `Layout and look: copy the template below — its fonts, colours, frame (a single thin red rule inside the paper field, no outer ink border), and its plan elements. Keep the frame; replace the example scene, goal and choices with this passage's game. ` +
         `The page fills the whole panel height: html and body height 100%, a column — the goal line (and its translation) on top, the frame with the scene filling the remaining height (flex: 1), below it only what the game needs (choices, a feedback line); no page scroll at heights from 600px up. ` +
         `Plan elements (use them, scaled and placed for this scene): people as white roundels with an initial or a name; the key character as a small red lozenge with a white initial; animals and important things as pale pink lozenges with a name; buildings as plain outlines with a roof line and hatching; ` +
         `a road as a tinted band with a dashed axis; a fence as a dashed ink line; movement, a gaze or a route as a red dotted line with an arrowhead; names of places in italic. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the frame or full-size wrappers; only small elements (tokens, bands, chips) may have their own fill. ` +
         `Drawing stays schematic, like a plan: never try to draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. Only the template's colours; no gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
-        (art ? `Book ornament: the colours and patterns of the game come from the book's ornamental initials and vignettes${artMotif ? ` — ${artMotif}` : ""}. ` +
-        `Draw them yourself in SVG, as part of the plan: the corner sprigs grow that leaf (and one tiny flower of that kind instead of a berry); ` +
-        `one or two fine <pattern> fills echo the ornament's texture or pattern — on the road band, a field, a garden, roofs or the hatching of buildings — light (opacity about 0.25–0.4), small in scale, never behind text or tokens. ` +
-        `Never put pictures, letters as images, initials or vignettes into the game; no <img>. ` +
-        `Colours: use exactly the template's hex colours and no others — the app repaints them into the colours of the book's initials when it shows the game. ` +
-        `If an image of an ornamental initial is attached, it is the book's initial: take from it the ornament's shapes and pattern (to redraw as above) and its mood, never copy it in; the template decides the layout and the elements. `
-        : `If an image of ornamental initials is attached, take from it only the mood (fine botanical ornament, printed ink); the template decides the layout and the elements. `) +
+        `Decoration: add a little ornament or decorations on your own, drawn in SVG — at the frame corners, along an edge, or as a fine pattern fill on a field, road or roof; light, different every time. ` +
+        (art ? `Take its shapes from the book's ornament${artMotif ? ` (${artMotif})` : ""} and the attached initial if there is one — never copy the picture, no <img>. ` : "") +
+        `Use only the palette colours from the template; the app repaints them into the book's colours. ` +
         `Controls are typography like the template's .choice buttons (at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
         `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for dragging or a scale when it helps. Pointer events for drag and tap (works with mouse and touch). ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels on the plan at least 16px. ` +
