@@ -3869,7 +3869,7 @@ async function requestIllustration(noteId) {
     const ctx = getIllustrationContext(note);
     console.log('requestIllustration: chapter =', JSON.stringify(ctx.chapter), '| wideContext =', JSON.stringify(ctx.wideContext.slice(0, 200)) + '…');
     console.log('requestIllustration: calling aiProxy…');
-    const res = await aiProxy({ action: 'illustrate', art: await bookArtPayload(false), text: note.text, para: ctx.wideContext || note.para, chapter: ctx.chapter,
+    const res = await aiProxy({ action: 'illustrate', art: await bookArtPayload(false), goal: currentPrompt, text: note.text, para: ctx.wideContext || note.para, chapter: ctx.chapter,
       title: currentMeta.title, author: currentMeta.author, noteId: note.id, bookId: currentBookId, style: getIllusStyle() }, illustrateAbort.signal, 120000);
     if (res.status === 403) {
       console.warn('requestIllustration: 403 — not invited');
@@ -4745,7 +4745,7 @@ async function makeIllustration(feedback) {
   toast('Painting the scene… this can take up to a minute');
   try {
     const noteId = 'pg' + Math.abs(hashStr(bookId + '|' + cfi)).toString(36);
-    const res = await aiProxy({ action: 'illustrate', text: text.slice(0, 400), para: text, chapter: '', title: currentMeta.title || '', author: currentMeta.author || '', noteId, bookId, style: getIllusStyle(), feedback: redraw ? feedback : '', art: await bookArtPayload(false) }, null, 150000);
+    const res = await aiProxy({ action: 'illustrate', text: text.slice(0, 400), para: text, chapter: '', title: currentMeta.title || '', author: currentMeta.author || '', noteId, bookId, style: getIllusStyle(), feedback: redraw ? feedback : '', art: await bookArtPayload(false), goal: currentPrompt }, null, 150000);
     if (res.status === 403) { console.warn('[illustrate] 403: built-in library book — curator only'); toast('Illustrations for the built-in library are curated by the Reymont team only'); return; }
     if (res.status === 402) { console.warn('[illustrate] 402: free limit reached'); showPaywall('generations'); return; }
     if (!res.ok) { let m = 'HTTP ' + res.status; try { m = (await res.json()).error.message; } catch (e) {} throw new Error(m); }

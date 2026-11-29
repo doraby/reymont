@@ -108,7 +108,7 @@ const ILLUS_STYLES: Record<string, string> = {
    Живопись и гравюра остаются в своей манере (у них своя палитра). */
 function illusArtLine(style: string, art: Art | null): string {
   if (!art) return "";
-  const motif = artMotifText(art);
+  const motif = art.look || artMotifText(art);
   if (style === "infographic") {
     return ` Colours of this book's ornamental initials: ink ${art.ink}; the single accent colour is ${art.accent} (use it instead of deep red)` +
       (art.orn && art.orn !== art.accent ? `; a second quiet colour ${art.orn} may mark one secondary thing` : "") + `.`;
@@ -548,6 +548,9 @@ Deno.serve(async (req) => {
         `Lettering: a classic book serif or small caps, small and sparse, set right next to what it names or in a caption line or ribbon, part of the composition. ` +
         `No other text: no titles, speech bubbles, signs with invented words or watermarks.\n` +
         `Use ${ILLUS_STYLES[String(body.style)] ?? ILLUS_STYLES.artnouveau}` + illusArtLine(String(body.style), parseArt(body.art));
+      // Цель чтения («Reading focus» книги): что читателю важно — от неё зависит, что показать и подписать.
+      const ilGoal = String(body.goal ?? "").slice(0, 500).trim();
+      if (ilGoal) prompt += `\nThe reader's goal for this book (let it guide what the picture shows and labels; never write it in the image): ${ilGoal}`;
       // «Перерисовать» с уточнением читателя — оно важнее всего остального в описании сцены.
       const ilFeedback = String(body.feedback ?? "").slice(0, 800).trim();
       if (ilFeedback) {
