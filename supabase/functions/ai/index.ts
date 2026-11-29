@@ -223,6 +223,7 @@ body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-dir
 .choice{appearance:none;background:none;border:0;border-bottom:2px solid transparent;font:500 21px 'Cormorant Garamond',serif;color:#2B2623;padding:10px 6px;min-height:44px;cursor:pointer}
 .choice:hover,.choice[aria-pressed=true]{color:#A23B33;border-color:#A23B33}
 .choice:focus-visible{outline:1px solid #A23B33;outline-offset:2px}
+.drag{cursor:grab;touch-action:none}
 .right{color:#A23B33}.wrong{color:#6E655C;text-decoration:line-through}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -376,7 +377,7 @@ Deno.serve(async (req) => {
         (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
         `Use only the palette colours from the template; the app repaints them into the book's colours. ` +
         `Controls are typography like the template's .choice buttons (at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
-        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for dragging or a scale when it helps. Pointer events for drag and tap (works with mouse and touch). ` +
+        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for dragging or a scale when it helps. Pointer events for drag and tap (works with mouse and touch); every draggable element gets the template's .drag class (touch-action: none) so dragging works on phones instead of scrolling the page; never use the HTML5 drag-and-drop API (draggable, dragstart, drop) — phones do not support it. ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels on the plan at least 16px. ` +
         `No title or caption naming the book, author or passage. ` +
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +

@@ -311,7 +311,6 @@
   body.split.panel-open #topbar { right: var(--panel-w); } /* нижняя полоса и так внутри колонки текста */
   /* Стрелка меню — снаружи панели, в правом верхнем углу колонки текста */
   body.split.panel-open #hl-fab { right: calc(var(--panel-w) + 12px); }
-  body.split.panel-open #font-controls { right: calc(var(--panel-w) + 12px); }
 
   /* Диаграмма и интерактив страницы (Premium) — простые иконки НАД текстом книги (не в меню и без кружков).
      Полоса резервирует место над текстом только когда кнопки показаны (всем вошедшим; без Premium — приглушены, клик открывает пейволл). Иконки по центру страницы. */
@@ -440,19 +439,17 @@
   .io-elapsed { margin-top: 8px; font-variant-numeric: tabular-nums; color: var(--muted); }
   .io-note { margin-top: 16px; font-size: 13px; color: var(--muted); }
 
-  /* Кнопки размера шрифта — справа под топбаром, видны только когда открыто меню
-     (топбар показан); в chrome-hidden прячутся вместе с ним. */
-  #font-controls {
-    position: absolute; top: calc(var(--topbar-h) + 10px); right: 12px;
-    display: flex; gap: 8px; z-index: 25;
-  }
-  #reader.chrome-hidden #font-controls { display: none; }
   .font-btn {
     width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
     background: var(--surface); color: var(--text); font-size: 17px; font-weight: 600;
     display: flex; align-items: center; justify-content: center;
   }
   .font-btn:hover { background: var(--surface-2); }
+  /* размер текста — в модалке Reading focus (раньше — плавающие кнопки под топбаром) */
+  .fs-row { display: flex; align-items: center; gap: var(--space-3); }
+  .fs-row .font-btn { background: var(--surface-2); }
+  .fs-row .font-btn:hover { filter: brightness(0.96); }
+  #fs-val { min-width: 3em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   #main { flex: 1; position: relative; display: flex; min-height: 0; }
   #reading-col { flex: 1; position: relative; min-width: 0; display: flex; flex-direction: column; transition: margin-right .3s cubic-bezier(.4,0,.2,1); }
@@ -461,6 +458,8 @@
   #viewer-wrap { flex: 1; position: relative; min-height: 0; }
   /* Раньше по бокам держали по 56px под стрелки — теперь стрелки внизу отдельным
      оверлеем, так что текстовой колонке отдаём почти всю ширину. */
+  #ins-taps { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  #ins-taps .ins-tap { position: absolute; pointer-events: auto; background: transparent; border: 0; padding: 0; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
   #viewer { position: absolute; inset: var(--page-top) var(--page-gutter) var(--page-bottom); max-width: var(--page-measure); margin: 0 auto; }
   /* epub.js рисует хайлайты в SVG-оверлее СНАРУЖИ iframe (см. highlightTap(outer) в JS),
      сам оверлей pointer-events:none (чтобы не мешать выделению текста под ним), но
@@ -880,10 +879,6 @@
     </button>
     <div id="tb-title"></div>
   </div>
-  <div id="font-controls">
-    <button class="font-btn" onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">−</button>
-    <button class="font-btn" onclick="changeFontSize(1)" title="Larger text" aria-label="Larger text">+</button>
-  </div>
 
   <div id="main">
     <div id="reading-col">
@@ -1031,6 +1026,14 @@
       <label for="in-prompt">Custom instructions (optional)</label>
       <textarea id="in-prompt" rows="4" placeholder="E.g. Explain word etymology, list related words, and note whether usage is archaic, stylistic or modern."></textarea>
       <div class="note">Sent along with the highlighted text and its surrounding paragraph — not a replacement for them.</div>
+    </div>
+    <div class="field">
+      <label>Text size</label>
+      <div class="fs-row">
+        <button class="font-btn" onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">−</button>
+        <span id="fs-val"></span>
+        <button class="font-btn" onclick="changeFontSize(1)" title="Larger text" aria-label="Larger text">+</button>
+      </div>
     </div>
     <div class="modal-actions">
       <button class="btn" style="margin-right:auto" onclick="clearPrompt()">Clear</button>
@@ -1996,7 +1999,7 @@ function vigStatic(wrap, url) {
   wrap.style.maxWidth = VIG.cssW + 'px';
   const had = wrap.classList.contains('rm-ins-vig');
   wrap.classList.add('rm-ins-vig');
-  if (!had) vigHighlightsSoon();
+  if (!had) { vigHighlightsSoon(); insTapsSoon(); }
 }
 /* Рост виньетки — как у буквиц: когда строка с иконкой впервые на экране, полоса прорастает из пустоты (обе половины
    разом). Пока строка не видна, готовой картинки нет (остаются точечные линии) — иначе она мелькнула бы и выросла заново.
@@ -2394,6 +2397,7 @@ function changeFontSize(delta) {
   fontSize = Math.max(14, Math.min(FONT_MAX, fontSize + delta));
   localStorage.setItem(LS.fontSize, fontSize);
   if (rendition) rendition.themes.fontSize(fontSize + 'px');
+  if ($('fs-val')) $('fs-val').textContent = fontSize + ' px';
   logAppearance('font size changed');
 }
 /* Внешний вид в консоли: как получился размер шрифта и что сейчас на экране. Вход в аккаунт на шрифт не влияет —
@@ -3018,6 +3022,7 @@ async function openBook(id, newRec) {
   // сохранённое — с каждой перезагрузкой читательница «уезжала» всё дальше.
   let persistPos = false;
   rendition.on('relocated', loc => {
+    insTapsSoon(); // кнопки-двойники иконок вставок — на новой странице
     logPosition(persistPos ? 'relocated' : 'relocated (restoring — not saved)', loc);
     updateProgress(loc);
     if (persistPos) savePosition(id, loc.start.cfi, locationsReady ? curPct : null);
@@ -4113,7 +4118,7 @@ function refreshHighlights(contents) {
     addHighlightIn(contents, note);
   }
 }
-function refreshAllHighlights() { try { rendition.getContents().forEach(refreshHighlights); } catch (e) { console.warn('refreshAllHighlights:', e); } }
+function refreshAllHighlights() { try { rendition.getContents().forEach(refreshHighlights); } catch (e) { console.warn('refreshAllHighlights:', e); } insTapsSoon(); }
 
 /* ═══════════ Диаграмма страницы (Premium) ═══════════
    Кнопка рядом с кнопкой меню: текст текущей страницы → Mermaid-код от ИИ → SVG под текстом.
@@ -4637,8 +4642,35 @@ async function artApply(html, key) {
   const css = `<style>.frame::before{border-color:${a.orn}!important}</style>`;
   return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, css + '</head>') : css + out;
 }
+/* Перетаскивание на телефоне — для всех игр, и уже созданных. (1) Палец, начав тянуть фишку, запускал прокрутку панели,
+   и браузер отменял перетаскивание (pointercancel): касание, начатое в SVG-сцене или на перетаскиваемом, страницу
+   не прокручивает (touch-action none + preventDefault на touchmove; тап не трогаем). (2) HTML5 drag-and-drop (draggable,
+   drop) телефоны не поддерживают — касание переводится в dragstart / dragenter / dragover / drop / dragend, с «призраком»
+   элемента под пальцем. Модели новые игры так не писать (промпт), это — для старых. */
+const TOUCH_SCRIPT = `<style>svg,[draggable=true],.drag{touch-action:none}</style><script>(function(){var hold=false,src=null,ghost=null,over=null,dt=null,sx=0,sy=0,on=false;` +
+  // перетаскиваемое: в SVG-сцене, draggable, d3.drag, обработчики-свойства, cursor grab/move, touch-action none
+  `function drag(n){for(;n&&n.nodeType===1;n=n.parentNode){if(n===document.body||n===document.documentElement)return false;` +
+  `if(n.ownerSVGElement||n.tagName==='svg'||n.draggable||n.ontouchstart||n.onpointerdown||n.onmousedown)return true;` +
+  `if(n.__on)for(var i=0;i<n.__on.length;i++)if(/^(mousedown|touchstart|pointerdown)$/.test(n.__on[i].type))return true;` +
+  `var c=getComputedStyle(n);if(c.cursor==='grab'||c.cursor==='grabbing'||c.cursor==='move'||c.touchAction==='none')return true;}return false;}` +
+  // HTML5 drag-and-drop на касаниях (браузеры телефонов его не дают): касание → dragstart / dragenter / dragover / drop / dragend
+  `function fire(el,type,t){if(!el)return false;var e;try{e=new DragEvent(type,{bubbles:true,cancelable:true,clientX:t.clientX,clientY:t.clientY,dataTransfer:dt})}` +
+  `catch(x){e=new Event(type,{bubbles:true,cancelable:true});e.clientX=t.clientX;e.clientY=t.clientY}` +
+  `if(!e.dataTransfer)try{Object.defineProperty(e,'dataTransfer',{value:dt})}catch(x){}return !el.dispatchEvent(e);}` +
+  `addEventListener('touchstart',function(e){hold=drag(e.target);var d=e.target.closest&&e.target.closest('[draggable=true]');` +
+  `src=d&&e.touches.length===1?d:null;on=false;if(src){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}},{passive:true,capture:true});` +
+  `addEventListener('touchmove',function(e){if(hold&&e.cancelable)e.preventDefault();if(!src)return;var t=e.touches[0];` +
+  `if(!on){if(Math.abs(t.clientX-sx)+Math.abs(t.clientY-sy)<6)return;on=true;try{dt=new DataTransfer()}catch(x){var m={};dt={dropEffect:'move',effectAllowed:'all',types:[],` +
+  `setData:function(k,v){m[k]=v;this.types=Object.keys(m)},getData:function(k){return m[k]||''},clearData:function(){m={}},setDragImage:function(){}}}` +
+  `fire(src,'dragstart',t);var r=src.getBoundingClientRect();ghost=src.cloneNode(true);ghost.style.cssText+=';position:fixed;margin:0;pointer-events:none;opacity:.75;z-index:99999;` +
+  `left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';ghost.dx=sx-r.left;ghost.dy=sy-r.top;document.body.appendChild(ghost);}` +
+  `ghost.style.left=(t.clientX-ghost.dx)+'px';ghost.style.top=(t.clientY-ghost.dy)+'px';var el=document.elementFromPoint(t.clientX,t.clientY);` +
+  `if(el!==over){fire(over,'dragleave',t);fire(el,'dragenter',t);over=el;}fire(el,'dragover',t);},{passive:false,capture:true});` +
+  `function end(e,ok){hold=false;if(src&&on){var t=e.changedTouches[0];if(ok&&over)fire(over,'drop',t);fire(src,'dragend',t);if(ghost)ghost.remove();}src=ghost=over=dt=null;on=false;}` +
+  `addEventListener('touchend',function(e){end(e,true)},true);addEventListener('touchcancel',function(e){end(e,false)},true);})();<\/script>`;
 function withHeightScript(html) {
-  return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, HEIGHT_SCRIPT + '</body>') : html + HEIGHT_SCRIPT;
+  const add = HEIGHT_SCRIPT + TOUCH_SCRIPT;
+  return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, add + '</body>') : html + add;
 }
 /* Интерактив во всю высоту панели: рамка не ниже видимой части панели (без полосы кнопок под ней);
    если игра сама выше — растёт под неё. */
@@ -4865,6 +4897,8 @@ function insMarker(doc, attr, key, k, title, onOpen) {
   b.title = title; b.setAttribute('aria-label', title);
   b.innerHTML = MARK_ICON[k] || MARK_ICON.il;
   b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); onOpen(); });
+  b._rmOpen = onOpen; // для кнопки-двойника снаружи книги (insTapsSync): в Safari на iOS клик внутри книги не доходит
+  insTapsSoon();
   // иконка по центру колонки (залитый кружок акцента с белым значком), по бокам — точечные линии
   const rule = side => { const r = doc.createElement('span'); r.className = 'rm-ins-rule rm-ins-' + side; return r; };
   const l = rule('l'), r = rule('r');
@@ -4874,6 +4908,36 @@ function insMarker(doc, attr, key, k, title, onOpen) {
   applyVig(wrap);
   return wrap;
 }
+/* Нажатие на иконку вставки на телефоне. Книга — в iframe без скриптов (allowScriptedContent: false), и в Safari на iOS
+   обработчики, повешенные приложением внутрь такого iframe, не срабатывают (как с хайлайтами и выделением, см. выше).
+   Поэтому на тач-устройствах поверх каждой видимой иконки — прозрачная кнопка-двойник в самом приложении (#ins-taps
+   в #viewer-wrap); она открывает ту же вставку. Пересчёт — после листания, смены размера и появления вставок. */
+let insTapsTimer = null;
+function insTapsSoon() { if (!IS_TOUCH) return; clearTimeout(insTapsTimer); insTapsTimer = setTimeout(insTapsSync, 120); }
+function insTapsSync() {
+  const host = $('viewer-wrap'), view = $('viewer');
+  if (!host || !view) return;
+  let layer = $('ins-taps');
+  if (!layer) { layer = document.createElement('div'); layer.id = 'ins-taps'; host.appendChild(layer); }
+  layer.innerHTML = '';
+  if (typeof rendition === 'undefined' || !rendition || !$('reader').classList.contains('open')) return;
+  const h = host.getBoundingClientRect(), v = view.getBoundingClientRect();
+  for (const c of rendition.getContents()) {
+    const fr = c.window && c.window.frameElement; if (!fr || !c.document) continue;
+    const f = fr.getBoundingClientRect();
+    c.document.querySelectorAll('.' + INS_CLASS + ' button').forEach(b => {
+      if (!b._rmOpen) return;
+      const r = b.getBoundingClientRect(), x = f.left + r.left, y = f.top + r.top;
+      if (!r.width || x + r.width / 2 < v.left || x + r.width / 2 > v.right || y + r.height / 2 < v.top || y + r.height / 2 > v.bottom) return; // не на этой странице
+      const t = document.createElement('button');
+      t.className = 'ins-tap'; t.setAttribute('aria-label', b.getAttribute('aria-label') || 'Open');
+      t.style.cssText = `left:${x - h.left - 6}px;top:${y - h.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`;
+      t.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); b._rmOpen(); });
+      layer.appendChild(t);
+    });
+  }
+}
+addEventListener('resize', insTapsSoon);
 /* Стили иконок-вставок — один <style> на главу. Несколько вставок подряд (диаграмма, игра, картинка одной страницы)
    встают одной группой: разделитель только у первой, остальные иконки — сразу под ней. */
 function insMarkerCss(doc) {
@@ -5468,6 +5532,7 @@ function updatePromptBadge() {
 }
 function openPromptModal() {
   $('in-prompt').value = currentPrompt;
+  $('fs-val').textContent = fontSize + ' px';
   $('prompt-overlay').classList.add('open');
 }
 /* Показываем модалку с фокусом чтения один раз — сразу после самой первой добавленной
