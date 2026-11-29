@@ -163,18 +163,38 @@ async function getStyleRef(): Promise<string | null> {
    Игре — мотив и узоры орнамента и буквица образцом (игра рисует их сама, картинок не вставляет; краски клиент
    перекрашивает при показе), иллюстрациям — краски и мотив.
    Всё проверяем: краски — только #rrggbb, мотивы — короткие слова, картинка — небольшой data-URL. */
-type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; ref?: string; refType?: string };
+type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; look: string; ref?: string; refType?: string };
 function parseArt(a: unknown): Art | null {
   if (!a || typeof a !== "object") return null;
   const o = a as Record<string, unknown>;
   const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "");
   const word = (v: unknown) => (typeof v === "string" && /^[a-z][a-z -]{0,23}$/i.test(v) && v !== "none" ? v : "");
   const art: Art = { ink: hex(o.ink), accent: hex(o.accent), orn: hex(o.orn), leafInk: hex(o.leafInk),
-    leaf: word(o.leaf), flower: word(o.flower), texture: word(o.texture), pattern: word(o.pattern) };
+    leaf: word(o.leaf), flower: word(o.flower), texture: word(o.texture), pattern: word(o.pattern), look: "" };
+  art.look = lookText(o.look, art);
   if (!art.ink || !art.accent) return null;
-  const m = typeof o.ref === "string" ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]{100,400000})$/.exec(o.ref) : null;
+  const m = typeof o.ref === "string" ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]{100,600000})$/.exec(o.ref) : null;
   if (m) { art.refType = m[1]; art.ref = m[2]; }
   return art;
+}
+/* Вид орнамента сета словами — из настроек, по которым рисуются виньетки (густота, завиток, стебель, ягоды, цветы, текстура):
+   чтобы модель рисовала не пару значков, а узор как у виньетки. Только числа и слова из коротких списков. */
+function lookText(v: unknown, a: Art): string {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const num = (k: string) => (typeof o[k] === "number" && isFinite(o[k] as number) ? (o[k] as number) : null);
+  const pick = (k: string, list: string[]) => (typeof o[k] === "string" && list.includes(o[k] as string) ? (o[k] as string) : "");
+  const d = num("density"), c = num("curl"), b = num("berries"), f = num("flowers");
+  const stem = pick("stem", ["solid", "dotted", "beaded", "dashed", "double", "thorny"]);
+  const detail = pick("detail", ["vein", "veins", "hatch", "inline"]);
+  if (!a.leaf && !a.flower && !a.texture && !stem) return "";
+  const vine = [d == null ? "" : d > 0.6 ? "dense" : d < 0.4 ? "airy" : "medium-dense",
+    c == null ? "" : c > 0.5 ? "tightly curling" : c > 0.2 ? "gently curling" : "flowing"].filter(Boolean).join(", ");
+  const parts = [stem && `a continuous ${vine ? vine + " " : ""}vine with a ${stem} stem`,
+    a.leaf && `${a.leaf} leaves${detail ? ` with ${detail === "hatch" ? "hatching" : detail}` : ""}`,
+    a.flower && `${f != null && f > 0.4 ? "many" : "a few"} ${a.flower} flowers`,
+    b != null && b > 0.05 && `${b > 0.3 ? "many" : "a few"} round berries or dots`,
+    a.texture && (stem ? `${a.texture} filling the gaps between them` : `a ${a.texture} texture`), a.pattern && `a ${a.pattern} pattern`].filter(Boolean);
+  return parts.join(", ");
 }
 function artMotifText(a: Art): string {
   const parts = [a.leaf && `${a.leaf} leaves`, a.flower && `${a.flower} flowers`, a.texture && `a ${a.texture} texture`, a.pattern && `a ${a.pattern} pattern`].filter(Boolean);
@@ -352,8 +372,8 @@ Deno.serve(async (req) => {
         `a road as a tinted band with a dashed axis; a fence as a dashed ink line; movement, a gaze or a route as a red dotted line with an arrowhead; names of places in italic. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the frame or full-size wrappers; only small elements (tokens, bands, chips) may have their own fill. ` +
         `Drawing stays schematic, like a plan: never try to draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. Only the template's colours; no gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
-        `Decoration: add a little ornament or decorations on your own, drawn in SVG — at the frame corners, along an edge, or as a fine pattern fill on a field, road or roof; light, different every time. ` +
-        (art ? `Take its shapes from the book's ornament${artMotif ? ` (${artMotif})` : ""} and the attached initial if there is one — never copy the picture, no <img>. ` : "") +
+        `Decoration: draw an ornament of your own in SVG in the manner of the book's vignette${art?.ref ? " (the attached strip)" : ""} — a continuous ornamental band running along the frame edge (along the top and bottom, or all round), or a fine pattern fill on a field, road or roof; rich and rhythmic like the vignette, not a few scattered motifs; different every time. ` +
+        (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
         `Use only the palette colours from the template; the app repaints them into the book's colours. ` +
         `Controls are typography like the template's .choice buttons (at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
         `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for dragging or a scale when it helps. Pointer events for drag and tap (works with mouse and touch). ` +

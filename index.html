@@ -4578,7 +4578,15 @@ function artColors(a) {
 async function bookArtPayload(withRef) {
   try {
     const a = await bookArt(), out = { ink: a.ink, accent: a.accent, orn: a.orn, leafInk: a.leafInk, leaf: a.leaf, flower: a.flower, texture: a.texture, pattern: a.pattern };
-    if (withRef && dropcapsOn()) { const ref = await iniImage(a.sid, 'A', 0); if (ref && ref.length < 400000) out.ref = ref; }
+    // вид орнамента — из настроек виньетки сета: модель рисует узор «как у виньетки», а не пару значков
+    const V = await vigSettingsFor(a.sid, 0).catch(() => null);
+    if (V && V.orn !== 'none') out.look = { density: V.oDensity, curl: V.oCurl, berries: V.oBerries, flowers: V.oFlowerChance, stem: V.oStemStyle, detail: V.oDetail };
+    // образец — сама виньетка книги (полоса орнамента); не вышло или велика — буквица
+    if (withRef && dropcapsOn()) {
+      let ref = await vigImage(a.sid, 0).catch(() => null);
+      if (!ref || ref.length > 600000) ref = await iniImage(a.sid, 'A', 0).catch(() => null);
+      if (ref && ref.length <= 600000) out.ref = ref;
+    }
     return out;
   } catch (e) { console.warn('bookArt:', e); return null; }
 }
