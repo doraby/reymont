@@ -1819,7 +1819,25 @@ function iniSettings(styleId, letter, v) {
      varied-original — родные краски подборки; vine — как раньше, только растительный орнамент (iniSettings). */
 const INI_MODES = ['varied', 'varied-original', 'vine'];
 // выбор из панели (в этом браузере) важнее умолчания темы (STYLES.*.iniModeDefault), иначе — varied
-let iniModePick = (() => { try { const m = localStorage.getItem('rm-ini-mode'); return INI_MODES.includes(m) ? m : null; } catch (e) { return null; } })();
+/* Настройки сета из временной панели (режим буквиц, вид виньетки, Randomize) — у каждой книги свои: ключи «…:<id книги>».
+   Раньше это была одна запись на все книги — правка в одной книге меняла виньетки во всех. Старая общая запись при первом
+   запуске переходит к книге, открытой последней (её и правили), остальные книги возвращаются к своему сету по умолчанию. */
+const INI_MODE_KEY = 'rm-ini-mode', VIG_TUNE_KEY = 'rm-vig-tune';
+const bookKey = (k, id) => k + ':' + (id || '');
+(function migrateSetTune() {
+  try {
+    const g = localStorage.getItem(VIG_TUNE_KEY), m = localStorage.getItem(INI_MODE_KEY);
+    if (g == null && m == null) return;
+    const last = JSON.parse(localStorage.getItem(LS.last) || 'null'), id = last && last.bookId;
+    if (id) {
+      if (g != null && localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) == null) localStorage.setItem(bookKey(VIG_TUNE_KEY, id), g);
+      if (m != null && localStorage.getItem(bookKey(INI_MODE_KEY, id)) == null) localStorage.setItem(bookKey(INI_MODE_KEY, id), m);
+    }
+    localStorage.removeItem(VIG_TUNE_KEY); localStorage.removeItem(INI_MODE_KEY);
+  } catch (e) {}
+})();
+function iniModeLoad(id) { try { const m = id && localStorage.getItem(bookKey(INI_MODE_KEY, id)); return INI_MODES.includes(m) ? m : null; } catch (e) { return null; } }
+let iniModePick = null; // режим из панели для открытой книги (setBookTune)
 const modeOf = styleId => iniModePick || (STYLES[styleId] && STYLES[styleId].iniModeDefault) || 'varied';
 let iniKept = null;
 function loadKept() {
@@ -1927,13 +1945,13 @@ const VIG_DEFAULT = {
   setPick: null, // номер стиля подборки вместо сета книги (выбирает Randomize в темах со стилями подборки); null — сет книги
 };
 /* Текущие настройки: по умолчанию из кода, поверх — правки из временной панели (кнопка рядом с bug), в этом браузере. */
-const VIG_TUNE_KEY = 'rm-vig-tune';
-function vigLoad() {
+function vigLoad(id) {
   const v = JSON.parse(JSON.stringify(VIG_DEFAULT));
-  try { const o = JSON.parse(localStorage.getItem(VIG_TUNE_KEY) || 'null'); if (o) { Object.assign(v.box, o.box); Object.assign(v.look, o.look); if (o.setPick != null) v.setPick = o.setPick; if (o.ink) v.ink = o.ink; if (o.inkB) v.inkB = o.inkB; if (o.inkC) v.inkC = o.inkC; if (o.cssW) v.cssW = o.cssW; if (o.alpha != null) v.alpha = o.alpha; } } catch (e) {}
+  try { const o = id ? JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null') : null; if (o) { Object.assign(v.box, o.box); Object.assign(v.look, o.look); if (o.setPick != null) v.setPick = o.setPick; if (o.ink) v.ink = o.ink; if (o.inkB) v.inkB = o.inkB; if (o.inkC) v.inkC = o.inkC; if (o.cssW) v.cssW = o.cssW; if (o.alpha != null) v.alpha = o.alpha; } } catch (e) {}
   return v;
 }
-let VIG = vigLoad(), vigRev = 0; // vigRev меняется при правке — ключи кэша в памяти становятся новыми
+let VIG = vigLoad(null), vigRev = 0; // vigRev меняется при правке — ключи кэша в памяти становятся новыми
+function setBookTune(id) { iniModePick = iniModeLoad(id); VIG = vigLoad(id); vigRev++; }
 // где на квадрате 1000×1000 лежит форма (поле внутри полей fMargin = 40) — по этой рамке обрезаем
 function vigCrop() { const f = 920, pad = 10, w = f * VIG.box.fBoxW + 2 * pad, h = f * VIG.box.fBoxH + 2 * pad; return { x: 500 - w / 2, y: 500 - h / 2, w, h }; }
 let vigBoxReady = null;
@@ -2116,7 +2134,7 @@ function vtGet(where, k) {
 }
 function vtSet(where, k, v) {
   if (where === 'ini') { // стиль буквиц — сразу перерисовываем буквицы показанных глав
-    iniModePick = v; try { localStorage.setItem('rm-ini-mode', v); } catch (e) {}
+    iniModePick = v; try { if (currentBookId) localStorage.setItem(bookKey(INI_MODE_KEY, currentBookId), v); } catch (e) {}
     if (typeof rendition !== 'undefined' && rendition) { rendition.getContents().forEach(applyStyleToContents); refreshVignettes(); }
     return;
   }
@@ -2154,14 +2172,14 @@ function toggleVigTune(force) {
   if (on) { vtBuild(); vtPreview(); }
 }
 function vigTuneApply() {
-  try { localStorage.setItem(VIG_TUNE_KEY, JSON.stringify({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick })); } catch (e) {}
+  try { if (currentBookId) localStorage.setItem(bookKey(VIG_TUNE_KEY, currentBookId), JSON.stringify({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick })); } catch (e) {}
   vigRev++; refreshVignettes();
   if (typeof rendition !== 'undefined' && rendition) rendition.getContents().forEach(applyStyleToContents); // сет мог смениться — буквицы тоже
   toast('Vignettes redrawn');
 }
 function vigTuneReset() {
-  try { localStorage.removeItem(VIG_TUNE_KEY); } catch (e) {}
-  VIG = vigLoad(); vigRev++; vtBuild(); vtPreview(); refreshVignettes();
+  try { if (currentBookId) localStorage.removeItem(bookKey(VIG_TUNE_KEY, currentBookId)); } catch (e) {}
+  VIG = vigLoad(currentBookId); vigRev++; vtBuild(); vtPreview(); refreshVignettes();
   if (typeof rendition !== 'undefined' && rendition) rendition.getContents().forEach(applyStyleToContents);
 }
 /* «Randomize»: случайный вид виньетки — лоза, детали, распределение красок и сами краски (из книжных тонов),
@@ -2953,6 +2971,7 @@ async function openBook(id, newRec) {
   const curated = curatedById(id);
   if (!rec.data && !(curated && curated.opf)) throw new Error('the book file is missing');
   currentBookId = id;
+  setBookTune(id); // режим буквиц и вид виньетки — этой книги
   // Демо-хайлайты тянем параллельно с открытием книги, а не после него.
   const demoP = curated ? loadDemoHighlights(id) : null;
   currentMeta = { title: rec.title, author: rec.author };
