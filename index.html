@@ -411,7 +411,7 @@
   #dfs-zoom { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   #dfs-body { flex: 1; overflow: auto; padding: var(--space-3); cursor: grab; -webkit-overflow-scrolling: touch; }
   #dfs-body.dragging { cursor: grabbing; user-select: none; }
-  #dfs-body svg { display: block; margin: 0 auto; max-width: none; height: auto; }
+  #dfs-body svg, #dfs-body > img { display: block; margin: 0 auto; max-width: none; height: auto; }
   /* Панель с интерактивом шире обычной (на мобильном и так во всю ширину) */
   /* Одна панель для всего: хайлайт, диаграмма, игра, иллюстрация — одной ширины (визуализации — просто вид хайлайта).
      На десктопе чуть шире прежних 400px, чтобы схемам и играм хватало места. */
@@ -4312,7 +4312,7 @@ function placeDiagram(contents, d) {
 }
 /* ── Диаграмма на весь экран ── */
 let dfsZoom = 1, dfsFitZoom = 1;
-function dfsSvg() { return $('dfs-body').querySelector('svg'); }
+function dfsSvg() { return $('dfs-body').querySelector('svg, img'); } // схема или картинка (иллюстрация)
 function dfsApply() {
   const svg = dfsSvg(); if (!svg) return;
   svg.style.width = Math.round(dfsZoom * 100) + '%';
@@ -4335,6 +4335,25 @@ function openDiagramFs(svgMarkup, rec) {
   const ratio = vb.length === 4 && vb[2] ? vb[3] / vb[2] : 0.6;
   const availW = body.clientWidth - 24, availH = body.clientHeight - 24;
   dfsFitZoom = Math.min(1, availH / (availW * ratio)) || 1;
+  dfsFit();
+}
+/* Иллюстрация на весь экран — в том же просмотре, что и схема (поверх приложения, с зумом). Не браузерный fullscreen:
+   он меняет размер окна, книга перевёрстывается и уходит на другую страницу, а панель с картинкой пересобирается. */
+function openImageFs(src) {
+  dfsRec = null;
+  $('dfs-del').style.display = 'none';
+  const body = $('dfs-body');
+  body.innerHTML = '<img alt="">';
+  const img = body.firstChild;
+  dfsFitZoom = 1;
+  img.onload = () => {
+    const ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1.5;
+    const availW = body.clientWidth - 24, availH = body.clientHeight - 24;
+    dfsFitZoom = Math.min(1, availH / (availW * ratio)) || 1;
+    dfsFit();
+  };
+  img.src = src;
+  $('diagram-fs').classList.add('open');
   dfsFit();
 }
 function closeDiagramFs() { $('diagram-fs').classList.remove('open'); $('dfs-body').innerHTML = ''; dfsRec = null; }
@@ -4985,9 +5004,10 @@ async function ensureVisualTitle(k, rec, pageText) {
 const ICON_FULLSCREEN = '<svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>';
 const vzRedraw = fn => `<button class="btn" onclick="${fn}" title="Redraw" aria-label="Redraw">${ICON_REFRESH}</button>`;
 const vzFullscreen = () => `<button class="btn" onclick="vzFullscreenOpen()" title="Fullscreen" aria-label="Fullscreen">${ICON_FULLSCREEN}</button>`;
-function vzFullscreenOpen() { // диаграмма — в свой просмотр с зумом; картинка и игра — браузерный полноэкранный режим
+function vzFullscreenOpen() { // диаграмма и картинка — в свой просмотр с зумом; игра — браузерный полноэкранный режим
   if (vzOwner === 'dg-view' && panelMediaRec) return openDiagramFs(panelMediaRec.svg, panelMediaRec);
-  const el = vzOwner === 'io-view' ? $('interactive-frame') : $('panel-visual').querySelector('.pv-media img');
+  if (vzOwner !== 'io-view') { const img = $('panel-visual').querySelector('.pv-media img'); if (img) openImageFs(img.currentSrc || img.src); return; }
+  const el = $('interactive-frame');
   if (el && el.requestFullscreen) el.requestFullscreen().catch(e => console.warn('[fullscreen]', e.message || e));
 }
 function vzTilesHtml() {
