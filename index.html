@@ -1844,9 +1844,21 @@ async function keptStyle(styleId) {
   }
   return P;
 }
+/* Лоза — общий сет с виньетками: то, что панель (Randomize или ползунки) поменяла в виде лозы, получают и буквицы.
+   Только форма орнамента (лист, цветок, стебель, густота, текстура…); раскраска у буквицы своя, в негативе к виньетке:
+   поле — краска A, орнамент — цветом бумаги. Краски — если в панели выбраны конкретные, а не 'auto'.
+   Нетронутые настройки (как в VIG_DEFAULT) буквиц не меняют. */
+const INI_VINE_PAINT = new Set(['oFill', 'oStroke', 'oStrokeW', 'oDetailColor', 'tColor']);
+function iniVineTuned(P) {
+  for (const [k, x] of Object.entries(VIG.look)) if (x !== 'auto' && !INI_VINE_PAINT.has(k) && x !== VIG_DEFAULT.look[k]) P[k] = x;
+  if (VIG.ink && VIG.ink !== 'auto') P.inkA = VIG.ink;
+  if (VIG.inkB && VIG.inkB !== 'auto') P.inkB = VIG.inkB;
+  if (VIG.inkC && VIG.inkC !== 'auto') P.inkC = VIG.inkC;
+  return P;
+}
 async function iniSettingsFor(styleId, letter, v) {
   const h = bookSet(styleId) % 1000;
-  if (modeOf(styleId) === 'vine') return iniSettings(styleId, letter, h); // лоза: один вид листа и цветка на книгу
+  if (modeOf(styleId) === 'vine') return iniVineTuned(iniSettings(styleId, letter, h)); // лоза: один вид листа и цветка на книгу
   const K = await keptStyle(styleId);
   return K ? Object.assign(K, { text: letter }) : iniSettings(styleId, letter, h);
 }
@@ -1870,7 +1882,8 @@ async function iniDiskPut(url, blob) {
   } catch (e) {}
 }
 function iniImage(styleId, letter, v) {
-  const key = modeOf(styleId) + ':' + VIG.setPick + ':' + (typeof currentBookId !== 'undefined' && currentBookId || '') + ':' + styleId + ':' + letter + ':' + v;
+  // настройки лозы из панели — в ключе: Randomize в vine меняет и буквицы
+  const key = modeOf(styleId) + ':' + VIG.setPick + ':' + iniHash(JSON.stringify([VIG.look, VIG.ink, VIG.inkB, VIG.inkC])) + ':' + (typeof currentBookId !== 'undefined' && currentBookId || '') + ':' + styleId + ':' + letter + ':' + v;
   if (iniCache.has(key)) return iniCache.get(key);
   let P, url;
   const job = iniSettingsFor(styleId, letter, v).then(p => {
