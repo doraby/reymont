@@ -223,7 +223,7 @@ body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-dir
 .choice{appearance:none;background:none;border:0;border-bottom:2px solid transparent;font:500 21px 'Cormorant Garamond',serif;color:#2B2623;padding:10px 6px;min-height:44px;cursor:pointer}
 .choice:hover,.choice[aria-pressed=true]{color:#A23B33;border-color:#A23B33}
 .choice:focus-visible{outline:1px solid #A23B33;outline-offset:2px}
-.drag{cursor:grab;touch-action:none}
+.tok-btn{cursor:pointer}.tok-btn.sel>*:first-child{stroke:#A23B33;stroke-width:2.5}
 .right{color:#A23B33}.wrong{color:#6E655C;text-decoration:line-through}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -363,9 +363,9 @@ Deno.serve(async (req) => {
       const sysHtml =
         `Turn the passage from a book into ONE small self-contained HTML GAME about THIS passage — something the reader plays, not reads. ` +
         `Game: pick the ONE mechanic that fits this passage best and build it fully — vary it from passage to passage, for example: ` +
-        `place the characters where the text puts them (drag tokens onto the plan); trace a route or a gaze across the plan; put events in order; match lines of dialogue to who says them; find on the plan the places or things the text names; ` +
+        `place the characters where the text puts them (tap a token, then tap its place on the plan); trace a route or a gaze across the plan; put events in order; match lines of dialogue to who says them; find on the plan the places or things the text names; ` +
         `predict what happens next, then reveal it; move a slider for time, distance or light and watch the scene change; solve a small puzzle built from facts in the passage (counts, distances, who is where). ` +
-        `It has a goal stated in one short line, a real action (drag, tap on the plan, choose, order, trace, slide), immediate quiet feedback on every move, and an ending that shows the line from the passage it was about. ` +
+        `It has a goal stated in one short line, a real action (tap on the plan, tap-to-select then tap-to-place, choose, order by tapping, trace by tapping points, slide), immediate quiet feedback on every move, and an ending that shows the line from the passage it was about. ` +
         `NEVER a step-by-step story pager or slideshow: no numbered steps or pages, no "1 2 3 4" row, no ‹ › arrows to page through moments, no "step N of M", no retelling the passage in slides. ` +
         `Layout and look: copy the template below — its fonts, colours, frame (a single thin red rule inside the paper field, no outer ink border), and its plan elements. Keep the frame; replace the example scene, goal and choices with this passage's game. ` +
         `The page fills the whole panel height: html and body height 100%, a column — the goal line (and its translation) on top, the frame with the scene filling the remaining height (flex: 1), below it only what the game needs (choices, a feedback line); no page scroll at heights from 600px up. ` +
@@ -377,7 +377,7 @@ Deno.serve(async (req) => {
         (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
         `Use only the palette colours from the template; the app repaints them into the book's colours. ` +
         `Controls are typography like the template's .choice buttons (at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
-        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for dragging or a scale when it helps. Pointer events for drag and tap (works with mouse and touch); every draggable element gets the template's .drag class (touch-action: none) so dragging works on phones instead of scrolling the page; never use the HTML5 drag-and-drop API (draggable, dragstart, drop) — phones do not support it. ` +
+        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for a scale or layout when it helps. NO drag and drop of any kind — it does not work on phones: no dragging, no d3.drag, no HTML5 drag-and-drop (draggable, dragstart, drop), no pointermove-follow; every move is a tap or click — tap a token to select it (mark it with the template's .tok-btn.sel), then tap a place to put it; ordering is tapping items in turn or ↑ ↓ buttons. Click/tap handlers only (work with mouse and touch). ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels on the plan at least 16px. ` +
         `No title or caption naming the book, author or passage. ` +
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +
