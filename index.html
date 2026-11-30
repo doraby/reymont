@@ -1135,7 +1135,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.208</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.209</div>
   </div>
 </div>
 
@@ -1258,7 +1258,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.208'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.209'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -3059,6 +3059,18 @@ function blobUrlToDataUrl(url) {
 }
 
 /* ════════════════════════ Reader ════════════════════════ */
+async function placeInBook(cfi) {
+  let sec = null;
+  try { sec = book.spine.get(cfi); } catch (e) {}
+  if (!sec) { console.warn('[pos] saved place points to no chapter of this book — opening the book start'); return null; }
+  try {
+    const doc = await withTimeout(sec.load(book.load.bind(book)), 10000, 'loading the chapter');
+    const range = new ePub.CFI(cfi).toRange(doc, 'reymont-ins');
+    if (range) return cfi;
+  } catch (e) {}
+  console.warn('[pos] saved place not found in the text of', sec.href, '— opening the chapter start instead of', cfi);
+  return sec.href;
+}
 /* Открытие книги — по очереди: каждое получает номер (openSeq). Если, пока первое ждёт отрисовки, читатель открыл
    другую книгу (или ту же заново), таймаут старого открытия не закрывает новое — ошибка помечается superseded и молча
    отбрасывается. pageShown — страница уже на экране: до этого перерисовка всех хайлайтов (синхронизация, виньетки)
@@ -3140,6 +3152,10 @@ async function openBook(id, newRec) {
   if (savedCfi && hiddenFront.size) { // раньше позиция «на обложке» сохранялась — игнорируем её
     try { const sec = book.spine.get(savedCfi); if (sec && hiddenFront.has(sec.href)) savedCfi = null; } catch (e) {}
   }
+  // Сохранённое место должно находиться в тексте главы: иначе epub.js шлёт displayerror, а промис display() не завершается
+  // никогда — очередь отрисовки встаёт, книга висит до таймаута (так было на iPad: место из другого файла той же книги).
+  // Проверяем на самой главе; не нашлось — открываем начало этой главы.
+  if (savedCfi) savedCfi = await placeInBook(savedCfi);
   console.log('[pos] opening book at saved position:', savedCfi || '(none — start of book)', '| last-position record:', readLastLocal());
   console.log('openBook: rendering page…');
   // Пока позиция не восстановлена, relocated её НЕ сохраняет: первый display() на свежезагруженной
