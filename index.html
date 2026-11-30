@@ -1464,11 +1464,21 @@ async function cloudDeleteNote(id) {
 }
 
 /* ═══════════ Cloud sync — book files themselves (not just highlights) ═══════════
-   Каталожные книги (CURATED_BOOKS) сюда не попадают — они и так «синхронизируются»,
-   каждый раз скачиваясь заново с того же общего файла. */
+   «Мои книги» в облаке — строки books (supabase/books_catalog_prefs.sql). Каталожная книга, которую читатель добавил,
+   тоже получает строку (source = 'catalog'), но без файла в хранилище: файл и так общий, в каталоге. Так её видно
+   своей на всех устройствах, и к строке привязаны настройки книги (prefs). */
 function isCuratedId(id) { return CURATED_BOOKS.some(cb => cb.id === id); }
 async function cloudUploadBook(rec) {
-  if (!sb || !isRealUser() || isCuratedId(rec.id)) return;
+  if (!sb || !isRealUser()) return;
+  if (isCuratedId(rec.id)) { // каталог: только строка, без файла (до SQL-миграции поля source нет — тогда просто не выйдет)
+    try {
+      const { error } = await sb.from('books').upsert({ id: rec.id, user_id: sbUser.id, title: rec.title, author: rec.author || '',
+        cover: null, added: rec.added || Date.now(), updated: Date.now(), source: 'catalog' });
+      if (error) throw error;
+      console.log('cloudUploadBook: catalog book listed', rec.id);
+    } catch (e) { console.warn('cloudUploadBook (catalog):', e.message || e); }
+    return;
+  }
   try {
     const blob = new Blob([rec.data], { type: 'application/epub+zip' });
     const { error: upErr } = await sb.storage.from('user-books')
@@ -1483,10 +1493,10 @@ async function cloudUploadBook(rec) {
   } catch (e) { console.warn('cloudUploadBook:', e.message || e); }
 }
 async function cloudDeleteBook(id) {
-  if (!sb || !isRealUser() || isCuratedId(id)) return;
+  if (!sb || !isRealUser()) return;
   try {
-    await sb.storage.from('user-books').remove([sbUser.id + '/' + id + '.epub']);
-    const { error } = await sb.from('books').delete().eq('id', id);
+    if (!isCuratedId(id)) await sb.storage.from('user-books').remove([sbUser.id + '/' + id + '.epub']); // у каталожной файла нет
+    const { error } = await sb.from('books').delete().eq('user_id', sbUser.id).eq('id', id);
     if (error) throw error;
   } catch (e) { console.warn('cloudDeleteBook:', e.message || e); }
 }
@@ -1494,12 +1504,14 @@ async function cloudDeleteBook(id) {
 async function syncBooksList() {
   if (!sb || !isRealUser()) { cloudBooksList = []; return; }
   try {
-    const { data: remote, error } = await sb.from('books')
-      .select('id,title,author,cover,added,updated').eq('user_id', sbUser.id);
+    let { data: remote, error } = await sb.from('books')
+      .select('id,title,author,cover,added,updated,source').eq('user_id', sbUser.id);
+    if (error) ({ data: remote, error } = await sb.from('books') // до SQL-миграции поля source нет
+      .select('id,title,author,cover,added,updated').eq('user_id', sbUser.id));
     if (error) throw error;
     cloudBooksList = remote || [];
     const rmap = new Map(cloudBooksList.map(r => [r.id, r]));
-    const local = (await dbAll('books')).filter(b => !isCuratedId(b.id));
+    const local = await dbAll('books'); // и каталожные, добавленные на этом устройстве, — им тоже нужна строка
     for (const b of local) if (!rmap.has(b.id)) cloudUploadBook(b);
   } catch (e) { console.warn('syncBooksList:', e.message || e); }
 }
@@ -1954,7 +1966,7 @@ function vigLoad(id) {
 }
 let VIG = vigLoad(null), vigRev = 0; // vigRev меняется при правке — ключи кэша в памяти становятся новыми
 function setBookTune(id) { iniModePick = iniModeLoad(id); VIG = vigLoad(id); vigRev++; }
-/* Настройки книги — в облаке, одинаковые на всех устройствах пользователя (таблица book_prefs, supabase/book_prefs.sql):
+/* Настройки книги — в облаке, одинаковые на всех устройствах пользователя (поле prefs строки books, supabase/books_catalog_prefs.sql):
    вид виньеток и буквиц из панели и цель чтения. Локально — те же ключи браузера, плюс время последней правки
    (rm-prefs-t:<id>); при открытии книги побеждает более свежая сторона. Без входа — только этот браузер. */
 const PREFS_T_KEY = 'rm-prefs-t';
@@ -1969,24 +1981,25 @@ async function cloudSavePrefs(id) {
   if (!id || !sb || !isRealUser()) return;
   try {
     const L = await prefsLocal(id);
-    const { error } = await sb.from('book_prefs').upsert({ user_id: sbUser.id, book_id: id,
-      prefs: { vigTune: L.vigTune, iniMode: L.iniMode, focus: L.focus }, updated: L.t || Date.now() });
+    const { error } = await sb.from('books').update({ prefs: { vigTune: L.vigTune, iniMode: L.iniMode, focus: L.focus }, prefs_updated: L.t || Date.now() })
+      .eq('user_id', sbUser.id).eq('id', id); // строки ещё нет (книгу не успели внести) — сохранится со следующей правкой
     if (error) throw error;
   } catch (e) { console.warn('cloudSavePrefs:', e.message || e); }
 }
 async function cloudLoadPrefs(id) {
   if (!id || !sb || !isRealUser()) return;
   try {
-    const { data, error } = await sb.from('book_prefs').select('prefs,updated').eq('user_id', sbUser.id).eq('book_id', id).maybeSingle();
+    const { data, error } = await sb.from('books').select('prefs,prefs_updated').eq('user_id', sbUser.id).eq('id', id).maybeSingle();
     if (error) throw error;
     const L = await prefsLocal(id);
-    if (!data) { if (L.t) cloudSavePrefs(id); return; } // в облаке ещё нет — отдаём свои правки
-    if (+data.updated <= L.t) { if (+data.updated < L.t) cloudSavePrefs(id); return; } // здесь свежее — обновляем облако
+    if (!data || !data.prefs) { if (data && L.t) cloudSavePrefs(id); return; } // в облаке ещё нет — отдаём свои правки
+    const rt = +data.prefs_updated || 0;
+    if (rt <= L.t) { if (rt < L.t) cloudSavePrefs(id); return; } // здесь свежее — обновляем облако
     const P = data.prefs || {};
     try {
       if (P.vigTune) localStorage.setItem(bookKey(VIG_TUNE_KEY, id), JSON.stringify(P.vigTune)); else localStorage.removeItem(bookKey(VIG_TUNE_KEY, id));
       if (P.iniMode) localStorage.setItem(bookKey(INI_MODE_KEY, id), P.iniMode); else localStorage.removeItem(bookKey(INI_MODE_KEY, id));
-      localStorage.setItem(bookKey(PREFS_T_KEY, id), String(+data.updated));
+      localStorage.setItem(bookKey(PREFS_T_KEY, id), String(rt));
     } catch (e) {}
     const rec = await dbGet('books', id);
     if (rec && (rec.customPrompt || '') !== (P.focus || '')) { rec.customPrompt = P.focus || ''; await dbPut('books', rec); }
@@ -2599,8 +2612,10 @@ async function renderLibrary() {
   grid.appendChild(addCard);
 
   const ownedIds = new Set(books.map(b => b.id));
+  const cloudIds = new Set(cloudBooksList.map(r => r.id)); // в т.ч. каталожные, добавленные на другом устройстве
   for (const cb of CURATED_BOOKS) {
     if (ownedIds.has(cb.id)) continue;
+    const mine = cloudIds.has(cb.id);
     const card = document.createElement('div');
     card.className = 'book-card book-curated';
     card.innerHTML = `
@@ -2612,7 +2627,7 @@ async function renderLibrary() {
       <div class="book-meta">
         <div class="book-title">${esc(cb.title)}</div>
         <div class="book-author">${esc(cb.author || '')}</div>
-        <div class="book-add-hint">Tap to add — free</div>
+        <div class="book-add-hint">${mine ? 'In your books — tap to open' : 'Tap to add — free'}</div>
       </div>`;
     card.addEventListener('click', () => importCuratedBook(cb, card));
     const curIllusBtn = card.querySelector('.book-illus');
@@ -2625,7 +2640,7 @@ async function renderLibrary() {
 
   // Книги, добавленные читателем на другом устройстве — ещё не скачаны на это.
   for (const r of cloudBooksList) {
-    if (ownedIds.has(r.id)) continue;
+    if (ownedIds.has(r.id) || isCuratedId(r.id)) continue; // каталожная — уже показана карточкой каталога выше
     const card = document.createElement('div');
     card.className = 'book-card book-curated';
     card.innerHTML = `
@@ -2798,6 +2813,7 @@ async function importCuratedBook(curated, cardEl) {
   try {
     if (cardEl) cardEl.classList.add('pending');
     await ensureCuratedRecord(curated);
+    dbGet('books', curated.id).then(rec => rec && cloudUploadBook(rec)); // в «мои книги» в облаке — видно на всех устройствах
     await openBook(curated.id);
     await maybeOnboardReadingFocus();
   } catch (err) {
