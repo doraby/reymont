@@ -501,8 +501,13 @@
   #progress-fill { display: block; height: 100%; width: 0; background: var(--accent-soft); transition: width .3s; }
   /* лоза прогресса (progressVine): бледная лоза целиком, прочитанное слева — в полную силу */
   #progress-track.vine { position: relative; background: none; border-radius: 0; }
-  #progress-track.vine::before { content: ''; position: absolute; inset: 0; background: var(--vine) left center / 100% 100% no-repeat; opacity: .28; }
-  #progress-track.vine #progress-fill { position: relative; background: var(--vine) left center / auto 100% no-repeat; transition: width .8s ease; }
+  #progress-track.vine::before, #prog-vine.vine::before { content: ''; position: absolute; inset: 0; background: var(--vine) left center / 100% 100% no-repeat; opacity: var(--vine-ghost, .28); }
+  #progress-track.vine #progress-fill, #prog-vine i { display: block; height: 100%; width: 0; position: relative; background: var(--vine) left center / auto 100% no-repeat; transition: width .8s ease; }
+  /* лоза прогресса на странице — внизу по центру, на строке номера страницы; пока меню открыто, её место — в нижней строке */
+  #prog-vine { display: none; position: absolute; z-index: 14; left: 50%; transform: translateX(-50%); pointer-events: none;
+    bottom: calc(var(--folio-bottom) + env(safe-area-inset-bottom, 0px)); }
+  #prog-vine.vine { display: block; }
+  #reader:not(.chrome-hidden) #prog-vine { display: none; }
   #percent-label { flex: none; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
   /* Номер страницы — в нижнем поле страницы, по правому краю колонки текста (как колонтитул в книге), виден,
      пока меню свёрнуто. Лежит в #viewer-wrap, как и #viewer, поэтому правый край считается так же:
@@ -760,6 +765,13 @@
   #vig-tune .vt-row { margin: 0 0 var(--space-2); }
   #vig-tune .vt-row label { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
   #vig-tune .vt-row input[type=range], #vig-tune .vt-row select { width: 100%; }
+  /* разделы панели — отдельные блоки с заголовком */
+  #vig-tune .vt-group { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3) var(--space-1); border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+  #vig-tune .vt-group:not(.vt-g-set):not(.vt-g-vig) { border-left: 3px solid var(--accent-soft); }
+  #vig-tune .vt-sec { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text); margin: 0 0 var(--space-2); }
+  #vig-tune .vt-play { width: 100%; margin: 0 0 var(--space-2); }
+  #vig-tune .vt-prev img { margin-inline: auto; }
+  #vig-tune #vt-prev-label { position: absolute; left: var(--space-2); top: var(--space-1); font-size: 10px; color: var(--muted); }
   #vig-tune .vt-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
   #dbg-fab svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #dbg {
@@ -910,6 +922,7 @@
         <button id="nav-prev" class="nav-btn" aria-label="Previous page">‹</button>
         <button id="nav-next" class="nav-btn" aria-label="Next page">›</button>
         <div id="hint" class="hide">Select any phrase to get an illustrated explanation</div>
+        <div id="prog-vine" aria-hidden="true"><i></i></div>
         <div id="page-corner" role="button" tabindex="0" title="Contents" aria-label="Contents" onclick="toggleToc(true)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleToc(true); }"></div>
       </div>
       <div id="bottombar">
@@ -1146,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.212</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.213</div>
   </div>
 </div>
 
@@ -1167,7 +1180,7 @@
 </button>
 <div id="vig-tune" aria-label="Vignette pattern settings">
   <div class="vt-head"><b>Vignette pattern</b><button class="vt-x" onclick="toggleVigTune(false)" aria-label="Close">✕</button></div>
-  <div class="vt-prev"><img id="vt-img" alt=""><span id="vt-busy"></span></div>
+  <div class="vt-prev"><img id="vt-img" alt=""><span id="vt-busy"></span><span id="vt-prev-label"></span></div>
   <div id="vt-sync" class="vt-sync"></div>
   <div id="vt-controls"></div>
   <div class="vt-btns">
@@ -1269,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.212'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.213'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1972,11 +1985,18 @@ const VIG_DEFAULT = {
     oFill: 'A', oStroke: 'none', oStrokeW: 1.5, oDetail: 'veins', oDetailColor: 'auto', tKind: 'none', tColor: 'auto', tScale: 9 },
   cssW: 680, // ширина полосы на широкой колонке (на узкой — во всю колонку)
   setPick: null, // номер стиля подборки вместо сета книги (выбирает Randomize в темах со стилями подборки); null — сет книги
+  // книжные украшения (панель — блоки Loading screen / Title page / Chapter tailpiece / Progress vine)
+  orn: {
+    loadOn: 'on', loadCap: 132, loadGrowS: 1.6, loadMinS: 0.9,          // заставка: размер буквицы (px), рост (с), минимум на экране (с)
+    titleOn: 'on', titleCap: 6.2, titleSize: 1.9, titleOrnW: 190,        // титул: буквица и название (em), ширина ростка (px)
+    tailOn: 'on', tailW: 190, tailBoxW: 0.74, tailH: 0.34, tailR: 0.5, tailSym: 'mirror', // концовка: ширина (px), форма, симметрия
+    progOn: 'on', progWhere: 'both', progW: 220, progH: 0.2, progHalves: 2, progGhost: 0.28, // лоза прогресса: где, размер, бледность
+  },
 };
 /* Текущие настройки: по умолчанию из кода, поверх — правки из временной панели (кнопка рядом с bug), в этом браузере. */
 function vigLoad(id) {
   const v = JSON.parse(JSON.stringify(VIG_DEFAULT));
-  try { const o = id ? JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null') : null; if (o) { Object.assign(v.box, o.box); Object.assign(v.look, o.look); if (o.setPick != null) v.setPick = o.setPick; if (o.ink) v.ink = o.ink; if (o.inkB) v.inkB = o.inkB; if (o.inkC) v.inkC = o.inkC; if (o.cssW) v.cssW = o.cssW; if (o.alpha != null) v.alpha = o.alpha; } } catch (e) {}
+  try { const o = id ? JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null') : null; if (o) { Object.assign(v.box, o.box); Object.assign(v.look, o.look); if (o.setPick != null) v.setPick = o.setPick; if (o.ink) v.ink = o.ink; if (o.inkB) v.inkB = o.inkB; if (o.inkC) v.inkC = o.inkC; if (o.cssW) v.cssW = o.cssW; if (o.alpha != null) v.alpha = o.alpha; if (o.orn) Object.assign(v.orn, o.orn); } } catch (e) {}
   return v;
 }
 let VIG = vigLoad(null), vigRev = 0; // vigRev меняется при правке — ключи кэша в памяти становятся новыми
@@ -2076,10 +2096,14 @@ function vigSettings(styleId, v) {
      (oSym: 'mirror' — симметричный орнамент); cls — класс строки с картинкой, reserveCls — пока картинки нет. */
 const vigSpec = () => ({ key: 'vig', box: VIG.box, cssW: VIG.cssW, halves: 2, cls: 'rm-ins-vig', reserveCls: 'rm-ins-vigbox' });
 // концовка главы (cul-de-lampe): небольшой симметричный орнамент по центру после последнего абзаца; он же — на титуле
-const TAIL_SPEC = { key: 'tail', box: { fBoxW: 0.74, fBoxH: 0.34, fBoxR: 0.5 }, cssW: 190, halves: 1, extra: { oSym: 'mirror' }, cls: 'rm-orn', reserveCls: 'rm-orn' };
+// (спеки — функции: ползунки панели меняют VIG.orn, и строки, созданные раньше, берут уже новую форму)
+const tailSpec = () => { const O = VIG.orn; return { key: 'tail', box: { fBoxW: +O.tailBoxW, fBoxH: +O.tailH, fBoxR: +O.tailR }, cssW: +O.tailW, halves: 1,
+  extra: O.tailSym === 'mirror' ? { oSym: 'mirror' } : {}, cls: 'rm-orn', reserveCls: 'rm-orn' }; };
+// росток на титуле — та же форма, своя ширина
+const titleOrnSpec = () => Object.assign(tailSpec(), { key: 'tpo', cssW: +VIG.orn.titleOrnW });
 // лоза прогресса чтения в нижней строке (#progress-track): длинная низкая полоса, открывается слева по мере чтения
-const PROG_SPEC = { key: 'prog', box: { fBoxW: 1, fBoxH: 0.2, fBoxR: 0 }, cssW: 180, halves: 2 };
-const ornSpec = wrap => wrap._ornSpec || vigSpec();
+const progSpec = () => { const O = VIG.orn; return { key: 'prog', box: { fBoxW: 1, fBoxH: +O.progH, fBoxR: 0 }, cssW: +O.progW, halves: +O.progHalves }; };
+const ornSpec = wrap => wrap._ornSpec ? wrap._ornSpec() : vigSpec();
 function ornCrop(box) { const f = 920, pad = 10, w = f * box.fBoxW + 2 * pad, h = f * box.fBoxH + 2 * pad; return { x: 500 - w / 2, y: 500 - h / 2, w, h }; }
 /* Виньетка — из того же сета, что буквицы книги: стиль подборки без буквы, в форме полосы; от страницы к странице
    меняется только раскладка орнамента (seed). В режиме vine — лоза (vigSettings) с листом и цветком сета книги.
@@ -2255,21 +2279,21 @@ function ornCss(doc) {
 .${INS_CLASS}.rm-title { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   height: 84vh; margin: 0 !important; padding: 0 1em; box-sizing: border-box; text-align: center !important; line-height: 1.3 !important;
   break-after: column; -webkit-column-break-after: always; break-inside: avoid; font-family: var(--rm-tp-font); color: var(--rm-tp-ink); }
-.rm-title .rm-tp-cap { width: 6.2em; height: 6.2em; margin: 0 auto 1.6em; background: center / contain no-repeat; }
+.rm-title .rm-tp-cap { width: var(--rm-tp-cap, 6.2em); height: var(--rm-tp-cap, 6.2em); margin: 0 auto 1.6em; background: center / contain no-repeat; }
 .rm-title .rm-tp-cap:not([style*="background-image"]) { display: none; }
-.rm-title .rm-tp-name { font-size: 1.9em; line-height: 1.2; font-variant: small-caps; letter-spacing: 0.05em; color: var(--rm-tp-head); font-weight: var(--rm-tp-weight); text-wrap: balance; }
+.rm-title .rm-tp-name { font-size: var(--rm-tp-size, 1.9em); line-height: 1.2; font-variant: small-caps; letter-spacing: 0.05em; color: var(--rm-tp-head); font-weight: var(--rm-tp-weight); text-wrap: balance; }
 .rm-title .rm-tp-orn { margin: 1.2em auto 1.1em !important; }
 .rm-title .rm-tp-orn:not(.rm-orn) { width: 2.2em; height: 2px; background: var(--rm-tp-acc); }
 .rm-title .rm-tp-author { font-size: 1.05em; font-style: italic; letter-spacing: 0.02em; }
 `;
   doc.head.appendChild(s);
 }
-function ornBox(doc, variant, extraCls) {
+function ornBox(doc, variant, extraCls, specFn) {
   const el = doc.createElement('div');
   el.className = extraCls;
   el.setAttribute('aria-hidden', 'true');
   el.dataset.rmVig = String(variant);
-  el._ornSpec = TAIL_SPEC;
+  el._ornSpec = specFn;
   return el;
 }
 function bookOrnaments(contents) {
@@ -2280,14 +2304,15 @@ function bookOrnaments(contents) {
   // титульный лист — в начале первой линейной секции (служебные страницы скрыты hideFrontMatter)
   const first = book.spine && book.spine.first && book.spine.first();
   let tp = doc.querySelector('.rm-title');
-  if (first && sec === first.index && currentMeta && currentMeta.title) {
+  if (tp && VIG.orn.titleOn !== 'on') { tp.remove(); tp = null; vigHighlightsSoon(); }
+  if (first && sec === first.index && currentMeta && currentMeta.title && VIG.orn.titleOn === 'on') {
     if (!tp) {
       tp = doc.createElement('div');
       tp.className = INS_CLASS + ' rm-title';
       tp.innerHTML = '<div class="rm-tp-cap"></div><div class="rm-tp-name"></div><div class="rm-tp-orn"></div><div class="rm-tp-author"></div>';
       tp.querySelector('.rm-tp-name').textContent = currentMeta.title;
       tp.querySelector('.rm-tp-author').textContent = currentMeta.author || '';
-      const o = tp.querySelector('.rm-tp-orn'), fresh = ornBox(doc, 7, 'rm-tp-orn');
+      const o = tp.querySelector('.rm-tp-orn'), fresh = ornBox(doc, 7, 'rm-tp-orn', titleOrnSpec);
       o.replaceWith(fresh);
       doc.body.insertBefore(tp, doc.body.firstChild);
     }
@@ -2297,6 +2322,8 @@ function bookOrnaments(contents) {
     tp.style.setProperty('--rm-tp-head', b.head);
     tp.style.setProperty('--rm-tp-weight', b.headWeight || '600');
     tp.style.setProperty('--rm-tp-acc', b.link);
+    tp.style.setProperty('--rm-tp-cap', VIG.orn.titleCap + 'em');
+    tp.style.setProperty('--rm-tp-size', VIG.orn.titleSize + 'em');
     const cap = tp.querySelector('.rm-tp-cap'), letter = iniLetter({ textContent: currentMeta.title });
     cap.style.backgroundImage = '';
     if (on && letter) iniImage(styleId, letter, 0).then(url => { if (url && styleId === currentStyleId()) cap.style.backgroundImage = `url("${url}")`; });
@@ -2304,27 +2331,35 @@ function bookOrnaments(contents) {
     if (on) applyVig(o);
   }
   // концовка — в конце секции с текстом (не на коротких служебных и не на одиноком титуле)
-  if (!on) return;
+  const old = doc.querySelector('.rm-tail');
+  if (old && (!on || VIG.orn.tailOn !== 'on')) { old.remove(); vigHighlightsSoon(); }
+  if (!on || VIG.orn.tailOn !== 'on') return;
   const s = book.spine.get(sec);
   if (!s || !s.linear || doc.querySelector('.rm-tail') || (doc.body.textContent || '').trim().length < 600) return;
-  const tail = ornBox(doc, (sec * 37 + 11) % 1000, INS_CLASS + ' rm-tail');
+  const tail = ornBox(doc, (sec * 37 + 11) % 1000, INS_CLASS + ' rm-tail', tailSpec);
   doc.body.appendChild(tail);
   applyVig(tail);
 }
-/* Лоза прогресса: в нижней строке вместо тонкой полоски — орнамент сета книги; бледный целиком, а прочитанная часть
-   слева — в полную силу (та же картинка во «fill», открывается по ширине). */
+/* Лоза прогресса — орнамент сета книги: бледный целиком, а прочитанная часть слева — в полную силу (та же картинка
+   во «fill», открывается по ширине). Где (VIG.orn.progWhere): 'page' — на самой странице, внизу по центру, видна всегда
+   (#prog-vine, пока меню свёрнуто); 'bar' — в нижней строке меню вместо тонкой полоски (#progress-track); 'both'. */
 async function progressVine() {
-  const tr = $('progress-track'); if (!tr) return;
-  const off = () => { tr.classList.remove('vine'); tr.style.height = ''; tr.style.removeProperty('--vine'); };
-  if (!ornOn() || !currentBookId) { off(); return; }
-  const id = currentBookId, url = await vigImage(currentStyleId(), 3, PROG_SPEC);
+  const els = [$('progress-track'), $('prog-vine')].filter(Boolean), O = VIG.orn;
+  const off = el => { el.classList.remove('vine'); el.style.height = ''; el.style.width = ''; el.style.removeProperty('--vine'); };
+  if (!ornOn() || !currentBookId || O.progOn !== 'on') { els.forEach(off); return; }
+  const id = currentBookId, spec = progSpec(), url = await vigImage(currentStyleId(), 3, spec);
   if (id !== currentBookId) return;
-  if (!url) { off(); return; }
-  const C = ornCrop(PROG_SPEC.box);
-  tr.style.setProperty('--vine', `url("${url}")`);
-  tr.style.width = PROG_SPEC.cssW + 'px';
-  tr.style.height = Math.max(8, Math.round(PROG_SPEC.cssW * C.h / (C.w * PROG_SPEC.halves))) + 'px';
-  tr.classList.add('vine');
+  if (!url) { els.forEach(off); return; }
+  const C = ornCrop(spec.box), h = Math.max(6, Math.round(spec.cssW * C.h / (C.w * spec.halves)));
+  for (const el of els) {
+    const want = el.id === 'prog-vine' ? O.progWhere !== 'bar' : O.progWhere !== 'page';
+    if (!want) { off(el); continue; }
+    el.style.setProperty('--vine', `url("${url}")`);
+    el.style.setProperty('--vine-ghost', String(O.progGhost));
+    el.style.width = spec.cssW + 'px';
+    el.style.height = h + 'px';
+    el.classList.add('vine');
+  }
 }
 /* Заставка открытия книги: пока книга грузится и раскладывается, на листе прорастает буквица названия (та же, что потом
    на титуле), под ней — название и автор. Как только страница на экране — заставка тает. Рисуем прямо на холсте
@@ -2342,28 +2377,30 @@ async function showLoadingOrnament(title, author) {
   box.querySelector('.rm-load-title').textContent = title || '';
   box.querySelector('.rm-load-title').style.color = st.book.head;
   box.querySelector('.rm-load-author').textContent = author || '';
-  const cv = box.querySelector('canvas');
-  if (!ornOn()) { cv.replaceWith(Object.assign(document.createElement('span'), { className: 'spinner' })); return; }
+  const cv = box.querySelector('canvas'), O = VIG.orn;
+  cv.style.width = cv.style.height = O.loadCap + 'px';
+  if (!ornOn() || O.loadOn !== 'on') { cv.replaceWith(Object.assign(document.createElement('span'), { className: 'spinner' })); return; }
   try {
     const lib = await ornLib(); if (!lib || !box.isConnected) return;
     const P = await iniSettingsFor(styleId, iniLetter({ textContent: title || '' }) || ' ', 0);
     if (!box.isConnected) return;
-    const size = Math.round(132 * Math.min(2, devicePixelRatio || 1));
-    if (iniReduced()) await lib.draw(cv, P, { size }); else await lib.grow(cv, P, { size, seconds: 1.6 });
+    const size = Math.round(O.loadCap * Math.min(2, devicePixelRatio || 1));
+    if (iniReduced()) await lib.draw(cv, P, { size }); else await lib.grow(cv, P, { size, seconds: +O.loadGrowS });
   } catch (e) { console.warn('loading ornament:', e); }
 }
 // страница на экране — заставка тает (но не раньше, чем рост успел показаться)
 function hideLoadingOrnament() {
   const vl = document.querySelector('#viewer .viewer-loading');
   if (!vl || vl.classList.contains('gone')) return;
-  const wait = vl.classList.contains('rm-load') ? Math.max(0, 900 - (performance.now() - loadShownAt)) : 0;
+  const wait = vl.classList.contains('rm-load') ? Math.max(0, VIG.orn.loadMinS * 1000 - (performance.now() - loadShownAt)) : 0;
   setTimeout(() => { vl.classList.add('gone'); setTimeout(() => vl.remove(), 500); }, wait);
 }
 /* Временная панель настроек виньетки: правки сразу видны в превью; «Применить» сохраняет их в этом браузере
    и перерисовывает виньетки в открытой главе; «Копировать» — JSON для переноса в VIG_DEFAULT. */
 const VT_LEAVES = ['auto', 'none', 'acanthus', 'lance', 'willow', 'ovate', 'teardrop', 'oak', 'ivy', 'trefoil', 'cinquefoil', 'fern', 'dot', 'pod', 'dotted', 'comma', 'fan', 'needles', 'heart'];
 const VT_FLOWERS = ['auto', 'none', 'rosette', 'daisy', 'rose', 'star', 'phyllo', 'target', 'burst', 'dotring', 'quatre', 'tulip', 'bell', 'bud', 'pomegranate', 'thistle'];
-const VT_SPEC = [ // [где, ключ, подпись, тип, варианты или [min,max,step]]
+const VT_SPEC = [ // [где, ключ, подпись, тип, варианты или [min,max,step]]; 'head' — начало раздела (свой блок в панели)
+  ['head', 'set', 'Set & look — shared by every ornament below'],
   ['ini', 'mode', 'INITIALS + vignettes set (applies at once; look sliders below work in "vine"; Randomize in other modes picks a style from the set)', 'sel', INI_MODES],
   ['vt', 'variant', 'preview variant (each page has its own)', 'num', [0, 999, 1]],
   ['root', 'ink', 'ink A', 'color'],
@@ -2377,9 +2414,6 @@ const VT_SPEC = [ // [где, ключ, подпись, тип, варианты
   ['look', 'tKind', 'texture in the gaps', 'sel', ['none', 'stipple', 'bubbles', 'ripples', 'streams', 'fur', 'cells', 'truchet']],
   ['look', 'tColor', 'texture ink', 'sel', ['auto', 'A', 'B', 'C']],
   ['look', 'tScale', 'texture step', 'num', [2, 60, 0.5]],
-  ['root', 'alpha', 'opacity', 'num', [0.05, 1, 0.01]],
-  ['root', 'cssW', 'strip width, px', 'num', [240, 900, 10]],
-  ['box', 'fBoxH', 'strip height (box)', 'num', [0.06, 0.4, 0.002]],
   ['look', 'oLeaf', 'leaf', 'sel', VT_LEAVES],
   ['look', 'oFlower', 'flower', 'sel', VT_FLOWERS],
   ['look', 'oStemStyle', 'stem', 'sel', ['solid', 'dotted', 'beaded', 'dashed', 'double', 'thorny']],
@@ -2393,7 +2427,50 @@ const VT_SPEC = [ // [где, ключ, подпись, тип, варианты
   ['look', 'oBerries', 'berries', 'num', [0, 1, 0.01]],
   ['look', 'oCurl', 'curl', 'num', [0, 1, 0.01]],
   ['look', 'rough', 'print roughness', 'num', [0, 2, 0.01]],
+  ['root', 'alpha', 'opacity (all ornaments)', 'num', [0.05, 1, 0.01]],
+  ['head', 'vig', 'Vignette strip — icons in the text'],
+  ['root', 'cssW', 'strip width, px', 'num', [240, 900, 10]],
+  ['box', 'fBoxH', 'strip height (box)', 'num', [0.06, 0.4, 0.002]],
+  ['head', 'load', 'Loading screen — while the book opens'],
+  ['orn', 'loadOn', 'show', 'sel', ['on', 'off']],
+  ['orn', 'loadCap', 'initial size, px', 'num', [60, 260, 2]],
+  ['orn', 'loadGrowS', 'growth, s', 'num', [0.4, 4, 0.1]],
+  ['orn', 'loadMinS', 'stays at least, s', 'num', [0, 3, 0.1]],
+  ['btn', 'load', 'Play the loading screen'],
+  ['head', 'title', 'Title page — first page of the book'],
+  ['orn', 'titleOn', 'show', 'sel', ['on', 'off']],
+  ['orn', 'titleCap', 'initial size, em', 'num', [2, 12, 0.1]],
+  ['orn', 'titleSize', 'title size, em', 'num', [1, 4, 0.05]],
+  ['orn', 'titleOrnW', 'ornament width, px', 'num', [60, 420, 5]],
+  ['head', 'tail', 'Chapter tailpiece — after the last paragraph'],
+  ['orn', 'tailOn', 'show', 'sel', ['on', 'off']],
+  ['orn', 'tailW', 'width, px', 'num', [60, 420, 5]],
+  ['orn', 'tailBoxW', 'shape width (box)', 'num', [0.2, 1, 0.01]],
+  ['orn', 'tailH', 'shape height (box)', 'num', [0.1, 1, 0.01]],
+  ['orn', 'tailR', 'corner roundness', 'num', [0, 0.5, 0.01]],
+  ['orn', 'tailSym', 'symmetry (also the title ornament)', 'sel', ['mirror', 'none']],
+  ['head', 'prog', 'Progress vine — how much is read'],
+  ['orn', 'progOn', 'show', 'sel', ['on', 'off']],
+  ['orn', 'progWhere', 'where: page (always visible) · bar (menu) · both', 'sel', ['both', 'page', 'bar']],
+  ['orn', 'progW', 'width, px', 'num', [80, 420, 5]],
+  ['orn', 'progH', 'height (box)', 'num', [0.06, 0.5, 0.005]],
+  ['orn', 'progHalves', 'pieces along the strip', 'num', [1, 4, 1]],
+  ['orn', 'progGhost', 'unread part opacity', 'num', [0, 1, 0.01]],
 ];
+// какой орнамент показать в превью панели, пока правят раздел (заставку — кнопкой, на странице)
+const VT_PREVIEW = { tail: () => tailSpec(), title: () => titleOrnSpec(), prog: () => progSpec() };
+let vtSection = 'set', vtLiveTimer = 0;
+// правки украшений видны сразу на странице (сохраняются — кнопкой Apply)
+function vtLiveSoon() { clearTimeout(vtLiveTimer); vtLiveTimer = setTimeout(() => { vigRev++; refreshVignettes(); }, 450); }
+// показать заставку открытия поверх открытой книги — подобрать размер и время роста
+function vtPlayLoading() {
+  const v = $('viewer');
+  if (!v || !$('reader').classList.contains('open') || !currentMeta) { toast('Open a book first'); return; }
+  const old = v.querySelector('.viewer-loading'); if (old) old.remove();
+  const d = document.createElement('div'); d.className = 'viewer-loading'; v.prepend(d);
+  showLoadingOrnament(currentMeta.title, currentMeta.author);
+  setTimeout(hideLoadingOrnament, (+VIG.orn.loadGrowS + 0.6) * 1000);
+}
 let vtVariant = 7, vtTimer = 0, vtRun = 0;
 function vtGet(where, k) {
   if (where === 'ini') return modeOf(currentStyleId());
@@ -2407,10 +2484,22 @@ function vtSet(where, k, v) {
     if (typeof rendition !== 'undefined' && rendition) { rendition.getContents().forEach(applyStyleToContents); refreshVignettes(); }
     return;
   }
-  if (where === 'vt') vtVariant = v; else if (where === 'root') VIG[k] = v; else VIG[where][k] = v; }
+  if (where === 'vt') vtVariant = v; else if (where === 'root') VIG[k] = v; else VIG[where][k] = v;
+  if (where === 'orn') vtLiveSoon(); }
 function vtBuild() {
-  const box = $('vt-controls'); box.innerHTML = '';
+  const root = $('vt-controls'); root.innerHTML = '';
+  let box = root, sec = 'set';
   for (const [where, k, label, type, opt] of VT_SPEC) {
+    if (where === 'head') { // свой блок на раздел — чтобы не путать, что что правит
+      box = document.createElement('section'); box.className = 'vt-group vt-g-' + k;
+      const h = document.createElement('div'); h.className = 'vt-sec'; h.textContent = label;
+      box.append(h); root.append(box); sec = k; continue;
+    }
+    if (where === 'btn') {
+      const b = document.createElement('button'); b.className = 'btn vt-play'; b.textContent = label;
+      b.addEventListener('click', vtPlayLoading); box.append(b); continue;
+    }
+    const mySec = sec;
     const row = document.createElement('div'); row.className = 'vt-row';
     const val = document.createElement('span'), lab = document.createElement('label');
     lab.append(label, val); row.append(lab);
@@ -2421,7 +2510,7 @@ function vtBuild() {
     el.value = vtGet(where, k);
     const show = () => { val.textContent = type === 'num' ? el.value : ''; };
     show();
-    el.addEventListener('input', () => { vtSet(where, k, type === 'num' ? +el.value : el.value); show(); vtPreviewSoon(); });
+    el.addEventListener('input', () => { vtSection = mySec; vtSet(where, k, type === 'num' ? +el.value : el.value); show(); vtPreviewSoon(); });
     row.append(el); box.append(row);
   }
 }
@@ -2430,7 +2519,10 @@ async function vtPreview() {
   const me = ++vtRun; vigRev++;
   const styleId = STYLES[currentStyleId()].initialis ? currentStyleId() : 'paper';
   $('vt-busy').textContent = 'drawing…';
-  const url = await vigImage(styleId, vtVariant);
+  const pv = VT_PREVIEW[vtSection]; // правят украшение — в превью оно, иначе полоса виньетки
+  $('vt-prev-label').textContent = pv ? 'preview: ' + vtSection : 'preview: vignette strip';
+  $('vt-img').style.maxWidth = pv ? pv().cssW * 1.5 + 'px' : '';
+  const url = await vigImage(styleId, vtVariant, pv ? pv() : undefined);
   if (me !== vtRun) return;
   $('vt-busy').textContent = url ? '' : 'failed to draw';
   if (url) $('vt-img').src = url;
@@ -2441,7 +2533,7 @@ function toggleVigTune(force) {
   if (on) { vtBuild(); vtPreview(); prefsShow(); }
 }
 function vigTuneApply() {
-  try { if (currentBookId) localStorage.setItem(bookKey(VIG_TUNE_KEY, currentBookId), JSON.stringify({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick })); } catch (e) {}
+  try { if (currentBookId) localStorage.setItem(bookKey(VIG_TUNE_KEY, currentBookId), JSON.stringify({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick, orn: VIG.orn })); } catch (e) {}
   prefsTouch(currentBookId); cloudSavePrefs(currentBookId);
   vigRev++; refreshVignettes();
   if (typeof rendition !== 'undefined' && rendition) rendition.getContents().forEach(applyStyleToContents); // сет мог смениться — буквицы тоже
@@ -2478,7 +2570,7 @@ function vigTuneRandom() {
   vtBuild(); vtPreview();
 }
 function vigTuneCopy() {
-  const t = JSON.stringify({ box: VIG.box, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, alpha: VIG.alpha, look: VIG.look, cssW: VIG.cssW, setPick: VIG.setPick });
+  const t = JSON.stringify({ box: VIG.box, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, alpha: VIG.alpha, look: VIG.look, cssW: VIG.cssW, setPick: VIG.setPick, orn: VIG.orn });
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Settings copied'), () => prompt('Settings:', t));
 }
 /* Рост орнамента: когда читатель на первой странице главы, поверх буквицы ставится холст и библиотека
@@ -3419,6 +3511,7 @@ function updateProgress(loc) {
   }
   curPct = pct;
   $('progress-fill').style.width = (pct * 100).toFixed(1) + '%';
+  { const pv = $('prog-vine'); if (pv) pv.firstElementChild.style.width = (pct * 100).toFixed(1) + '%'; } // лоза прогресса на странице
   $('percent-label').textContent = Math.round(pct * 100) + '%';
   const ch = findChapter(loc.start.href);
   $('chapter-label').textContent = ch || '';

@@ -31,6 +31,6 @@
   `lab/vignette.html` (временная страница-лаборатория).
 - Книжные украшения из сета книги (`index.html`): форма орнамента — «спек» (`vigSpec()`, `TAIL_SPEC`, `PROG_SPEC`; рисуют
   `vigImage`/`vigGrow`/`applyVig`). Титульный лист и концовки глав — `bookOrnaments()` (вставки `INS_CLASS`, CFI не меняют),
-  лоза прогресса — `progressVine()`, заставка открытия книги с растущей буквицей названия — `showLoadingOrnament()`.
+  лоза прогресса — `progressVine()` (на странице `#prog-vine` и/или в нижней строке), заставка открытия книги с растущей буквицей названия — `showLoadingOrnament()`. Их ползунки — `VIG.orn` (разделы панели виньетки, `VT_SPEC`).
 - «Мои книги» в облаке — строки `books`: загруженные (файл в хранилище `user-books`) и добавленные из каталога
   (`source = 'catalog'`, без файла — он в каталоге). Ключ строки — (`user_id`, `id`); схема — `supabase/books_catalog_prefs.sql`.
