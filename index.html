@@ -1656,6 +1656,7 @@ async function fullSync() {
   await syncInteractives(remoteAll);
   await syncDiagrams(remoteAll);
   await syncIllustrations(remoteAll);
+  if (currentBookId) await cloudLoadPrefs(currentBookId); // настройки открытой книги (виньетки, буквицы, цель чтения)
 }
 
 const LS = {
@@ -1832,6 +1833,7 @@ const bookKey = (k, id) => k + ':' + (id || '');
     if (id) {
       if (g != null && localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) == null) localStorage.setItem(bookKey(VIG_TUNE_KEY, id), g);
       if (m != null && localStorage.getItem(bookKey(INI_MODE_KEY, id)) == null) localStorage.setItem(bookKey(INI_MODE_KEY, id), m);
+      localStorage.setItem('rm-prefs-t:' + id, String(Date.now())); // перенесённое — свежая правка, уйдёт в облако
     }
     localStorage.removeItem(VIG_TUNE_KEY); localStorage.removeItem(INI_MODE_KEY);
   } catch (e) {}
@@ -1952,6 +1954,49 @@ function vigLoad(id) {
 }
 let VIG = vigLoad(null), vigRev = 0; // vigRev меняется при правке — ключи кэша в памяти становятся новыми
 function setBookTune(id) { iniModePick = iniModeLoad(id); VIG = vigLoad(id); vigRev++; }
+/* Настройки книги — в облаке, одинаковые на всех устройствах пользователя (таблица book_prefs, supabase/book_prefs.sql):
+   вид виньеток и буквиц из панели и цель чтения. Локально — те же ключи браузера, плюс время последней правки
+   (rm-prefs-t:<id>); при открытии книги побеждает более свежая сторона. Без входа — только этот браузер. */
+const PREFS_T_KEY = 'rm-prefs-t';
+function prefsTouch(id) { try { if (id) localStorage.setItem(bookKey(PREFS_T_KEY, id), String(Date.now())); } catch (e) {} }
+async function prefsLocal(id) {
+  let vigTune = null, iniMode = null, t = 0, focus = '';
+  try { vigTune = JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null'); iniMode = localStorage.getItem(bookKey(INI_MODE_KEY, id)); t = +localStorage.getItem(bookKey(PREFS_T_KEY, id)) || 0; } catch (e) {}
+  try { const rec = await dbGet('books', id); focus = (rec && rec.customPrompt) || ''; } catch (e) {}
+  return { vigTune, iniMode, focus, t };
+}
+async function cloudSavePrefs(id) {
+  if (!id || !sb || !isRealUser()) return;
+  try {
+    const L = await prefsLocal(id);
+    const { error } = await sb.from('book_prefs').upsert({ user_id: sbUser.id, book_id: id,
+      prefs: { vigTune: L.vigTune, iniMode: L.iniMode, focus: L.focus }, updated: L.t || Date.now() });
+    if (error) throw error;
+  } catch (e) { console.warn('cloudSavePrefs:', e.message || e); }
+}
+async function cloudLoadPrefs(id) {
+  if (!id || !sb || !isRealUser()) return;
+  try {
+    const { data, error } = await sb.from('book_prefs').select('prefs,updated').eq('user_id', sbUser.id).eq('book_id', id).maybeSingle();
+    if (error) throw error;
+    const L = await prefsLocal(id);
+    if (!data) { if (L.t) cloudSavePrefs(id); return; } // в облаке ещё нет — отдаём свои правки
+    if (+data.updated <= L.t) { if (+data.updated < L.t) cloudSavePrefs(id); return; } // здесь свежее — обновляем облако
+    const P = data.prefs || {};
+    try {
+      if (P.vigTune) localStorage.setItem(bookKey(VIG_TUNE_KEY, id), JSON.stringify(P.vigTune)); else localStorage.removeItem(bookKey(VIG_TUNE_KEY, id));
+      if (P.iniMode) localStorage.setItem(bookKey(INI_MODE_KEY, id), P.iniMode); else localStorage.removeItem(bookKey(INI_MODE_KEY, id));
+      localStorage.setItem(bookKey(PREFS_T_KEY, id), String(+data.updated));
+    } catch (e) {}
+    const rec = await dbGet('books', id);
+    if (rec && (rec.customPrompt || '') !== (P.focus || '')) { rec.customPrompt = P.focus || ''; await dbPut('books', rec); }
+    if (currentBookId !== id) return;
+    currentPrompt = P.focus || ''; updatePromptBadge();
+    setBookTune(id);
+    if (typeof rendition !== 'undefined' && rendition) { rendition.getContents().forEach(applyStyleToContents); refreshVignettes(); }
+    console.log('[prefs] book settings taken from the cloud for', id);
+  } catch (e) { console.warn('cloudLoadPrefs:', e.message || e); }
+}
 // где на квадрате 1000×1000 лежит форма (поле внутри полей fMargin = 40) — по этой рамке обрезаем
 function vigCrop() { const f = 920, pad = 10, w = f * VIG.box.fBoxW + 2 * pad, h = f * VIG.box.fBoxH + 2 * pad; return { x: 500 - w / 2, y: 500 - h / 2, w, h }; }
 let vigBoxReady = null;
@@ -2135,6 +2180,7 @@ function vtGet(where, k) {
 function vtSet(where, k, v) {
   if (where === 'ini') { // стиль буквиц — сразу перерисовываем буквицы показанных глав
     iniModePick = v; try { if (currentBookId) localStorage.setItem(bookKey(INI_MODE_KEY, currentBookId), v); } catch (e) {}
+    prefsTouch(currentBookId); cloudSavePrefs(currentBookId);
     if (typeof rendition !== 'undefined' && rendition) { rendition.getContents().forEach(applyStyleToContents); refreshVignettes(); }
     return;
   }
@@ -2173,12 +2219,14 @@ function toggleVigTune(force) {
 }
 function vigTuneApply() {
   try { if (currentBookId) localStorage.setItem(bookKey(VIG_TUNE_KEY, currentBookId), JSON.stringify({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick })); } catch (e) {}
+  prefsTouch(currentBookId); cloudSavePrefs(currentBookId);
   vigRev++; refreshVignettes();
   if (typeof rendition !== 'undefined' && rendition) rendition.getContents().forEach(applyStyleToContents); // сет мог смениться — буквицы тоже
   toast('Vignettes redrawn');
 }
 function vigTuneReset() {
   try { if (currentBookId) localStorage.removeItem(bookKey(VIG_TUNE_KEY, currentBookId)); } catch (e) {}
+  prefsTouch(currentBookId); cloudSavePrefs(currentBookId);
   VIG = vigLoad(currentBookId); vigRev++; vtBuild(); vtPreview(); refreshVignettes();
   if (typeof rendition !== 'undefined' && rendition) rendition.getContents().forEach(applyStyleToContents);
 }
@@ -2972,6 +3020,7 @@ async function openBook(id, newRec) {
   if (!rec.data && !(curated && curated.opf)) throw new Error('the book file is missing');
   currentBookId = id;
   setBookTune(id); // режим буквиц и вид виньетки — этой книги
+  cloudLoadPrefs(id); // и то же из облака, если там свежее (другое устройство)
   // Демо-хайлайты тянем параллельно с открытием книги, а не после него.
   const demoP = curated ? loadDemoHighlights(id) : null;
   currentMeta = { title: rec.title, author: rec.author };
@@ -5583,6 +5632,7 @@ async function persistPrompt() {
   if (!currentBookId) return;
   const rec = await dbGet('books', currentBookId);
   if (rec) { rec.customPrompt = currentPrompt; await dbPut('books', rec); }
+  prefsTouch(currentBookId); cloudSavePrefs(currentBookId);
 }
 
 /* ════════════════════════ Settings ════════════════════════ */
