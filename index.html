@@ -742,6 +742,7 @@
   #vig-tune.open { display: block; }
   #vig-tune .vt-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
   #vig-tune .vt-x { border: 0; background: none; cursor: pointer; font-size: 16px; color: var(--muted); padding: var(--space-1); }
+  #vig-tune .vt-sync { white-space: pre-line; font-size: 11px; line-height: 1.45; color: var(--muted); margin-bottom: var(--space-2); }
   #vig-tune .vt-prev { position: relative; background: #fff; border: 1px solid var(--border); padding: var(--space-2); margin-bottom: var(--space-3); min-height: 30px; }
   #vig-tune .vt-prev img { display: block; width: 100%; height: auto; }
   #vig-tune #vt-busy { position: absolute; right: var(--space-2); top: var(--space-1); font-size: 11px; color: var(--muted); font-style: italic; }
@@ -1134,7 +1135,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.206</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.207</div>
   </div>
 </div>
 
@@ -1156,6 +1157,7 @@
 <div id="vig-tune" aria-label="Vignette pattern settings">
   <div class="vt-head"><b>Vignette pattern</b><button class="vt-x" onclick="toggleVigTune(false)" aria-label="Close">✕</button></div>
   <div class="vt-prev"><img id="vt-img" alt=""><span id="vt-busy"></span></div>
+  <div id="vt-sync" class="vt-sync"></div>
   <div id="vt-controls"></div>
   <div class="vt-btns">
     <button class="btn primary" onclick="vigTuneApply()">Apply to page</button>
@@ -1257,7 +1259,7 @@ console.log('Reymont v3.68 |', navigator.userAgent);
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.206'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.207'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
 
@@ -1512,7 +1514,8 @@ async function syncBooksList() {
     cloudBooksList = remote || [];
     const rmap = new Map(cloudBooksList.map(r => [r.id, r]));
     const local = await dbAll('books'); // и каталожные, добавленные на этом устройстве, — им тоже нужна строка
-    for (const b of local) if (!rmap.has(b.id)) cloudUploadBook(b);
+    await Promise.all(local.filter(b => !rmap.has(b.id)).map(cloudUploadBook)); // ждём: дальше по строкам читаются настройки книг
+    if (local.some(b => !rmap.has(b.id))) { const r2 = await sb.from('books').select('id,title,author,cover,added,updated,source').eq('user_id', sbUser.id); if (!r2.error) cloudBooksList = r2.data || []; }
   } catch (e) { console.warn('syncBooksList:', e.message || e); }
 }
 /* ═══════════ Позиция чтения по КАЖДОЙ книге ═══════════
@@ -1977,14 +1980,38 @@ async function prefsLocal(id) {
   try { const rec = await dbGet('books', id); focus = (rec && rec.customPrompt) || ''; } catch (e) {}
   return { vigTune, iniMode, focus, t };
 }
+/* Состояние синхронизации — в консоль и строкой во временной панели виньеток (её видно и на iPad без консоли):
+   тема, режим буквиц, стиль подборки, время своей и облачной правки, что сделали последним. */
+let prefsLast = '';
+function prefsSay(msg, err) {
+  prefsLast = (err ? '⚠ ' : '') + msg + ' · ' + new Date().toLocaleTimeString();
+  (err ? console.warn : console.log)('[prefs]', msg);
+  prefsShow();
+}
+async function prefsShow() {
+  const el = $('vt-sync'); if (!el) return;
+  const id = currentBookId, L = id ? await prefsLocal(id) : { t: 0 };
+  const fmt = t => t ? new Date(+t).toLocaleString() : '—';
+  el.textContent = `Book ${id || '—'} · theme ${currentStyleId()} · mode ${modeOf(currentStyleId())} · set ${VIG.setPick != null ? VIG.setPick : 'book'}\n` +
+    `local edit ${fmt(L.t)} · cloud edit ${fmt(prefsCloudT[id])} · ${sb && isRealUser() ? 'signed in' : 'not signed in'}\n${prefsLast}`;
+}
+const prefsCloudT = {}; // id книги → время правки в облаке (последнее, что видели)
 async function cloudSavePrefs(id) {
   if (!id || !sb || !isRealUser()) return;
   try {
-    const L = await prefsLocal(id);
-    const { error } = await sb.from('books').update({ prefs: { vigTune: L.vigTune, iniMode: L.iniMode, focus: L.focus }, prefs_updated: L.t || Date.now() })
-      .eq('user_id', sbUser.id).eq('id', id); // строки ещё нет (книгу не успели внести) — сохранится со следующей правкой
-    if (error) throw error;
-  } catch (e) { console.warn('cloudSavePrefs:', e.message || e); }
+    const L = await prefsLocal(id), prefs = { vigTune: L.vigTune, iniMode: L.iniMode, focus: L.focus }, t = L.t || Date.now();
+    let res;
+    if (isCuratedId(id)) { // каталожная: строки могло ещё не быть — upsert создаёт её вместе с настройками
+      const rec = await dbGet('books', id), cb = curatedById(id) || {};
+      res = await sb.from('books').upsert({ id, user_id: sbUser.id, title: (rec && rec.title) || cb.title || id, author: (rec && rec.author) || cb.author || '',
+        cover: null, added: (rec && rec.added) || Date.now(), updated: Date.now(), source: 'catalog', prefs, prefs_updated: t }).select('id');
+    } else { // своя: строку создаёт загрузка файла; без неё строку не заводим (на другом устройстве не было бы файла)
+      res = await sb.from('books').update({ prefs, prefs_updated: t }).eq('user_id', sbUser.id).eq('id', id).select('id');
+    }
+    if (res.error) throw res.error;
+    if (!res.data || !res.data.length) { prefsSay('not saved: the book has no cloud row yet', true); return; }
+    prefsCloudT[id] = t; prefsSay('saved to the cloud');
+  } catch (e) { prefsSay('save failed: ' + (e.message || e), true); }
 }
 async function cloudLoadPrefs(id) {
   if (!id || !sb || !isRealUser()) return;
@@ -1992,9 +2019,12 @@ async function cloudLoadPrefs(id) {
     const { data, error } = await sb.from('books').select('prefs,prefs_updated').eq('user_id', sbUser.id).eq('id', id).maybeSingle();
     if (error) throw error;
     const L = await prefsLocal(id);
-    if (!data || !data.prefs) { if (data && L.t) cloudSavePrefs(id); return; } // в облаке ещё нет — отдаём свои правки
-    const rt = +data.prefs_updated || 0;
-    if (rt <= L.t) { if (rt < L.t) cloudSavePrefs(id); return; } // здесь свежее — обновляем облако
+    const rt = data ? +data.prefs_updated || 0 : 0; prefsCloudT[id] = rt;
+    if (!data || !data.prefs) { // в облаке настроек нет — отдаём свои (каталожной книге upsert заодно создаст строку)
+      if (L.t || isCuratedId(id)) { if (!L.t) prefsTouch(id); await cloudSavePrefs(id); } else prefsSay('nothing in the cloud yet');
+      return;
+    }
+    if (rt <= L.t) { if (rt < L.t) await cloudSavePrefs(id); else prefsSay('in sync'); return; } // здесь свежее — обновляем облако
     const P = data.prefs || {};
     try {
       if (P.vigTune) localStorage.setItem(bookKey(VIG_TUNE_KEY, id), JSON.stringify(P.vigTune)); else localStorage.removeItem(bookKey(VIG_TUNE_KEY, id));
@@ -2007,8 +2037,8 @@ async function cloudLoadPrefs(id) {
     currentPrompt = P.focus || ''; updatePromptBadge();
     setBookTune(id);
     if (typeof rendition !== 'undefined' && rendition) { rendition.getContents().forEach(applyStyleToContents); refreshVignettes(); }
-    console.log('[prefs] book settings taken from the cloud for', id);
-  } catch (e) { console.warn('cloudLoadPrefs:', e.message || e); }
+    prefsSay('taken from the cloud');
+  } catch (e) { prefsSay('load failed: ' + (e.message || e), true); }
 }
 // где на квадрате 1000×1000 лежит форма (поле внутри полей fMargin = 40) — по этой рамке обрезаем
 function vigCrop() { const f = 920, pad = 10, w = f * VIG.box.fBoxW + 2 * pad, h = f * VIG.box.fBoxH + 2 * pad; return { x: 500 - w / 2, y: 500 - h / 2, w, h }; }
@@ -2228,7 +2258,7 @@ async function vtPreview() {
 function toggleVigTune(force) {
   const p = $('vig-tune'), on = force === undefined ? !p.classList.contains('open') : force;
   p.classList.toggle('open', on); $('vig-fab').classList.toggle('on', on);
-  if (on) { vtBuild(); vtPreview(); }
+  if (on) { vtBuild(); vtPreview(); prefsShow(); }
 }
 function vigTuneApply() {
   try { if (currentBookId) localStorage.setItem(bookKey(VIG_TUNE_KEY, currentBookId), JSON.stringify({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick })); } catch (e) {}
