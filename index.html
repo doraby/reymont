@@ -1135,7 +1135,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.210</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.211</div>
   </div>
 </div>
 
@@ -1258,7 +1258,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.210'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.211'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2329,7 +2329,7 @@ function vigTuneCopy() {
    под ним та же готовая картинка. Кадр — <img>-вставка с INS_CLASS: epub.js не считает её в CFI, а withoutInsertions
    убирает её на время пересчётов. Играет при каждом показе первой страницы главы (но не пока книга открывается
    и восстанавливает место); при prefers-reduced-motion не играем. */
-const INI_GROW_S = 1.5; // рост буквиц и виньеток, с
+const INI_GROW_S = 1.1; // рост буквиц и виньеток, с
 const iniGrownEls = new WeakSet(); // абзацы, у которых рост уже сыгран (новая отрисовка главы — новые абзацы, играет снова)
 let iniReady = false; // true с начала открытия книги (openBook); до того рост не играет
 // Прогрев библиотеки при открытии книги: модуль, воркеры и WebGL заводятся параллельно с загрузкой текста —
