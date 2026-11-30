@@ -30,7 +30,8 @@
   (`vendor/initialis-kinds/box.js`), настройки — `VIG_DEFAULT` и `vigSettings()` в `index.html` (временная панель рядом с кнопкой bug правит их в браузере — у каждой книги свои: `rm-vig-tune:<id>`, `rm-ini-mode:<id>`, `setBookTune()`; вместе с Reading focus синхронизируются между устройствами через поле `prefs` строки книги в `books` — `cloudLoadPrefs`/`cloudSavePrefs`). Подбирать вид — там или на
   `lab/vignette.html` (временная страница-лаборатория).
 - Книжные украшения из сета книги (`index.html`): форма орнамента — «спек» (`vigSpec()`, `TAIL_SPEC`, `PROG_SPEC`; рисуют
-  `vigImage`/`vigGrow`/`applyVig`). Титульный лист и концовки глав — `bookOrnaments()` (вставки `INS_CLASS`, CFI не меняют),
+  `vigImage`/`vigGrow`/`applyVig`). Титульный лист (вся страница — фон в духе буквицы сета `titleBgSpec`, поверх подложка цвета бумаги:
+  название, росток, автор) и концовки глав — `bookOrnaments()` (вставки `INS_CLASS`, CFI не меняют),
   лоза прогресса — `progressVine()` (на странице `#prog-vine` и/или в нижней строке), заставка открытия книги с растущей буквицей названия — `showLoadingOrnament()`. Их ползунки — `VIG.orn` (разделы панели виньетки, `VT_SPEC`).
 - «Мои книги» в облаке — строки `books`: загруженные (файл в хранилище `user-books`) и добавленные из каталога
   (`source = 'catalog'`, без файла — он в каталоге). Ключ строки — (`user_id`, `id`); схема — `supabase/books_catalog_prefs.sql`.
