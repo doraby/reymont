@@ -2126,28 +2126,45 @@ function vigCheckVisible() {
 async function vigGrow(wrap) {
   delete wrap.dataset.vigPending;
   vigGrown.add(wrap);
-  const styleId = currentStyleId(), v = +wrap.dataset.rmVig, url = wrap._vigUrl;
+  const styleId = currentStyleId(), v = +wrap.dataset.rmVig, url = wrap._vigUrl, doc = wrap.ownerDocument;
+  let cv = null;
   try {
     if (iniLib === null) iniLib = import(new URL('vendor/initialis/lib/initialis.js', location.href).href).catch(e => { console.warn('initialis:', e); return false; });
     const lib = await iniLib; if (!lib) throw new Error('no library');
     if (!vigBoxReady) vigBoxReady = lib.use(new URL('vendor/initialis-kinds/box.js', location.href).href);
     await vigBoxReady;
-    // кадры роста — в меньшем разрешении (×0,6) и 10 в секунду: две половины по ~40 кадров иначе тяжелы; в конце — полная картинка
-    const P = await vigSettingsFor(styleId, v), C = vigCrop(), px = Math.round(VIG.cssW / 2 * 2 * 1000 / C.w * 0.6), k = px / 1000, hw = Math.round(C.w * k);
-    const w1 = document.createElement('canvas'), w2 = document.createElement('canvas'), comp = document.createElement('canvas');
-    comp.width = hw * 2; comp.height = Math.round(C.h * k);
-    const g = comp.getContext('2d');
-    const show = () => {
-      g.clearRect(0, 0, comp.width, comp.height); g.globalAlpha = Math.max(0.05, Math.min(1, VIG.alpha));
-      [w1, w2].forEach((w, i) => { if (w.width) g.drawImage(w, C.x * k, C.y * k, C.w * k, C.h * k, i * hw, 0, hw, comp.height); });
-      try { wrap.style.backgroundImage = `url("${comp.toDataURL()}")`; } catch (e) {}
-    };
+    // Как в <initialis-cap grow> у автора: кадры видны на живом холсте, без toDataURL и без подмены фона по кадрам
+    // (фон из data:-URL браузер декодирует заново, и на iOS полоса моргала). Холст — в документе книги, поверх пустой
+    // полосы; библиотека рисует обе половины на рабочих холстах, а мы каждым кадром экрана копируем их в видимый.
+    const P = await vigSettingsFor(styleId, v), C = vigCrop(), px = Math.round(VIG.cssW / 2 * 2 * 1000 / C.w), k = px / 1000, hw = Math.round(C.w * k);
+    const w1 = document.createElement('canvas'), w2 = document.createElement('canvas');
+    cv = wrap._vigCv = doc.createElement('canvas');
+    cv.className = 'rm-vig-grow'; cv.setAttribute('aria-hidden', 'true');
+    cv.width = hw * 2; cv.height = Math.round(C.h * k);
+    const g = cv.getContext('2d');
     vigStatic(wrap, null); wrap.style.backgroundImage = 'none'; // пустая полоса нужной высоты — из неё и прорастает
-    const tick = setInterval(show, 100);
-    try { await Promise.all([lib.grow(w1, P, { size: px, seconds: INI_GROW_S, fps: 10 }), lib.grow(w2, Object.assign({}, P, { seed: P.seed + 500 }), { size: px, seconds: INI_GROW_S, fps: 10 })]); }
-    finally { clearInterval(tick); }
+    wrap.insertBefore(cv, wrap.firstChild);
+    let live = true;
+    const paint = () => {
+      g.clearRect(0, 0, cv.width, cv.height); g.globalAlpha = Math.max(0.05, Math.min(1, VIG.alpha));
+      [w1, w2].forEach((w, i) => { if (w.width) g.drawImage(w, C.x * k, C.y * k, C.w * k, C.h * k, i * hw, 0, hw, cv.height); });
+    };
+    const loop = () => { if (!live) return; paint(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    try { await Promise.all([lib.grow(w1, P, { size: px, seconds: INI_GROW_S }), lib.grow(w2, Object.assign({}, P, { seed: P.seed + 500 }), { size: px, seconds: INI_GROW_S })]); }
+    finally { live = false; paint(); }
   } catch (e) { console.warn('vignette grow:', e); }
-  vigStatic(wrap, url); // в конце — готовая картинка из кэша (совпадает с последним кадром)
+  // в конце — готовая картинка фоном; холст снимаем в том же кадре, когда она уже декодирована, — без мигания
+  if (url) await iniDecodeIn(doc, url);
+  requestAnimationFrame(() => {
+    if (cv && wrap._vigCv !== cv) return; // строку успели перерисовать (правка в панели)
+    vigStatic(wrap, url);
+    if (cv) { cv.remove(); wrap._vigCv = null; }
+  });
+}
+// декодировать картинку в документе книги заранее: тогда фон с ней рисуется сразу, без пустого кадра
+async function iniDecodeIn(doc, url) {
+  try { const im = new ((doc && doc.defaultView) || window).Image(); im.src = url; await im.decode(); } catch (e) {}
 }
 /* Высота полосы — сразу, до картинки: иначе строка вставки вырастает, когда виньетка готова, текст сдвигается,
    а хайлайты (их рамки посчитаны раньше) остаются на прежних местах. Пунктир и иконка видны, пока картинки нет. */
@@ -2166,6 +2183,7 @@ function vigHighlightsSoon() {
 function applyVig(wrap) {
   const styleId = currentStyleId(), v = +wrap.dataset.rmVig;
   if (!STYLES[styleId].initialis || typeof OffscreenCanvas === 'undefined' || isNaN(v)) return;
+  if (wrap._vigCv) { wrap._vigCv.remove(); wrap._vigCv = null; } // рост ещё идёт — перерисовка его отменяет
   vigReserve(wrap);
   vigImage(styleId, v).then(url => {
     if (!url) return;
@@ -2304,7 +2322,7 @@ function vigTuneCopy() {
 }
 /* Рост орнамента: когда читатель на первой странице главы, поверх буквицы ставится холст и библиотека
    проигрывает, как орнамент прорастает (grow — кадры с печатным проходом из воркеров). Потом кадр убирается,
-   под ним та же готовая картинка. Кадр — <img>-вставка с INS_CLASS: epub.js не считает её в CFI, а withoutInsertions
+   под ним та же готовая картинка. Кадр — <canvas>-вставка с INS_CLASS: epub.js не считает её в CFI, а withoutInsertions
    убирает её на время пересчётов. Играет при каждом показе первой страницы главы (но не пока книга открывается
    и восстанавливает место); при prefers-reduced-motion не играем. */
 const INI_GROW_S = 1.5; // рост буквиц и виньеток, с
@@ -2340,23 +2358,20 @@ async function growInitials(contents) {
     if (!side) { unpend(); continue; }
     if (iniLib === null) iniLib = import(new URL('vendor/initialis/lib/initialis.js', location.href).href).catch(e => { console.warn('initialis:', e); return false; });
     const lib = await iniLib; if (!lib || !p.isConnected) { unpend(); continue; }
-    // Кадры рисуются на холсте в окне приложения, а в книге показывается <img>, который обновляем ~15 раз в секунду:
-    // холст внутри iframe книги браузер может и не показать (проверено — не отображался).
-    const work = document.createElement('canvas');
-    const img = doc.createElement('img');
-    img.className = INS_CLASS + ' rm-ini-grow';
-    img.alt = ''; img.setAttribute('aria-hidden', 'true');
-    p.insertBefore(img, p.firstChild);
+    // Как у автора (<initialis-cap grow>): библиотека рисует кадры прямо в видимый холст — он в документе книги,
+    // на месте квадрата буквицы. Раньше кадр шёл через toDataURL в <img> каждые 66 мс: тяжело и с миганием на iOS.
+    const cv = doc.createElement('canvas');
+    cv.className = INS_CLASS + ' rm-ini-grow';
+    cv.setAttribute('aria-hidden', 'true');
+    p.insertBefore(cv, p.firstChild);
     p.classList.add('rm-ini-growing');
     unpend();
-    const show = () => { try { img.src = work.toDataURL(); } catch (e) {} };
-    const tick = setInterval(show, 66);
-    const done = () => { clearInterval(tick); img.remove(); p.classList.remove('rm-ini-growing'); };
-    lib.grow(work, await iniSettingsFor(styleId, l, v), { size: Math.round(side * Math.min(2, devicePixelRatio || 1)), seconds: INI_GROW_S })
-      .then(() => { show(); })
-      .then(() => iniImage(styleId, l, v)) // готовая картинка-фон уже на месте (или дорисуется) — тогда убираем холст
+    const done = () => { cv.remove(); p.classList.remove('rm-ini-growing'); };
+    lib.grow(cv, await iniSettingsFor(styleId, l, v), { size: Math.round(side * Math.min(2, devicePixelRatio || 1)), seconds: INI_GROW_S })
+      .then(() => iniImage(styleId, l, v)) // готовая картинка-фон — декодируем в книге, и в одном кадре снимаем холст
+      .then(url => url && iniDecodeIn(doc, url))
       .catch(e => console.warn('initialis grow ' + l + ':', e))
-      .finally(done);
+      .finally(() => requestAnimationFrame(done));
   }
 }
 // section — номер главы в spine (contents.sectionIndex): от него вариант орнамента, так что у главы он всегда один и тот же.
@@ -5105,8 +5120,12 @@ function insMarkerCss(doc) {
 /* виньетка: сама строка вставки — полоса орнамента, иконка по центру поверх, с кольцом цвета бумаги */
 .${INS_CLASS}.rm-ins-vig { width: 100%; margin-inline: auto !important; background: center / contain no-repeat; } /* пропорции и max-width — у строки (applyVig) */
 .${INS_CLASS}.rm-ins-vig .rm-ins-rule { display: none; }
+.${INS_CLASS}.rm-ins-vig { position: relative; }
+/* рост виньетки: живой холст на месте полосы, под иконкой (vigGrow) */
+.${INS_CLASS} > canvas.rm-vig-grow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.${INS_CLASS} + .${INS_CLASS} > canvas.rm-vig-grow { display: none; }
 /* круг иконки — во всю высоту полосы виньетки (и масштабируется вместе с ней), значок — половина круга */
-.${INS_CLASS}.rm-ins-vig button { height: 100%; width: auto; aspect-ratio: 1; min-width: 32px; min-height: 32px; box-shadow: 0 0 0 6px var(--rm-paper); }
+.${INS_CLASS}.rm-ins-vig button { position: relative; z-index: 1; height: 100%; width: auto; aspect-ratio: 1; min-width: 32px; min-height: 32px; box-shadow: 0 0 0 6px var(--rm-paper); }
 .${INS_CLASS}.rm-ins-vig button svg { width: 52%; height: 52%; }
 .${INS_CLASS}.rm-ins-vigbox { width: 100%; margin-inline: auto !important; } /* место под полосу — заранее (vigReserve) */
 .${INS_CLASS} + .${INS_CLASS}.rm-ins-vig, .${INS_CLASS} + .${INS_CLASS}.rm-ins-vigbox { background: none !important; aspect-ratio: auto !important; max-width: none !important; } /* в группе вставок полоса только у первой */
