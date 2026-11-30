@@ -1135,7 +1135,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.207</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.208</div>
   </div>
 </div>
 
@@ -1253,13 +1253,13 @@ function copyDbg() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
   else fallback();
 }
-console.log('Reymont v3.68 |', navigator.userAgent);
 </script>
 
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.207'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.208'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
 
@@ -1629,6 +1629,7 @@ async function startReading() {
     await ensureCuratedRecord(cb);
     await openBook(cb.id);
   } catch (err) {
+    if (err && err.superseded) return; // читатель уже открыл другую книгу — эта ошибка ни к чему
     console.error('startReading:', err);
     $('reader').classList.remove('open');
     showShelf();
@@ -2704,6 +2705,7 @@ async function renderLibrary() {
         ${pct ? `<div class="book-progress"><i style="width:${pct}%"></i></div>` : ''}
       </div>`;
     card.addEventListener('click', () => openBook(b.id).catch(err => {
+      if (err && err.superseded) return; // уже открыли другую книгу
       console.error(err);
       $('reader').classList.remove('open');
       $('library').style.display = 'block';
@@ -2847,6 +2849,7 @@ async function importCuratedBook(curated, cardEl) {
     await openBook(curated.id);
     await maybeOnboardReadingFocus();
   } catch (err) {
+    if (err && err.superseded) return;
     console.error('importCuratedBook:', err);
     libError(`Couldn’t add “${curated.title}”. ${err && err.message || err}`);
     if (cardEl) cardEl.classList.remove('pending');
@@ -2868,6 +2871,7 @@ async function downloadCloudBook(remote, cardEl) {
     await renderLibrary();
     await openBook(remote.id);
   } catch (err) {
+    if (err && err.superseded) return;
     console.error('downloadCloudBook:', err);
     libError(`Couldn’t download “${remote.title}”. ${err && err.message || err}`);
     if (cardEl) cardEl.classList.remove('pending');
@@ -3055,7 +3059,14 @@ function blobUrlToDataUrl(url) {
 }
 
 /* ════════════════════════ Reader ════════════════════════ */
+/* Открытие книги — по очереди: каждое получает номер (openSeq). Если, пока первое ждёт отрисовки, читатель открыл
+   другую книгу (или ту же заново), таймаут старого открытия не закрывает новое — ошибка помечается superseded и молча
+   отбрасывается. pageShown — страница уже на экране: до этого перерисовка всех хайлайтов (синхронизация, виньетки)
+   и кнопки-двойники иконок откладываются — пересборка хайлайтов посреди display() ломала epub.js (IndexSizeError)
+   и первое открытие зависало (на iPad). */
+let openSeq = 0, pageShown = false, hlPending = false;
 async function openBook(id, newRec) {
+  const mySeq = ++openSeq; pageShown = false;
   // Рост буквиц и виньеток — сразу, как только видна первая страница главы: раньше ждали конца восстановления позиции
   // (шрифты + паузы, 1–3 с), и анимация теряла смысл. Повтора не будет: тот же раздел epub.js не перерисовывает.
   iniReady = true;
@@ -3152,8 +3163,12 @@ async function openBook(id, newRec) {
     setTimeout(autoOpenPageMedia, 60);
   });
   // Перевёрстка (ширина колонки/шрифт) тоже даёт relocated — это не перелистывание, автооткрытие на неё не реагирует.
-  await withTimeout(rendition.display(savedCfi || undefined), 30000, 'rendering the page');
+  try { await withTimeout(rendition.display(savedCfi || undefined), 30000, 'rendering the page'); }
+  catch (e) { if (mySeq !== openSeq) { e.superseded = true; console.warn('openBook: an earlier opening was replaced by a newer one —', e.message); } throw e; }
+  if (mySeq !== openSeq) { console.log('openBook: replaced by a newer opening'); return; }
   console.log('openBook: page on screen ✓');
+  pageShown = true;
+  if (hlPending) { hlPending = false; refreshAllHighlights(); } else insTapsSoon();
   if (savedCfi) { // даём вёрстке устояться и открываем сохранённое место ещё раз — уже точно
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     try { const c = rendition.getContents()[0]; if (c && c.document.fonts) await Promise.race([c.document.fonts.ready, sleep(1500)]); } catch (e) {}
@@ -4232,7 +4247,10 @@ function refreshHighlights(contents) {
     addHighlightIn(contents, note);
   }
 }
-function refreshAllHighlights() { try { rendition.getContents().forEach(refreshHighlights); } catch (e) { console.warn('refreshAllHighlights:', e); } insTapsSoon(); }
+function refreshAllHighlights() {
+  if (!pageShown) { hlPending = true; return; } // страница ещё рисуется — после display() (openBook)
+  try { rendition.getContents().forEach(refreshHighlights); } catch (e) { console.warn('refreshAllHighlights:', e); } insTapsSoon();
+}
 
 /* ═══════════ Диаграмма страницы (Premium) ═══════════
    Кнопка рядом с кнопкой меню: текст текущей страницы → Mermaid-код от ИИ → SVG под текстом.
@@ -5027,7 +5045,7 @@ function insMarker(doc, attr, key, k, title, onOpen) {
    Поэтому на тач-устройствах поверх каждой видимой иконки — прозрачная кнопка-двойник в самом приложении (#ins-taps
    в #viewer-wrap); она открывает ту же вставку. Пересчёт — после листания, смены размера и появления вставок. */
 let insTapsTimer = null;
-function insTapsSoon() { if (!IS_TOUCH) return; clearTimeout(insTapsTimer); insTapsTimer = setTimeout(insTapsSync, 120); }
+function insTapsSoon() { if (!IS_TOUCH || !pageShown) return; clearTimeout(insTapsTimer); insTapsTimer = setTimeout(insTapsSync, 120); }
 function insTapsSync() {
   const host = $('viewer-wrap'), view = $('viewer');
   if (!host || !view) return;
