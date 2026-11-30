@@ -1135,7 +1135,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.209</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.210</div>
   </div>
 </div>
 
@@ -1258,7 +1258,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.209'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.210'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2137,17 +2137,39 @@ async function vigGrow(wrap) {
     const w1 = document.createElement('canvas'), w2 = document.createElement('canvas'), comp = document.createElement('canvas');
     comp.width = hw * 2; comp.height = Math.round(C.h * k);
     const g = comp.getContext('2d');
-    const show = () => {
+    const frame = () => {
+      if (!w1.width && !w2.width) return null;
       g.clearRect(0, 0, comp.width, comp.height); g.globalAlpha = Math.max(0.05, Math.min(1, VIG.alpha));
       [w1, w2].forEach((w, i) => { if (w.width) g.drawImage(w, C.x * k, C.y * k, C.w * k, C.h * k, i * hw, 0, hw, comp.height); });
-      try { wrap.style.backgroundImage = `url("${comp.toDataURL()}")`; } catch (e) {}
+      try { return comp.toDataURL(); } catch (e) { return null; }
     };
     vigStatic(wrap, null); wrap.style.backgroundImage = 'none'; // пустая полоса нужной высоты — из неё и прорастает
-    const tick = setInterval(show, 100);
+    const stop = iniFramePump(wrap.ownerDocument, frame, u => { wrap.style.backgroundImage = `url("${u}")`; }, 100);
     try { await Promise.all([lib.grow(w1, P, { size: px, seconds: INI_GROW_S, fps: 10 }), lib.grow(w2, Object.assign({}, P, { seed: P.seed + 500 }), { size: px, seconds: INI_GROW_S, fps: 10 })]); }
-    finally { clearInterval(tick); }
+    finally { await stop(); }
   } catch (e) { console.warn('vignette grow:', e); }
+  if (url) await iniDecodeIn(wrap.ownerDocument, url); // готовая картинка — тоже сперва декодированная, иначе миг пустоты
   vigStatic(wrap, url); // в конце — готовая картинка из кэша (совпадает с последним кадром)
+}
+/* Кадры роста без мигания. Кадр показывается data:-URL (фоном виньетки или src буквицы), а такую картинку браузер
+   декодирует заново, и iOS Safari на это время рисует пустоту — полоса моргала на каждом кадре. Поэтому новый кадр
+   сначала декодируется в документе книги и только потом подменяет старый; кадры идут по одному, без наложения
+   (раньше setInterval ставил новый, пока прежний ещё не декодирован). Возвращает stop() — дождаться последнего. */
+function iniFramePump(doc, getUrl, put, ms) {
+  let on = true;
+  const run = (async () => {
+    while (on) {
+      const t = performance.now(), u = getUrl();
+      if (u) { await iniDecodeIn(doc, u); if (!on) break; put(u); }
+      const wait = ms - (performance.now() - t);
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    }
+  })();
+  return () => { on = false; return run; };
+}
+// декодировать картинку в документе книги заранее: тогда фон или src с ней рисуется сразу, без пустого кадра
+async function iniDecodeIn(doc, url) {
+  try { const im = new ((doc && doc.defaultView) || window).Image(); im.src = url; await im.decode(); } catch (e) {}
 }
 /* Высота полосы — сразу, до картинки: иначе строка вставки вырастает, когда виньетка готова, текст сдвигается,
    а хайлайты (их рамки посчитаны раньше) остаются на прежних местах. Пунктир и иконка видны, пока картинки нет. */
@@ -2349,12 +2371,14 @@ async function growInitials(contents) {
     p.insertBefore(img, p.firstChild);
     p.classList.add('rm-ini-growing');
     unpend();
-    const show = () => { try { img.src = work.toDataURL(); } catch (e) {} };
-    const tick = setInterval(show, 66);
-    const done = () => { clearInterval(tick); img.remove(); p.classList.remove('rm-ini-growing'); };
+    const frame = () => { if (!work.width) return null; try { return work.toDataURL(); } catch (e) { return null; } };
+    const stop = iniFramePump(doc, frame, u => { img.src = u; }, 66); // новый кадр — только декодированный (iniFramePump)
+    const done = () => { img.remove(); p.classList.remove('rm-ini-growing'); };
     lib.grow(work, await iniSettingsFor(styleId, l, v), { size: Math.round(side * Math.min(2, devicePixelRatio || 1)), seconds: INI_GROW_S })
-      .then(() => { show(); })
-      .then(() => iniImage(styleId, l, v)) // готовая картинка-фон уже на месте (или дорисуется) — тогда убираем холст
+      .finally(stop)
+      .then(async () => { const u = frame(); if (u) { await iniDecodeIn(doc, u); img.src = u; } }) // последний кадр — целиком
+      .then(() => iniImage(styleId, l, v)) // готовая картинка-фон уже на месте (или дорисуется) —
+      .then(u => u && iniDecodeIn(doc, u)) // декодируем её в книге и тогда убираем кадр, без пустого мига
       .catch(e => console.warn('initialis grow ' + l + ':', e))
       .finally(done);
   }
