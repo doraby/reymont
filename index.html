@@ -46,7 +46,6 @@
     --page-text-inset: var(--space-1);     /* внутренний отступ body книги в iframe (bookRules) */
     --page-col-gap: 48px;                  /* = 2 × --space-5: зазор колонок epub.js, по половине с каждой стороны текста
                                               (без него epub.js берёт ширина/12 — поля гуляли от размера окна) */
-    --sheet-bleed: var(--space-7);         /* насколько лист бумаги (Paper) шире колонки с каждой стороны */
     --folio-bottom: var(--space-5);        /* номер страницы: от нижнего края листа */
     --tools-h: var(--space-6);             /* полоса иконок над текстом */
     /* Библиотека */
@@ -113,21 +112,20 @@
     --shadow: 0 10px 40px rgba(0, 0, 0, 0.13); --serif: 'Libre Baskerville', 'PT Serif', Georgia, 'Times New Roman', serif;
   }
   :root[data-theme="paper"] body { background: radial-gradient(1000px 600px at 50% 0%, #EFEDE7, var(--bg)); font-size: 15px; }
-  /* Лист белой бумаги под колонкой текста */
+  /* Белая бумага в читалке — от края до края, как фон в других темах (раньше был отдельный лист с тенью) */
+  :root[data-theme="paper"] #reader, :root[data-theme="paper"] #bottombar { background: #FFFFFF; }
   :root[data-theme="paper"] #viewer-wrap::before {
-    content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: min(calc(100% - 2 * var(--space-1)), calc(var(--page-measure) + 2 * var(--sheet-bleed))); transform: translateX(-50%);
+    content: ''; position: absolute; inset: 0;
     background:
       url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .47  0 0 0 0 .42  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
       #FFFFFF;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 24px 60px rgba(40, 35, 25, 0.16), 0 3px 8px rgba(40, 35, 25, 0.06);
     pointer-events: none;
   }
-  /* Фон титула (titleBgUpdate) — под книгой, во весь лист: в Paper по размеру белого листа, в остальных темах — на всё поле */
+  /* Фон титула (titleBgUpdate) — под книгой, на всё поле книги, от края до края */
   #title-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease; background: center / 100% 100% no-repeat; }
   #title-bg.on { opacity: 1; }
   #viewer-wrap.on-title #prog-vine, #viewer-wrap.on-title #page-corner { visibility: hidden; }
   #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  :root[data-theme="paper"] #title-bg { left: 50%; right: auto; width: min(calc(100% - 2 * var(--space-1)), calc(var(--page-measure) + 2 * var(--sheet-bleed))); transform: translateX(-50%); }
   /* Выбор стиля в настройках */
   .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
   .style-card { border: 2px solid var(--border); border-radius: 14px; background: var(--surface); padding: 0; cursor: pointer; overflow: hidden; text-align: left; transition: border-color .15s, transform .08s; }
@@ -1166,7 +1164,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.215</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.216</div>
   </div>
 </div>
 
@@ -1289,7 +1287,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.215'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.216'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
