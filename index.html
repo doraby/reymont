@@ -122,10 +122,9 @@
     pointer-events: none;
   }
   /* Фон титула (titleBgUpdate) — под книгой, на всё поле книги, от края до края */
-  #title-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease; background: center / 100% 100% no-repeat; }
+  #title-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: center / 100% 100% no-repeat; }
   #title-bg.on { opacity: 1; }
   #viewer-wrap.on-title #page-corner { visibility: hidden; }
-  #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Выбор стиля в настройках */
   .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
   .style-card { border: 2px solid var(--border); border-radius: 14px; background: var(--surface); padding: 0; cursor: pointer; overflow: hidden; text-align: left; transition: border-color .15s, transform .08s; }
@@ -1158,7 +1157,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.221</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.222</div>
   </div>
 </div>
 
@@ -1281,7 +1280,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.221'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.222'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2114,24 +2113,24 @@ function fillBox(w, h) {
 const fillLook = (P, box) => Object.assign(P, box, { text: ' ', frame: 'box', fMargin: 40, fRules: 0, oRegion: 'field', seed: (P.seed || 1) + 77 });
 const titleBgSpec = (w, h) => {
   const box = fillBox(w, h);
-  return { key: 'tpbg', box, pad: -8, cssW: Math.round(w), halves: 1, alpha: 1, fill: true, dpr: 1.25, growK: 0.5, // фон крупный — плотность ниже, иначе тяжёлые стили считаются секундами
+  return { key: 'tpbg', box, pad: -8, cssW: Math.round(w), halves: 1, alpha: 1, fill: true, dpr: 1.25, // фон крупный — плотность ниже, иначе тяжёлые стили считаются секундами
     settings: async styleId => {
-      return fillLook(await iniSettingsFor(styleId, ' ', 0), box); // вид буквиц книги, без буквы
+      return fillLook(await coverLook(styleId, currentBookId), box); // тот же узор, что у обложки книги на полке
     } };
 };
-/* Обложки в библиотеке — как титул: вся обложка залита узором сета этой книги (её тема, режим и правки из панели),
-   по центру — подложка цвета бумаги с названием и автором. Своя AI-обложка (картинка по ссылке) остаётся картинкой. */
+/* Обложки в библиотеке — как титул: вся обложка залита узором сета этой книги (стиль подборки по книге, краски темы),
+   по центру — подложка цвета бумаги с названием и автором. У всех книг, картинок-обложек на полке нет. */
 const COVER_W = 180, COVER_BOX = fillBox(2, 3);
-async function coverSettings(styleId, id) {
-  const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
-  let P;
-  if (mode === 'vine') P = iniVineTuned(iniSettings(styleId, ' ', h), V);
-  else { const K = await keptStyle(styleId, { id, setPick: V.setPick, mode }); P = K || iniSettings(styleId, ' ', h); }
-  return fillLook(P, COVER_BOX);
+/* Узор обложки и титула — всегда стиль подборки по сету книги (в красках темы; 'varied-original' — в родных), даже когда
+   буквицы в режиме лозы: у лозы вид один на тему, и все обложки полки выходили одинаковыми. */
+async function coverLook(styleId, id) {
+  const V = vigLoad(id), mode = iniModeLoad(id) === 'varied-original' ? 'varied-original' : 'varied', h = bookSet(styleId, id) % 1000;
+  const K = await keptStyle(styleId, { id, setPick: V.setPick, mode });
+  return K || iniSettings(styleId, ' ', h);
 }
+async function coverSettings(styleId, id) { return fillLook(await coverLook(styleId, id), COVER_BOX); }
 const coverSpec = (styleId, id) => ({ key: 'cover:' + id, box: COVER_BOX, pad: -8, cssW: COVER_W, halves: 1, alpha: 1, fill: true, dpr: 1.6,
   settings: () => coverSettings(styleId, id) });
-const isAiCover = c => /^https?:/.test(c || ''); // AI-обложка — по ссылке; обложка из файла EPUB — data:-картинка
 function patternCoverHtml(id, title, author) {
   return `<div class="pc-cover" data-pc="${esc(id)}"><div class="pc-bg"></div><div class="pc-card"><div class="pc-title">${esc(title || '')}</div>${author ? `<div class="pc-author">${esc(author)}</div>` : ''}</div></div>`;
 }
@@ -2401,8 +2400,8 @@ function bookOrnaments(contents) {
 }
 /* Фон титула — слой #title-bg под книгой во весь лист (в Paper — по белому листу, в остальных темах — на всё поле книги),
    от края до края: из колонки текста книги так не залить. Виден, пока на экране первая страница первой главы (титул);
-   в книге на титуле только подложка с названием. Первый раз в книге прорастает — живым холстом в окне приложения. */
-let titleBgKey = '', titleBgGrownFor = '';
+   в книге на титуле только подложка с названием. */
+let titleBgKey = '';
 function isTitleLoc(loc) {
   const f = typeof book !== 'undefined' && book && book.spine && book.spine.first && book.spine.first();
   return !!(f && loc && loc.start && loc.start.index === f.index && loc.start.displayed && loc.start.displayed.page === 1 && currentMeta && currentMeta.title);
@@ -2414,35 +2413,18 @@ async function titleBgUpdate(show) {
   if (!on) { el.classList.remove('on'); return; }
   const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
   const styleId = currentStyleId(), spec = titleBgSpec(w, h), key = [currentBookId, styleId, JSON.stringify(spec.box), w, vigRev].join('|');
-  el.classList.add('on');
-  if (key === titleBgKey) return;
+  if (key === titleBgKey) { if (el.style.backgroundImage) el.classList.add('on'); return; }
   titleBgKey = key;
+  el.classList.remove('on'); el.style.backgroundImage = '';
   const mine = () => titleBgKey === key;
+  // Узор во весь лист не растёт: тяжёлые стили подборки (текстуры) считаются секунды, а рост — втрое дольше.
+  // Готовая картинка проявляется (opacity), как только посчитана.
   const url = await vigImage(styleId, 0, spec);
-  if (!mine()) return;
-  const growId = currentBookId + '|' + styleId;
-  if (titleBgGrownFor !== growId && !iniReduced()) { titleBgGrownFor = growId; el.style.backgroundImage = 'none'; await titleBgGrow(el, styleId, spec, mine); }
   if (!mine() || !url) return;
   await iniDecodeIn(document, url);
-  requestAnimationFrame(() => { if (!mine()) return; el.style.backgroundImage = `url("${url}")`; el.querySelectorAll('canvas').forEach(c => c.remove()); });
-}
-async function titleBgGrow(el, styleId, spec, mine) {
-  try {
-    // пока на экране заставка открытия — ждём, чтобы рост было видно
-    for (let i = 0; i < 40 && document.querySelector('#viewer .viewer-loading:not(.gone)'); i++) await new Promise(r => setTimeout(r, 100));
-    const lib = await ornLib(); if (!lib || !mine()) return;
-    const P = await ornSettings(styleId, 0, spec), C = ornCrop(spec.box, spec.pad);
-    const px = Math.round(Math.min(2400, spec.cssW * spec.dpr * 1000 / C.w) * spec.growK), k = px / 1000;
-    const cv = document.createElement('canvas'), work = document.createElement('canvas');
-    cv.width = Math.round(C.w * k); cv.height = Math.round(C.h * k);
-    el.querySelectorAll('canvas').forEach(c => c.remove()); el.append(cv);
-    const g = cv.getContext('2d');
-    let live = true;
-    const paint = () => { if (work.width) { g.clearRect(0, 0, cv.width, cv.height); g.drawImage(work, C.x * k, C.y * k, C.w * k, C.h * k, 0, 0, cv.width, cv.height); } };
-    const loop = () => { if (!live) return; paint(); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
-    try { await lib.grow(work, P, { size: px, seconds: INI_GROW_S * 1.4 }); } finally { live = false; paint(); }
-  } catch (e) { console.warn('title background grow:', e); }
+  if (!mine()) return;
+  el.style.backgroundImage = `url("${url}")`;
+  if (isTitleLoc(typeof rendition !== 'undefined' && rendition && rendition.currentLocation())) el.classList.add('on');
 }
 let titleBgResizeT = 0;
 addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); });
@@ -3003,11 +2985,7 @@ async function renderLibrary() {
     const card = document.createElement('div');
     card.className = 'book-card book-curated';
     card.innerHTML = `
-      <div class="book-cover">${curatedCoverOverrides[cb.id]
-        ? `<img src="${esc(curatedCoverOverrides[cb.id])}" alt="">`
-        : patternCoverHtml(cb.id, cb.title, cb.author)}
-        ${isRealUser() ? `<button class="book-illus" title="Generate AI cover">${ICON_PALETTE}</button>` : ''}
-      </div>
+      <div class="book-cover">${patternCoverHtml(cb.id, cb.title, cb.author)}</div>
       <div class="book-meta">
         <div class="book-title">${esc(cb.title)}</div>
         <div class="book-author">${esc(cb.author || '')}</div>
@@ -3028,10 +3006,7 @@ async function renderLibrary() {
     const card = document.createElement('div');
     card.className = 'book-card book-curated';
     card.innerHTML = `
-      <div class="book-cover">${isAiCover(r.cover)
-        ? `<img src="${esc(r.cover)}" alt="">`
-        : patternCoverHtml(r.id, r.title, r.author)}
-      </div>
+      <div class="book-cover">${patternCoverHtml(r.id, r.title, r.author)}</div>
       <div class="book-meta">
         <div class="book-title">${esc(r.title)}</div>
         <div class="book-author">${esc(r.author || '')}</div>
@@ -3046,11 +3021,7 @@ async function renderLibrary() {
     card.className = 'book-card';
     const pct = Math.round(((useCloudPos() ? (cloudPos.get(b.id) || {}).progress : b.progress) || 0) * 100);
     card.innerHTML = `
-      <div class="book-cover">${isAiCover(b.cover)
-        ? `<img src="${b.cover}" alt="">`
-        : patternCoverHtml(b.id, b.title, b.author)}
-        ${isRealUser() ? `<button class="book-illus" title="Generate AI cover">${ICON_PALETTE}</button>` : ''}
-      </div>
+      <div class="book-cover">${patternCoverHtml(b.id, b.title, b.author)}</div>
       <button class="book-del" title="Delete">✕</button>
       <div class="book-meta">
         <div class="book-title">${esc(b.title)}</div>
