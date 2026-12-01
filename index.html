@@ -212,6 +212,15 @@
     position: absolute; inset: 0; padding: var(--space-4) var(--space-4); color: #FBF5EC;
     font-size: 15px; font-weight: 600; line-height: 1.35; font-style: italic;
   }
+  /* обложка-узор (patternCoverHtml): узор сета книги во всю обложку, по центру подложка цвета бумаги с названием и автором */
+  .book-card .book-cover:has(.pc-cover) { background: var(--pc-paper, #fff); }
+  .pc-cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .pc-bg { position: absolute; inset: 0; background: center / 100% 100% no-repeat; opacity: 0; transition: opacity .5s ease; }
+  .pc-bg.on { opacity: 1; }
+  .pc-card { position: relative; box-sizing: border-box; width: 76%; padding: var(--space-4) var(--space-2); background: var(--pc-paper, #fff); text-align: center; }
+  .pc-title { font-family: var(--pc-font); color: var(--pc-head); font-weight: var(--pc-weight); font-variant: small-caps; letter-spacing: .04em;
+    font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .pc-author { margin-top: var(--space-2); font-family: var(--pc-font); color: var(--pc-ink); font-style: italic; font-size: 11px; line-height: 1.3; opacity: .8; }
   .book-meta { margin-top: var(--space-3); }
   .book-title { font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .book-author { font-size: 12.5px; color: var(--muted); margin-top: var(--space-1); font-style: italic; }
@@ -1149,7 +1158,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.220</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.221</div>
   </div>
 </div>
 
@@ -1272,7 +1281,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.220'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.221'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1884,14 +1893,17 @@ function loadKept() {
 const hexLum = h => { const v = parseInt(String(h).slice(1), 16); return isNaN(v) ? 0.5 : (0.3 * (v >> 16 & 255) + 0.59 * (v >> 8 & 255) + 0.11 * (v & 255)) / 255; };
 /* «Сет» книги: один стиль на книгу и тему — общий для буквиц и виньеток, во всех главах. Другая книга или тема —
    другой стиль из подборки (детерминированно, по хэшу «книга|тема»). */
-function bookSet(styleId) { return parseInt(iniHash((typeof currentBookId !== 'undefined' && currentBookId || '') + '|' + styleId), 36); }
-async function keptStyle(styleId) {
+// id — книга (по умолчанию открытая; обложки в библиотеке считают сет своей книги)
+function bookSet(styleId, id) { return parseInt(iniHash((id !== undefined ? id : (typeof currentBookId !== 'undefined' && currentBookId)) || '') + '|' + styleId, 36); }
+// ctx — сет другой книги ({ id, setPick, mode }); без него — открытой
+async function keptStyle(styleId, ctx) {
   const kept = await loadKept();
   if (!kept.length) return null;
   // стиль из подборки: сет книги, или выбранный в панели (Randomize в темах со стилями подборки)
-  const idx = VIG.setPick != null ? VIG.setPick : bookSet(styleId);
+  const pick = ctx ? ctx.setPick : VIG.setPick, mode = ctx ? ctx.mode : modeOf(styleId);
+  const idx = pick != null ? pick : bookSet(styleId, ctx && ctx.id);
   const st = STYLES[styleId], K = kept[idx % kept.length], P = Object.assign({}, K);
-  if (modeOf(styleId) === 'varied' && st.initialisPalette) {
+  if (mode === 'varied' && st.initialisPalette) {
     // на светлой бумаге самая тёмная краска — самая контрастная; в тёмной теме палитра уже начинается со светлой
     ['A', 'B', 'C'].sort((a, b) => hexLum(K['ink' + a]) - hexLum(K['ink' + b])).forEach((k, i) => { P['ink' + k] = st.initialisPalette[i]; });
   }
@@ -1902,11 +1914,11 @@ async function keptStyle(styleId) {
    поле — краска A, орнамент — цветом бумаги. Краски — если в панели выбраны конкретные, а не 'auto'.
    Нетронутые настройки (как в VIG_DEFAULT) буквиц не меняют. */
 const INI_VINE_PAINT = new Set(['oFill', 'oStroke', 'oStrokeW', 'oDetailColor', 'tColor']);
-function iniVineTuned(P) {
-  for (const [k, x] of Object.entries(VIG.look)) if (x !== 'auto' && !INI_VINE_PAINT.has(k) && x !== VIG_DEFAULT.look[k]) P[k] = x;
-  if (VIG.ink && VIG.ink !== 'auto') P.inkA = VIG.ink;
-  if (VIG.inkB && VIG.inkB !== 'auto') P.inkB = VIG.inkB;
-  if (VIG.inkC && VIG.inkC !== 'auto') P.inkC = VIG.inkC;
+function iniVineTuned(P, V = VIG) { // V — настройки панели книги (по умолчанию открытой)
+  for (const [k, x] of Object.entries(V.look)) if (x !== 'auto' && !INI_VINE_PAINT.has(k) && x !== VIG_DEFAULT.look[k]) P[k] = x;
+  if (V.ink && V.ink !== 'auto') P.inkA = V.ink;
+  if (V.inkB && V.inkB !== 'auto') P.inkB = V.inkB;
+  if (V.inkC && V.inkC !== 'auto') P.inkC = V.inkC;
   return P;
 }
 async function iniSettingsFor(styleId, letter, v) {
@@ -2093,15 +2105,49 @@ const titleOrnSpec = () => Object.assign(tailSpec(), { key: 'tpo', cssW: +VIG.or
 /* фон титула — весь лист в духе буквицы сета: поле краской, орнамент «в негативе», от края до края (без рамки-линеек и полей).
    Рисуется не в книге (там колонка с полями), а слоем #title-bg под книгой — на весь лист (titleBgUpdate).
    Форма — по пропорциям листа (шаг 0,05, чтобы кэш не дробился); pad < 0 — срез чуть внутрь формы, без неровного края. */
-const titleBgSpec = (w, h) => {
+// форма «во весь прямоугольник» с пропорциями w×h (шаг 0,05, чтобы кэш не дробился)
+function fillBox(w, h) {
   const r = Math.max(0.4, Math.min(2.6, Math.round(h / w * 20) / 20));
-  const box = r >= 1 ? { fBoxW: +(1 / r).toFixed(3), fBoxH: 1, fBoxR: 0 } : { fBoxW: 1, fBoxH: +r.toFixed(3), fBoxR: 0 };
+  return r >= 1 ? { fBoxW: +(1 / r).toFixed(3), fBoxH: 1, fBoxR: 0 } : { fBoxW: 1, fBoxH: +r.toFixed(3), fBoxR: 0 };
+}
+// поверх вида буквиц: без буквы, во всю форму, без линеек рамки
+const fillLook = (P, box) => Object.assign(P, box, { text: ' ', frame: 'box', fMargin: 40, fRules: 0, oRegion: 'field', seed: (P.seed || 1) + 77 });
+const titleBgSpec = (w, h) => {
+  const box = fillBox(w, h);
   return { key: 'tpbg', box, pad: -8, cssW: Math.round(w), halves: 1, alpha: 1, fill: true, dpr: 1.25, growK: 0.5, // фон крупный — плотность ниже, иначе тяжёлые стили считаются секундами
     settings: async styleId => {
-      const P = await iniSettingsFor(styleId, ' ', 0); // вид буквиц книги, без буквы
-      return Object.assign(P, box, { text: ' ', frame: 'box', fMargin: 40, fRules: 0, oRegion: 'field', seed: (P.seed || 1) + 77 });
+      return fillLook(await iniSettingsFor(styleId, ' ', 0), box); // вид буквиц книги, без буквы
     } };
 };
+/* Обложки в библиотеке — как титул: вся обложка залита узором сета этой книги (её тема, режим и правки из панели),
+   по центру — подложка цвета бумаги с названием и автором. Своя AI-обложка (картинка по ссылке) остаётся картинкой. */
+const COVER_W = 180, COVER_BOX = fillBox(2, 3);
+async function coverSettings(styleId, id) {
+  const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
+  let P;
+  if (mode === 'vine') P = iniVineTuned(iniSettings(styleId, ' ', h), V);
+  else { const K = await keptStyle(styleId, { id, setPick: V.setPick, mode }); P = K || iniSettings(styleId, ' ', h); }
+  return fillLook(P, COVER_BOX);
+}
+const coverSpec = (styleId, id) => ({ key: 'cover:' + id, box: COVER_BOX, pad: -8, cssW: COVER_W, halves: 1, alpha: 1, fill: true, dpr: 1.6,
+  settings: () => coverSettings(styleId, id) });
+const isAiCover = c => /^https?:/.test(c || ''); // AI-обложка — по ссылке; обложка из файла EPUB — data:-картинка
+function patternCoverHtml(id, title, author) {
+  return `<div class="pc-cover" data-pc="${esc(id)}"><div class="pc-bg"></div><div class="pc-card"><div class="pc-title">${esc(title || '')}</div>${author ? `<div class="pc-author">${esc(author)}</div>` : ''}</div></div>`;
+}
+// дорисовать узоры обложек полки — все сразу (очередь воркеров библиотеки сама распределит), каждая проявляется, как готова
+function paintPatternCovers(root) {
+  // название — не шире подложки: самое длинное слово целиком (иначе рвалось посреди слова)
+  root.querySelectorAll('.pc-title').forEach(t => { let fs = 15; t.style.fontSize = ''; while (fs > 9 && t.scrollWidth > t.clientWidth + 1) { fs -= 0.5; t.style.fontSize = fs + 'px'; } });
+  const styleId = currentStyleId(), st = STYLES[styleId];
+  if (!st.initialis || typeof OffscreenCanvas === 'undefined') return;
+  root.querySelectorAll('.pc-cover[data-pc]').forEach(async el => {
+    const url = await vigImage(styleId, 0, coverSpec(styleId, el.dataset.pc));
+    if (!url || !el.isConnected || styleId !== currentStyleId()) return;
+    await iniDecodeIn(document, url);
+    const bg = el.querySelector('.pc-bg'); bg.style.backgroundImage = `url("${url}")`; bg.classList.add('on');
+  });
+}
 const ornSpec = wrap => wrap._ornSpec ? wrap._ornSpec(wrap) : vigSpec();
 // настройки орнамента по спеку: у спека может быть свой рецепт (settings — фон титула в духе буквицы), иначе — как у виньетки
 const ornSettings = (styleId, v, spec) => spec.settings ? spec.settings(styleId, v) : vigSettingsFor(styleId, v, spec);
@@ -2768,6 +2814,7 @@ function applyStyle(id) {
     } catch (e) { console.warn('applyStyle:', e); }
   }
   renderStylePicker();
+  if ($('library') && $('library').style.display !== 'none') renderLibrary(); // обложки-узоры — в красках новой темы
   logAppearance('reading style changed');
 }
 function setDropcaps(on) {
@@ -2958,7 +3005,7 @@ async function renderLibrary() {
     card.innerHTML = `
       <div class="book-cover">${curatedCoverOverrides[cb.id]
         ? `<img src="${esc(curatedCoverOverrides[cb.id])}" alt="">`
-        : `<div class="gen-title">${esc(cb.title)}</div>`}
+        : patternCoverHtml(cb.id, cb.title, cb.author)}
         ${isRealUser() ? `<button class="book-illus" title="Generate AI cover">${ICON_PALETTE}</button>` : ''}
       </div>
       <div class="book-meta">
@@ -2981,9 +3028,9 @@ async function renderLibrary() {
     const card = document.createElement('div');
     card.className = 'book-card book-curated';
     card.innerHTML = `
-      <div class="book-cover">${r.cover
+      <div class="book-cover">${isAiCover(r.cover)
         ? `<img src="${esc(r.cover)}" alt="">`
-        : `<div class="gen-title">${esc(r.title)}</div>`}
+        : patternCoverHtml(r.id, r.title, r.author)}
       </div>
       <div class="book-meta">
         <div class="book-title">${esc(r.title)}</div>
@@ -2999,9 +3046,9 @@ async function renderLibrary() {
     card.className = 'book-card';
     const pct = Math.round(((useCloudPos() ? (cloudPos.get(b.id) || {}).progress : b.progress) || 0) * 100);
     card.innerHTML = `
-      <div class="book-cover">${b.cover
+      <div class="book-cover">${isAiCover(b.cover)
         ? `<img src="${b.cover}" alt="">`
-        : `<div class="gen-title">${esc(b.title)}</div>`}
+        : patternCoverHtml(b.id, b.title, b.author)}
         ${isRealUser() ? `<button class="book-illus" title="Generate AI cover">${ICON_PALETTE}</button>` : ''}
       </div>
       <button class="book-del" title="Delete">✕</button>
@@ -3031,6 +3078,13 @@ async function renderLibrary() {
     if (illusBtn) illusBtn.addEventListener('click', e => { e.stopPropagation(); openCoverPromptModal({ type: 'book', bookId: b.id, btn: illusBtn, title: b.title, author: b.author }); });
     grid.appendChild(card);
   }
+  { // краски и шрифт обложек-узоров — из темы
+    const st = STYLES[currentStyleId()], b = st.book;
+    grid.style.setProperty('--pc-paper', (st.preview && st.preview.bg) || '#FFFFFF');
+    grid.style.setProperty('--pc-font', b.font); grid.style.setProperty('--pc-ink', b.ink);
+    grid.style.setProperty('--pc-head', b.head); grid.style.setProperty('--pc-weight', b.headWeight || '600');
+  }
+  paintPatternCovers(grid);
 }
 
 function readFileBuffer(file) {
