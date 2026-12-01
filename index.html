@@ -99,7 +99,7 @@
   /* Dusk: тёмный, спокойный и ровный — без градиента и узора, приглушённый тёплый графит вместо синего */
   :root[data-theme="dusk"] {
     --bg: #232528; --surface: #2B2D31; --surface-2: #34363B; --border: #42454B; --text: #E7E3DA; --muted: #9C9CA2;
-    --accent: #A2D0BC; --accent-soft: #88BBA5; --accent-bg: rgba(162, 208, 188, 0.13); --visual-bg: #E6F1EC;
+    --accent: #A2D0BC; --accent-soft: #88BBA5; --accent-ink: #4E8A72; --accent-bg: rgba(162, 208, 188, 0.13); --visual-bg: #E6F1EC;
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.5); --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   }
   :root[data-theme="dusk"] body { background: var(--bg); font-size: 17px; }
@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.230</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.231</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.230'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.231'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1795,9 +1795,9 @@ const STYLES = {
   dusk: {
     label: 'Dusk', blurb: 'calm, dark', theme: '#232528', capsDefault: true,
     fonts: 'family=Cormorant+Garamond:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@1,800',
-    book: { font: "'Cormorant Garamond', Georgia, serif", ink: '#E7E3DA', head: '#D4EBE1', headWeight: '600', link: '#A2D0BC', sel: 'rgba(162,208,188,0.35)', lh: '1.62', scale: '1.2em' },
+    book: { font: "'Cormorant Garamond', Georgia, serif", ink: '#E7E3DA', head: '#A2D0BC', headWeight: '600', link: '#A2D0BC', sel: 'rgba(162,208,188,0.35)', lh: '1.62', scale: '1.2em' },
     headRules: {
-      'h1, h2, h3': { 'color': '#D4EBE1 !important', 'text-align': 'center', 'letter-spacing': '0.06em', 'font-weight': '600' },
+      'h1, h2, h3': { 'color': '#A2D0BC !important', 'text-align': 'center', 'letter-spacing': '0.06em', 'font-weight': '600' },
       'h1::after, h2::after': { 'content': '""', 'display': 'block', 'width': '2.6em', 'height': '1px', 'margin': '0.7em auto 0', 'background': '#A2D0BC', 'opacity': '0.55' },
     },
     cap: { 'float': 'left', 'font-family': "'Playfair Display', 'Cormorant Garamond', Georgia, serif", 'font-style': 'italic', 'font-weight': '800', 'font-size': '4em', 'line-height': '0.82',
@@ -5625,7 +5625,7 @@ function insMarker(doc, attr, key, k, title, onOpen) {
   wrap.setAttribute(attr, key);
   const root = getComputedStyle(document.documentElement);
   wrap.style.setProperty('--rm-paper', (STYLES[currentStyleId()].preview || {}).bg || '#FFFFFF'); // кольцо вокруг иконки на виньетке
-  wrap.style.setProperty('--rm-acc', root.getPropertyValue('--accent').trim() || '#C15F3C'); // цвет акцента — как у плиток в панели
+  wrap.style.setProperty('--rm-acc', (root.getPropertyValue('--accent-ink').trim() || root.getPropertyValue('--accent').trim()) || '#C15F3C'); // кружок иконки — акцент; где он светлый (Dusk), его тёмный оттенок --accent-ink, чтобы белый значок читался
   wrap.style.setProperty('--rm-muted', root.getPropertyValue('--muted').trim() || '#8A8778');
   insMarkerCss(doc);
   const b = doc.createElement('button');
