@@ -99,7 +99,7 @@
   /* Dusk: тёмный, спокойный и ровный — без градиента и узора, приглушённый тёплый графит вместо синего */
   :root[data-theme="dusk"] {
     --bg: #232528; --surface: #2B2D31; --surface-2: #34363B; --border: #42454B; --text: #E7E3DA; --muted: #9C9CA2;
-    --accent: #D2B1A0; --accent-soft: #C29B88; --accent-bg: rgba(210, 177, 160, 0.13); --visual-bg: #EDE7DE;
+    --accent: #A2D0BC; --accent-soft: #88BBA5; --accent-bg: rgba(162, 208, 188, 0.13); --visual-bg: #E6F1EC;
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.5); --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   }
   :root[data-theme="dusk"] body { background: var(--bg); font-size: 17px; }
@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.229</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.230</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.229'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.230'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1795,18 +1795,18 @@ const STYLES = {
   dusk: {
     label: 'Dusk', blurb: 'calm, dark', theme: '#232528', capsDefault: true,
     fonts: 'family=Cormorant+Garamond:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@1,800',
-    book: { font: "'Cormorant Garamond', Georgia, serif", ink: '#E7E3DA', head: '#EBD3C6', headWeight: '600', link: '#D2B1A0', sel: 'rgba(210,177,160,0.35)', lh: '1.62', scale: '1.2em' },
+    book: { font: "'Cormorant Garamond', Georgia, serif", ink: '#E7E3DA', head: '#D4EBE1', headWeight: '600', link: '#A2D0BC', sel: 'rgba(162,208,188,0.35)', lh: '1.62', scale: '1.2em' },
     headRules: {
-      'h1, h2, h3': { 'color': '#EBD3C6 !important', 'text-align': 'center', 'letter-spacing': '0.06em', 'font-weight': '600' },
-      'h1::after, h2::after': { 'content': '""', 'display': 'block', 'width': '2.6em', 'height': '1px', 'margin': '0.7em auto 0', 'background': '#D2B1A0', 'opacity': '0.55' },
+      'h1, h2, h3': { 'color': '#D4EBE1 !important', 'text-align': 'center', 'letter-spacing': '0.06em', 'font-weight': '600' },
+      'h1::after, h2::after': { 'content': '""', 'display': 'block', 'width': '2.6em', 'height': '1px', 'margin': '0.7em auto 0', 'background': '#A2D0BC', 'opacity': '0.55' },
     },
     cap: { 'float': 'left', 'font-family': "'Playfair Display', 'Cormorant Garamond', Georgia, serif", 'font-style': 'italic', 'font-weight': '800', 'font-size': '4em', 'line-height': '0.82',
-      'padding': '0.02em 0.1em 0 0', 'margin': '0.04em 0.04em 0 0', 'color': '#D2B1A0' },
-    initialis: { font: 'abril-fatface-400', inkA: '#D2B1A0', inkB: '#E7E3DA', paper: '#FFFFFF' },
-    initialisPalette: ['#E7E3DA', '#D2B1A0', '#8FA38C'],
+      'padding': '0.02em 0.1em 0 0', 'margin': '0.04em 0.04em 0 0', 'color': '#A2D0BC' },
+    initialis: { font: 'abril-fatface-400', inkA: '#A2D0BC', inkB: '#E7E3DA', paper: '#FFFFFF' },
+    initialisPalette: ['#E7E3DA', '#A2D0BC', '#6FA58D'], // текст, акцент и его тёмный оттенок
     initialisVary: { oLeaf: ['acanthus', 'ivy', 'oak', 'trefoil', 'fern', 'willow', 'ovate'],
       oFlower: ['rosette', 'daisy', 'rose', 'tulip', 'pomegranate', 'quatre', 'bell', 'thistle'] },
-    hl: { fill: '#D2B1A0', opacity: '0.30', blend: 'screen' },
+    hl: { fill: '#A2D0BC', opacity: '0.30', blend: 'screen' },
     preview: { bg: '#232528', ink: '#E7E3DA' },
   },
 };
