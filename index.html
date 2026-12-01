@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.228</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.229</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.228'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.229'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1902,7 +1902,11 @@ async function keptStyle(styleId, ctx) {
   if (!kept.length) return null;
   // стиль из подборки: сет книги, или выбранный в панели (Randomize в темах со стилями подборки)
   const pick = ctx ? ctx.setPick : VIG.setPick, mode = ctx ? ctx.mode : modeOf(styleId);
-  const idx = pick != null ? pick : bookSet(styleId, ctx && ctx.id);
+  // без выбора в панели — стиль книги без повторов на полке (coverPick), тот же, что у её обложки
+  const bid = ctx ? ctx.id : (typeof currentBookId !== 'undefined' ? currentBookId : undefined);
+  let idx = pick;
+  if (idx == null && bid) idx = await coverPick(styleId, bid);
+  if (idx == null) idx = bookSet(styleId, bid);
   const st = STYLES[styleId], K = kept[idx % kept.length], P = Object.assign({}, K);
   if (mode === 'varied' && st.initialisPalette) {
     // на светлой бумаге самая тёмная краска — самая контрастная; в тёмной теме палитра уже начинается со светлой
@@ -2149,11 +2153,21 @@ async function coverPick(styleId, id) {
   const m = await coverPicks[styleId];
   return m.has(id) ? m.get(id) : null;
 }
+/* Краски обложки и титула — краски буквиц этой книги (с правками из панели); узор — свой у каждой книги на полке.
+   Буквицы стилями подборки (не лоза) — обложка в точности как они (буквицы берут тот же стиль, coverPick в keptStyle).
+   Буквицы лозой (Paper) — узор обложки из подборки, а краски лозы буквиц: поле — краска поля буквицы, остальные две —
+   её вторая и третья краски. */
 async function coverLook(styleId, id) {
-  const V = vigLoad(id), mode = iniModeLoad(id) === 'varied-original' ? 'varied-original' : 'varied', h = bookSet(styleId, id) % 1000;
+  const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
+  if (mode !== 'vine') { const K = await keptStyle(styleId, { id, setPick: V.setPick, mode }); return K || iniSettings(styleId, ' ', h); }
+  const I = iniVineTuned(iniSettings(styleId, ' ', h), V); // краски буквиц книги
   const pick = V.setPick != null ? V.setPick : await coverPick(styleId, id);
-  const K = await keptStyle(styleId, { id, setPick: pick, mode });
-  return K || iniSettings(styleId, ' ', h);
+  const K = await keptStyle(styleId, { id, setPick: pick, mode: 'varied-original' });
+  if (!K) return I;
+  const pal = STYLES[styleId].initialisPalette || [], g = ['A', 'B', 'C'].includes(K.fField) ? K.fField : 'A';
+  const rest = ['A', 'B', 'C'].filter(k => k !== g).sort((a, b) => hexLum(K['ink' + a]) - hexLum(K['ink' + b]));
+  K['ink' + g] = I.inkA; K['ink' + rest[0]] = I.inkB || pal[0]; K['ink' + rest[1]] = I.inkC || pal[2] || I.inkB;
+  return K;
 }
 async function coverSettings(styleId, id) { return fillLook(await coverLook(styleId, id), COVER_BOX); }
 const coverSpec = (styleId, id) => ({ key: 'cover:' + id, box: COVER_BOX, pad: -8, cssW: COVER_W, halves: 1, alpha: 1, fill: true, dpr: 1.6,
