@@ -279,7 +279,7 @@
   #hl-fab {
     display: flex; position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px;
     width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
-    background: var(--surface); color: var(--muted);
+    background: transparent; color: var(--muted);
     z-index: 220; align-items: center; justify-content: center;
   }
   #hl-fab:hover { color: var(--accent); }
@@ -289,7 +289,7 @@
   #float-back-btn {
     display: none; position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px;
     width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer; padding: 0;
-    background: var(--surface); color: var(--muted);
+    background: transparent; color: var(--muted);
     z-index: 220; align-items: center; justify-content: center;
   }
   #float-back-btn:hover { color: var(--text); }
@@ -1154,7 +1154,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.217</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.218</div>
   </div>
 </div>
 
@@ -1277,7 +1277,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.217'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.218'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
