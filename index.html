@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.232</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.233</div>
   </div>
 </div>
 
@@ -1182,6 +1182,7 @@
   <div class="vt-head"><b>Vignette pattern</b><button class="vt-x" onclick="toggleVigTune(false)" aria-label="Close">✕</button></div>
   <div class="vt-prev"><img id="vt-img" alt=""><span id="vt-busy"></span><span id="vt-prev-label"></span></div>
   <div id="vt-sync" class="vt-sync"></div>
+  <div id="vt-uses" class="vt-sync"></div>
   <div id="vt-controls"></div>
   <div class="vt-btns">
     <button class="btn primary" onclick="vigTuneApply()">Apply to page</button>
@@ -1282,7 +1283,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.232'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.233'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1915,6 +1916,9 @@ async function keptStyle(styleId, ctx) {
   // краски A / B / C, выбранные в панели этой книги, — во всех режимах (раньше только в лозе): поверх красок стиля
   const V = ctx ? ctx.V : VIG;
   if (V) [['ink', 'inkA'], ['inkB', 'inkB'], ['inkC', 'inkC']].forEach(([k, key]) => { if (V[k] && V[k] !== 'auto') P[key] = V[k]; });
+  // и что какой краской (орнамент, контур, жилки, текстура), если в панели выбрано не по умолчанию: многие стили подборки
+  // рисуют всё одной краской A — без этого краски B и C из панели было некуда положить
+  if (V && V.look) for (const k of VT_PAINT_ANY) { const x = V.look[k]; if (x != null && x !== 'auto' && x !== VIG_DEFAULT.look[k]) P[k] = x; }
   return P;
 }
 /* Лоза — общий сет с виньетками: то, что панель (Randomize или ползунки) поменяла в виде лозы, получают и буквицы.
@@ -1922,6 +1926,8 @@ async function keptStyle(styleId, ctx) {
    поле — краска A, орнамент — цветом бумаги. Краски — если в панели выбраны конкретные, а не 'auto'.
    Нетронутые настройки (как в VIG_DEFAULT) буквиц не меняют. */
 const INI_VINE_PAINT = new Set(['oFill', 'oStroke', 'oStrokeW', 'oDetailColor', 'tColor']);
+// раскраска из панели, которая работает и в стилях подборки (keptStyle), не только в лозе
+const VT_PAINT_ANY = ['oFill', 'oStroke', 'oStrokeW', 'oDetail', 'oDetailColor', 'tColor'];
 function iniVineTuned(P, V = VIG) { // V — настройки панели книги (по умолчанию открытой)
   for (const [k, x] of Object.entries(V.look)) if (x !== 'auto' && !INI_VINE_PAINT.has(k) && x !== VIG_DEFAULT.look[k]) P[k] = x;
   if (V.ink && V.ink !== 'auto') P.inkA = V.ink;
@@ -2505,7 +2511,7 @@ const VT_LEAVES = ['auto', 'none', 'acanthus', 'lance', 'willow', 'ovate', 'tear
 const VT_FLOWERS = ['auto', 'none', 'rosette', 'daisy', 'rose', 'star', 'phyllo', 'target', 'burst', 'dotring', 'quatre', 'tulip', 'bell', 'bud', 'pomegranate', 'thistle'];
 const VT_SPEC = [ // [где, ключ, подпись, тип, варианты или [min,max,step]]; 'head' — начало раздела (свой блок в панели)
   ['head', 'set', 'Set & look — shared by every ornament below'],
-  ['ini', 'mode', 'INITIALS + vignettes set (applies at once; inks A/B/C work in every mode, the look sliders below only in "vine"; Randomize in other modes picks a style from the set)', 'sel', INI_MODES],
+  ['ini', 'mode', 'INITIALS + vignettes set (applies at once; inks A/B/C and which ink paints what work in every mode, the other look sliders only in "vine"; Randomize in other modes picks a style from the set)', 'sel', INI_MODES],
   ['vt', 'variant', 'preview variant (each page has its own)', 'num', [0, 999, 1]],
   ['root', 'ink', 'ink A', 'color'],
   ['root', 'inkB', 'ink B', 'color'],
@@ -2624,6 +2630,18 @@ async function vtPreview() {
   if (me !== vtRun) return;
   $('vt-busy').textContent = url ? '' : 'failed to draw';
   if (url) $('vt-img').src = url;
+  vtUses(styleId);
+}
+// какие краски (A / B / C) рисует буквица этой книги сейчас — краску, которой стиль не пользуется, менять бесполезно
+async function vtUses(styleId) {
+  const el = $('vt-uses'); if (!el) return;
+  try {
+    const P = await iniSettingsFor(styleId, 'A', 0), used = new Set();
+    for (const [k, x] of Object.entries(P)) if (/(Color|Fill|^fField|^oStroke)$/.test(k) && /^[ABC]$/.test(x)) used.add(x);
+    if (['auto', undefined].includes(P.oDetailColor) && P.oDetail && P.oDetail !== 'none') used.add('A');
+    const all = ['A', 'B', 'C'], un = all.filter(x => !used.has(x));
+    el.textContent = 'This book’s ornament paints with ink ' + [...used].sort().join(', ') + (un.length ? ` — ink ${un.join(' and ')} unused: set “ornament ink”, “outline ink”, “detail ink” or “texture ink” below to ${un.join(' / ')} to bring ${un.length > 1 ? 'them' : 'it'} in.` : '.');
+  } catch (e) { el.textContent = ''; }
 }
 function toggleVigTune(force) {
   const p = $('vig-tune'), on = force === undefined ? !p.classList.contains('open') : force;
