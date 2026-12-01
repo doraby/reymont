@@ -113,7 +113,7 @@
   }
   :root[data-theme="paper"] body { background: radial-gradient(1000px 600px at 50% 0%, #EFEDE7, var(--bg)); font-size: 15px; }
   /* Белая бумага в читалке — от края до края, как фон в других темах (раньше был отдельный лист с тенью) */
-  :root[data-theme="paper"] #reader, :root[data-theme="paper"] #bottombar { background: #FFFFFF; }
+  :root[data-theme="paper"] #reader, :root[data-theme="paper"] #topbar, :root[data-theme="paper"] #bottombar { background: #FFFFFF; }
   :root[data-theme="paper"] #viewer-wrap::before {
     content: ''; position: absolute; inset: 0;
     background:
@@ -124,7 +124,7 @@
   /* Фон титула (titleBgUpdate) — под книгой, на всё поле книги, от края до края */
   #title-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease; background: center / 100% 100% no-repeat; }
   #title-bg.on { opacity: 1; }
-  #viewer-wrap.on-title #prog-vine, #viewer-wrap.on-title #page-corner { visibility: hidden; }
+  #viewer-wrap.on-title #page-corner { visibility: hidden; }
   #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Выбор стиля в настройках */
   .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
@@ -503,15 +503,6 @@
   #chapter-label:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
   #progress-track { width: 180px; height: 3px; background: var(--surface-2); border-radius: 2px; overflow: hidden; flex: none; }
   #progress-fill { display: block; height: 100%; width: 0; background: var(--accent-soft); transition: width .3s; }
-  /* лоза прогресса (progressVine): бледная лоза целиком, прочитанное слева — в полную силу */
-  #progress-track.vine { position: relative; background: none; border-radius: 0; }
-  #progress-track.vine::before, #prog-vine.vine::before { content: ''; position: absolute; inset: 0; background: var(--vine) left center / 100% 100% no-repeat; opacity: var(--vine-ghost, .28); }
-  #progress-track.vine #progress-fill, #prog-vine i { display: block; height: 100%; width: 0; position: relative; background: var(--vine) left center / auto 100% no-repeat; transition: width .8s ease; }
-  /* лоза прогресса на странице — внизу по центру, на строке номера страницы; пока меню открыто, её место — в нижней строке */
-  #prog-vine { display: none; position: absolute; z-index: 14; left: 50%; transform: translateX(-50%); pointer-events: none;
-    bottom: calc(var(--folio-bottom) + env(safe-area-inset-bottom, 0px)); }
-  #prog-vine.vine { display: block; }
-  #reader:not(.chrome-hidden) #prog-vine { display: none; }
   #percent-label { flex: none; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
   /* Номер страницы — в нижнем поле страницы, по правому краю колонки текста (как колонтитул в книге), виден,
      пока меню свёрнуто. Лежит в #viewer-wrap, как и #viewer, поэтому правый край считается так же:
@@ -927,7 +918,6 @@
         <button id="nav-prev" class="nav-btn" aria-label="Previous page">‹</button>
         <button id="nav-next" class="nav-btn" aria-label="Next page">›</button>
         <div id="hint" class="hide">Select any phrase to get an illustrated explanation</div>
-        <div id="prog-vine" aria-hidden="true"><i></i></div>
         <div id="page-corner" role="button" tabindex="0" title="Contents" aria-label="Contents" onclick="toggleToc(true)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleToc(true); }"></div>
       </div>
       <div id="bottombar">
@@ -1164,7 +1154,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.216</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.217</div>
   </div>
 </div>
 
@@ -1287,7 +1277,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.216'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.217'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1995,7 +1985,6 @@ const VIG_DEFAULT = {
     loadOn: 'on', loadCap: 132, loadGrowS: 1.6, loadMinS: 0.9,          // заставка: размер буквицы (px), рост (с), минимум на экране (с)
     titleOn: 'on', titleBg: 'on', titleCardW: 78, titleSize: 1.9, titleOrnW: 190, // титул: фон-узор, ширина подложки (%), название (em), росток (px)
     tailOn: 'on', tailW: 190, tailBoxW: 0.74, tailH: 0.34, tailR: 0.5, tailSym: 'mirror', // концовка: ширина (px), форма, симметрия
-    progOn: 'on', progWhere: 'both', progW: 220, progH: 0.2, progHalves: 2, progGhost: 0.28, // лоза прогресса: где, размер, бледность
   },
 };
 /* Текущие настройки: по умолчанию из кода, поверх — правки из временной панели (кнопка рядом с bug), в этом браузере. */
@@ -2094,7 +2083,7 @@ function vigSettings(styleId, v) {
   for (const [k, list] of Object.entries(st.initialisVary || {})) P[k] = list[v % list.length];
   return Object.assign(P, look);
 }
-/* Орнамент сета книги любой формы. Виньетка, концовка главы, ростки титульного листа и лоза прогресса — одна машина:
+/* Орнамент сета книги любой формы. Виньетка, концовка главы и ростки титульного листа — одна машина:
    форма «box» (доли квадрата 1000×1000), картинка обрезается по ней; полоса может собираться из двух половин
    с разным seed (halves: 2 — так в тонкой форме лоза всё же прорастает). Описание формы — «спек»:
      key — имя в ключах кэша; box — форма; cssW — ширина в CSS-пикселях; halves — 1 или 2; extra — добавки к настройкам
@@ -2118,8 +2107,6 @@ const titleBgSpec = (w, h) => {
       return Object.assign(P, box, { text: ' ', frame: 'box', fMargin: 40, fRules: 0, oRegion: 'field', seed: (P.seed || 1) + 77 });
     } };
 };
-// лоза прогресса чтения в нижней строке (#progress-track): длинная низкая полоса, открывается слева по мере чтения
-const progSpec = () => { const O = VIG.orn; return { key: 'prog', box: { fBoxW: 1, fBoxH: +O.progH, fBoxR: 0 }, cssW: +O.progW, halves: +O.progHalves }; };
 const ornSpec = wrap => wrap._ornSpec ? wrap._ornSpec(wrap) : vigSpec();
 // настройки орнамента по спеку: у спека может быть свой рецепт (settings — фон титула в духе буквицы), иначе — как у виньетки
 const ornSettings = (styleId, v, spec) => spec.settings ? spec.settings(styleId, v) : vigSettingsFor(styleId, v, spec);
@@ -2280,9 +2267,8 @@ function applyVig(wrap) {
     if (iniReady && vigVisible(wrap)) vigGrow(wrap);
   });
 }
-// перерисовать виньетки во всех показанных главах (после правки в панели); заодно титул, концовки и лоза прогресса
+// перерисовать виньетки во всех показанных главах (после правки в панели); заодно титул и концовки
 function refreshVignettes() {
-  progressVine();
   titleBgKey = ''; if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation()));
   if (typeof rendition === 'undefined' || !rendition) return;
   rendition.getContents().forEach(c => { bookOrnaments(c); c.document.querySelectorAll('[data-rm-vig]').forEach(applyVig); });
@@ -2290,7 +2276,7 @@ function refreshVignettes() {
 /* Книжные украшения из сета книги (во всех темах, где есть буквицы INITIĀLIS):
    — титульный лист: первая страница первой главы — буквица названия, название, росток-концовка, автор;
    — концовка главы (cul-de-lampe): симметричный орнамент после последнего абзаца, прорастает, когда виден;
-   — лоза прогресса в нижней строке и заставка открытия книги — ниже.
+   — заставка открытия книги — ниже.
    Всё — вставки INS_CLASS: epub.js не считает их в CFI, хайлайты и места чтения не сдвигаются. */
 const ornOn = () => !!STYLES[currentStyleId()].initialis && typeof OffscreenCanvas !== 'undefined';
 function ornCss(doc) {
@@ -2371,27 +2357,6 @@ function bookOrnaments(contents) {
   const tail = ornBox(doc, (sec * 37 + 11) % 1000, INS_CLASS + ' rm-tail', tailSpec);
   doc.body.appendChild(tail);
   applyVig(tail);
-}
-/* Лоза прогресса — орнамент сета книги: бледный целиком, а прочитанная часть слева — в полную силу (та же картинка
-   во «fill», открывается по ширине). Где (VIG.orn.progWhere): 'page' — на самой странице, внизу по центру, видна всегда
-   (#prog-vine, пока меню свёрнуто); 'bar' — в нижней строке меню вместо тонкой полоски (#progress-track); 'both'. */
-async function progressVine() {
-  const els = [$('progress-track'), $('prog-vine')].filter(Boolean), O = VIG.orn;
-  const off = el => { el.classList.remove('vine'); el.style.height = ''; el.style.width = ''; el.style.removeProperty('--vine'); };
-  if (!ornOn() || !currentBookId || O.progOn !== 'on') { els.forEach(off); return; }
-  const id = currentBookId, spec = progSpec(), url = await vigImage(currentStyleId(), 3, spec);
-  if (id !== currentBookId) return;
-  if (!url) { els.forEach(off); return; }
-  const C = ornCrop(spec.box, spec.pad), h = Math.max(6, Math.round(spec.cssW * C.h / (C.w * spec.halves)));
-  for (const el of els) {
-    const want = el.id === 'prog-vine' ? O.progWhere !== 'bar' : O.progWhere !== 'page';
-    if (!want) { off(el); continue; }
-    el.style.setProperty('--vine', `url("${url}")`);
-    el.style.setProperty('--vine-ghost', String(O.progGhost));
-    el.style.width = spec.cssW + 'px';
-    el.style.height = h + 'px';
-    el.classList.add('vine');
-  }
 }
 /* Фон титула — слой #title-bg под книгой во весь лист (в Paper — по белому листу, в остальных темах — на всё поле книги),
    от края до края: из колонки текста книги так не залить. Виден, пока на экране первая страница первой главы (титул);
@@ -2529,16 +2494,9 @@ const VT_SPEC = [ // [где, ключ, подпись, тип, варианты
   ['orn', 'tailH', 'shape height (box)', 'num', [0.1, 1, 0.01]],
   ['orn', 'tailR', 'corner roundness', 'num', [0, 0.5, 0.01]],
   ['orn', 'tailSym', 'symmetry (also the title ornament)', 'sel', ['mirror', 'none']],
-  ['head', 'prog', 'Progress vine — how much is read'],
-  ['orn', 'progOn', 'show', 'sel', ['on', 'off']],
-  ['orn', 'progWhere', 'where: page (always visible) · bar (menu) · both', 'sel', ['both', 'page', 'bar']],
-  ['orn', 'progW', 'width, px', 'num', [80, 420, 5]],
-  ['orn', 'progH', 'height (box)', 'num', [0.06, 0.5, 0.005]],
-  ['orn', 'progHalves', 'pieces along the strip', 'num', [1, 4, 1]],
-  ['orn', 'progGhost', 'unread part opacity', 'num', [0, 1, 0.01]],
 ];
 // какой орнамент показать в превью панели, пока правят раздел (заставку — кнопкой, на странице)
-const VT_PREVIEW = { tail: () => tailSpec(), title: () => titleOrnSpec(), prog: () => progSpec() };
+const VT_PREVIEW = { tail: () => tailSpec(), title: () => titleOrnSpec() };
 let vtSection = 'set', vtLiveTimer = 0;
 // правки украшений видны сразу на странице (сохраняются — кнопкой Apply)
 function vtLiveSoon() { clearTimeout(vtLiveTimer); vtLiveTimer = setTimeout(() => { vigRev++; refreshVignettes(); }, 450); }
@@ -3460,7 +3418,6 @@ async function openBook(id, newRec) {
   $('viewer').innerHTML = '<div class="viewer-loading"><span class="spinner"></span></div>';
   showLoadingOrnament(rec.title, rec.author); // заставка: прорастает буквица названия
   titleBgKey = ''; titleBgUpdate(false); // фон титула прошлой книги — прочь
-  progressVine(); // лоза прогресса — из сета этой книги
 
   // Каталожные — из распакованной папки (ленивая загрузка по главам), свои — из IndexedDB.
   book = ePub(curated && curated.opf ? new URL(curated.opf, location.href).href : rec.data.slice(0));
@@ -3593,7 +3550,6 @@ function updateProgress(loc) {
   }
   curPct = pct;
   $('progress-fill').style.width = (pct * 100).toFixed(1) + '%';
-  { const pv = $('prog-vine'); if (pv) pv.firstElementChild.style.width = (pct * 100).toFixed(1) + '%'; } // лоза прогресса на странице
   $('percent-label').textContent = Math.round(pct * 100) + '%';
   const ch = findChapter(loc.start.href);
   $('chapter-label').textContent = ch || '';
