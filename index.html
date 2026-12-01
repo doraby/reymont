@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.224</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.225</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.224'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.225'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4514,6 +4514,8 @@ const ILLUS_STYLES = [['artnouveau', 'Art Nouveau'], ['painting', 'Painting'], [
 const ILLUS_PREVIEWS = {
   infographic: 'https://onetabmtufauhulgjaxv.supabase.co/storage/v1/object/public/illustrations/3fab6e07-a1ae-45c6-8566-bdea64d462f8/notes/pgqhx0r7.png?v=1795119256532',
   print: 'https://onetabmtufauhulgjaxv.supabase.co/storage/v1/object/public/illustrations/3fab6e07-a1ae-45c6-8566-bdea64d462f8/notes/pg5542p2.png?v=1795209718138',
+  painting: 'https://onetabmtufauhulgjaxv.supabase.co/storage/v1/object/public/illustrations/3fab6e07-a1ae-45c6-8566-bdea64d462f8/notes/pgrhcift.png?v=1795974059147',
+  artnouveau: 'https://onetabmtufauhulgjaxv.supabase.co/storage/v1/object/public/illustrations/3fab6e07-a1ae-45c6-8566-bdea64d462f8/notes/pgazljyj.png?v=1796154327689',
 };
 // Выбирал ли читатель стиль явно: меню у палитры показываем только до первого выбора, дальше — в Settings.
 function illusStyleChosen() {
