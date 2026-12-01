@@ -677,6 +677,8 @@
 
   .viewer-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .viewer-loading .spinner { width: 22px; height: 22px; margin: 0; }
+  .viewer-loading[data-step] { flex-direction: column; gap: var(--space-2); } /* импорт PDF: какой шаг разбора идёт */
+  .viewer-loading[data-step]::after { content: attr(data-step); font-size: 12px; color: var(--muted); }
   /* заставка открытия книги (showLoadingOrnament): буквица названия прорастает, под ней название и автор; потом тает */
   .viewer-loading.rm-load { z-index: 6; transition: opacity .45s ease; }
   .viewer-loading.gone { opacity: 0; }
@@ -864,7 +866,7 @@
     </div>
     <div class="lib-sub">Select a word or a paragraph while reading — you'll get a translation, an interpretation, and an illustration.</div>
 
-    <input type="file" id="file-input" accept=".epub,.zip,application/epub+zip,application/zip,application/octet-stream" multiple hidden>
+    <input type="file" id="file-input" accept=".epub,.pdf,.zip,application/epub+zip,application/pdf,application/zip,application/octet-stream" multiple hidden>
 
     <div id="lib-error" class="banner error" style="display:none"></div>
     <div id="lib-warn" class="banner warn" style="display:none"></div>
@@ -3220,14 +3222,222 @@ function submitCoverPrompt() {
   else generateCover(p.bookId, p.btn, prompt);
 }
 
+/* ════════════════════════ PDF → EPUB ════════════════════════
+   PDF-книги при импорте пересобираются в EPUB прямо в браузере (pdf.js — лениво, vendor/pdfjs): дальше это обычная
+   книга — CFI, хайлайты, буквицы, облако (в хранилище уходит уже EPUB), ИИ по тексту главы работают без особых веток.
+   Текстовый слой → строки → абзацы (переносы склеиваем, колонтитулы и номера страниц выбрасываем, крупный кегль — заголовки).
+   Главы — по оглавлению PDF (outline), без него — по крупным заголовкам, без них — кусками по ~40 тыс. знаков.
+   Обложка — первая страница, отрисованная в картинку. Сканы без текстового слоя не поддерживаются — так и говорим. */
+const BOOK_FILE_RE = /\.(epub|pdf)$/i;
+const isPdfData = data => new TextDecoder('latin1').decode(new Uint8Array(data, 0, Math.min(1024, data.byteLength))).includes('%PDF-');
+let pdfjsReady = null;
+function loadPdfJs() {
+  if (!pdfjsReady) pdfjsReady = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'vendor/pdfjs/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; res(window.pdfjsLib); };
+    s.onerror = () => { pdfjsReady = null; rej(new Error('couldn’t load the PDF reader')); };
+    document.head.appendChild(s);
+  });
+  return pdfjsReady;
+}
+const pdfMedian = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const pdfQuantile = (a, q) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+/* Куски текста pdf.js (в порядке потока страницы) → строки { text, x, xEnd, y, size }. */
+function pdfLines(items) {
+  const lines = []; let cur = null;
+  const push = () => { if (cur && cur.text.trim()) { cur.text = cur.text.replace(/\s+/g, ' ').trim(); lines.push(cur); } cur = null; };
+  for (const it of items) {
+    if (typeof it.str !== 'string') continue;
+    const t = it.transform, size = Math.hypot(t[2], t[3]) || it.height || 10, x = t[4], y = t[5], w = it.width || 0;
+    if (it.str.trim()) {
+      if (cur && (Math.abs(y - cur.y) > cur.size * 0.45 || x < cur.xEnd - cur.size * 2)) push();
+      if (!cur) cur = { text: '', x, xEnd: x, y, size };
+      else if (x - cur.xEnd > size * 0.15 && !/\s$/.test(cur.text) && !/^\s/.test(it.str)) cur.text += ' ';
+      cur.text += it.str; cur.xEnd = Math.max(cur.xEnd, x + w); cur.size = Math.max(cur.size, size);
+    } else if (it.str && cur) cur.text += ' ';
+    if (it.hasEOL) push();
+  }
+  push();
+  return lines;
+}
+/* Колонтитулы: строки у верхнего/нижнего края, которые (с точностью до цифр) повторяются на многих страницах, и голые номера страниц. */
+function pdfStripRunning(pages) {
+  const zone = (pg, l) => l.y > pg.h * 0.9 || l.y < pg.h * 0.1;
+  const key = s => s.toLowerCase().replace(/[0-9ivxlc]+/g, '#').replace(/\s+/g, ' ').trim();
+  const count = new Map();
+  pages.forEach(pg => new Set(pg.lines.filter(l => zone(pg, l)).map(l => key(l.text))).forEach(k => count.set(k, (count.get(k) || 0) + 1)));
+  const min = Math.max(3, Math.ceil(pages.length * 0.15));
+  pages.forEach(pg => { pg.lines = pg.lines.filter(l => !zone(pg, l) || !(count.get(key(l.text)) >= min || /^[\s\-–—(]*([0-9]+|[ivxlcdm]+)[\s\-–—)]*$/i.test(l.text))); });
+}
+/* Строки всех страниц → блоки { kind: 'p'|'h', text, page }. */
+function pdfBlocks(pages) {
+  const all = pages.flatMap(pg => pg.lines);
+  const sizes = []; all.forEach(l => { for (let i = 0; i < Math.min(l.text.length, 200); i += 20) sizes.push(Math.round(l.size * 2) / 2); });
+  const body = pdfMedian(sizes) || 10;
+  const gaps = [];
+  pages.forEach(pg => pg.lines.forEach((l, i) => { const p = pg.lines[i - 1]; if (p && Math.abs(p.size - body) < body * 0.15 && Math.abs(l.size - body) < body * 0.15) { const d = p.y - l.y; if (d > 0 && d < body * 3) gaps.push(d); } }));
+  const lead = pdfMedian(gaps) || body * 1.2;
+  const blocks = []; let cur = null;
+  const flush = () => { if (cur && cur.text.trim()) blocks.push(cur); cur = null; };
+  const join = (a, b) => { // перенос: «strik-/ing» → «striking», «Anglo-/Saxon» → «Anglo-Saxon»
+    if (a.endsWith('\u00AD')) return a.slice(0, -1) + b;
+    if (/[A-Za-zÀ-ɏͰ-ӿ]-$/.test(a)) return /^[a-zß-ÿą-žа-яё]/.test(b) ? a.slice(0, -1) + b : a + b;
+    return a + ' ' + b;
+  };
+  pages.forEach((pg, pi) => {
+    const bodyLines = pg.lines.filter(l => Math.abs(l.size - body) < body * 0.15);
+    const left = pdfQuantile(bodyLines.map(l => l.x), 0.1), right = pdfQuantile(bodyLines.map(l => l.xEnd), 0.9);
+    pg.lines.forEach((l, i) => {
+      const prev = i ? pg.lines[i - 1] : null;
+      const isHead = l.size >= body * 1.2 && l.text.length <= 150;
+      if (isHead) {
+        if (cur && cur.kind === 'h' && prev && Math.abs(prev.size - l.size) < l.size * 0.1 && prev.y - l.y < l.size * 2) { cur.text += ' ' + l.text; return; }
+        flush(); cur = { kind: 'h', text: l.text, page: pi }; return;
+      }
+      const indented = l.x > left + l.size * 0.7 && l.x < left + l.size * 6;
+      let brk = !cur || cur.kind === 'h' || indented;
+      if (!brk && prev) {
+        const d = prev.y - l.y;
+        if (d > lead * 1.45 && d < pg.h) brk = true;
+        else if (prev.xEnd < right - l.size * 2.5 && /[.!?:;…"'»”)\]]$/.test(prev.text)) brk = true;
+      }
+      if (!brk && !prev && cur && cur.lastShort && /[.!?:;…"'»”)\]]$/.test(cur.text)) brk = true; // перенос на новую страницу
+      if (brk) { flush(); cur = { kind: 'p', text: l.text, page: pi }; }
+      else cur.text = join(cur.text, l.text);
+      cur.lastShort = l.xEnd < right - l.size * 2.5;
+    });
+  });
+  flush();
+  return blocks;
+}
+/* Номера первых страниц глав из оглавления PDF (верхний уровень; единственный корень — берём его детей). */
+async function pdfOutlineStarts(pdf) {
+  let ol = null;
+  try { ol = await pdf.getOutline(); } catch (e) {}
+  if (!ol || !ol.length) return [];
+  if (ol.length === 1 && ol[0].items && ol[0].items.length > 1) ol = ol[0].items;
+  const out = [];
+  for (const it of ol) {
+    try {
+      let dest = it.dest;
+      if (typeof dest === 'string') dest = await pdf.getDestination(dest);
+      if (!Array.isArray(dest) || !dest[0]) continue;
+      const page = typeof dest[0] === 'number' ? dest[0] : await pdf.getPageIndex(dest[0]);
+      out.push({ title: (it.title || '').trim(), page });
+    } catch (e) {}
+  }
+  return out.sort((a, b) => a.page - b.page).filter((c, i, a) => !i || c.page !== a[i - 1].page || (a[i - 1].title += ' · ' + c.title, false));
+}
+function pdfChapters(blocks, starts) {
+  const chapters = [];
+  if (starts.length >= 2) {
+    const head = blocks.filter(b => b.page < starts[0].page);
+    if (head.some(b => b.text.length > 40)) chapters.push({ title: 'Front matter', blocks: head });
+    starts.forEach((s, i) => {
+      const end = i + 1 < starts.length ? starts[i + 1].page : Infinity;
+      const bs = blocks.filter(b => b.page >= s.page && b.page < end);
+      if (bs.length) chapters.push({ title: s.title || 'Chapter ' + (i + 1), blocks: bs });
+    });
+    if (chapters.length) return chapters;
+  }
+  let cur = null, n = 0;
+  const size = c => c.blocks.reduce((s, b) => s + b.text.length, 0);
+  for (const b of blocks) {
+    if (!cur || (b.kind === 'h' && size(cur) > 3000) || (b.kind === 'p' && size(cur) > 40000)) {
+      cur = { title: b.kind === 'h' ? b.text.slice(0, 120) : 'Part ' + (++n), blocks: [] };
+      chapters.push(cur);
+    }
+    cur.blocks.push(b);
+  }
+  return chapters;
+}
+const xmlText = s => esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, ''));
+function pdfGuessLang(text) {
+  const s = text.slice(0, 20000);
+  if ((s.match(/[а-яё]/gi) || []).length > s.length * 0.2) return /[іїєґ]/i.test(s) ? 'uk' : 'ru';
+  if ((s.match(/[ąćęłńśźż]/gi) || []).length > s.length * 0.005) return 'pl';
+  if ((s.match(/[äöüß]/gi) || []).length > s.length * 0.005) return 'de';
+  if ((s.match(/[éèêàçù]/gi) || []).length > s.length * 0.005) return 'fr';
+  return 'en';
+}
+async function pdfToEpub(data, fileName, onStep) {
+  const step = t => { if (onStep) onStep(t); };
+  step('loading the PDF reader');
+  const pdfjsLib = await loadPdfJs();
+  const pdf = await withTimeout(pdfjsLib.getDocument({ data: new Uint8Array(data.slice(0)), isEvalSupported: false }).promise, 30000, 'opening the PDF');
+  try {
+    const n = pdf.numPages, pages = [];
+    for (let p = 1; p <= n; p++) {
+      if (p === 1 || p % 10 === 0) step(`reading PDF page ${p} / ${n}`);
+      const page = await pdf.getPage(p);
+      const vp = page.getViewport({ scale: 1 });
+      const tc = await page.getTextContent();
+      pages.push({ h: vp.height, w: vp.width, lines: pdfLines(tc.items) });
+      page.cleanup();
+    }
+    const chars = pages.reduce((s, pg) => s + pg.lines.reduce((t, l) => t + l.text.length, 0), 0);
+    if (chars < Math.max(200, n * 20)) throw new Error('This PDF has no text layer — it looks like a scan. Only PDFs with selectable text can be opened.');
+    step('assembling the book');
+    pdfStripRunning(pages);
+    const blocks = pdfBlocks(pages);
+    const chapters = pdfChapters(blocks, await pdfOutlineStarts(pdf));
+    let info = {};
+    try { info = (await pdf.getMetadata()).info || {}; } catch (e) {}
+    const fromName = fileName.replace(BOOK_FILE_RE, '').replace(/[_]+/g, ' ').trim();
+    let title = String(info.Title || '').replace(/^Microsoft (Word|PowerPoint) - /i, '').replace(/\.(docx?|odt|rtf|tex|indd|pdf)$/i, '').trim();
+    if (!title || /^(untitled|unknown|title)$/i.test(title)) title = fromName;
+    const author = String(info.Author || '').trim();
+    const lang = pdfGuessLang(blocks.map(b => b.text).join(' '));
+    let cover = null; // первая страница — картинкой
+    try {
+      const page = await pdf.getPage(1), vp0 = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: Math.min(3, 800 / vp0.width) });
+      const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      cover = await new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', 0.85));
+    } catch (e) { console.warn('pdf cover:', e); }
+    const zip = new JSZip();
+    zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+    zip.file('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+    const xhtml = (t, body) => `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="UTF-8"/><title>${xmlText(t)}</title></head><body>${body}</body></html>`;
+    chapters.forEach((c, i) => {
+      const body = c.blocks.map(b => b.kind === 'h' ? `<h2>${xmlText(b.text)}</h2>` : `<p>${xmlText(b.text)}</p>`).join('\n');
+      zip.file(`OEBPS/ch${i + 1}.xhtml`, xhtml(c.title, `<section epub:type="chapter">\n${body}\n</section>`));
+    });
+    zip.file('OEBPS/nav.xhtml', xhtml(title, `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${chapters.map((c, i) => `<li><a href="ch${i + 1}.xhtml">${xmlText(c.title)}</a></li>`).join('')}</ol></nav>`));
+    const uid = 'urn:reymont:pdf:' + Math.abs(hashStr(fileName + ':' + data.byteLength));
+    zip.file('OEBPS/toc.ncx', `<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${xmlText(title)}</text></docTitle><navMap>${chapters.map((c, i) => `<navPoint id="np${i + 1}" playOrder="${i + 1}"><navLabel><text>${xmlText(c.title)}</text></navLabel><content src="ch${i + 1}.xhtml"/></navPoint>`).join('')}</navMap></ncx>`);
+    if (cover) zip.file('OEBPS/cover.jpg', cover);
+    const modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:identifier id="uid">${uid}</dc:identifier><dc:title>${xmlText(title)}</dc:title>${author ? `<dc:creator>${xmlText(author)}</dc:creator>` : ''}<dc:language>${lang}</dc:language>
+<meta property="dcterms:modified">${modified}</meta>${cover ? '<meta name="cover" content="cover-img"/>' : ''}
+</metadata>
+<manifest>
+<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+${cover ? '<item id="cover-img" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>\n' : ''}${chapters.map((c, i) => `<item id="ch${i + 1}" href="ch${i + 1}.xhtml" media-type="application/xhtml+xml"/>`).join('\n')}
+</manifest>
+<spine toc="ncx">${chapters.map((c, i) => `<itemref idref="ch${i + 1}"/>`).join('')}</spine>
+</package>`);
+    console.log('pdf → epub:', n, 'pages,', blocks.length, 'blocks,', chapters.length, 'chapters | title:', title, '| lang:', lang);
+    return { data: await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE', mimeType: 'application/epub+zip' }), title, author };
+  } finally { try { pdf.destroy(); } catch (e) {} }
+}
+
 const bookIdFor = file => 'b' + Math.abs(hashStr(file.name + ':' + file.size));
 /* Разбор и сохранение одной книги — общий путь для одиночного и массового импорта. */
 async function importOne(file, onStep) {
   const step = t => { if (onStep) onStep(t); };
   step('reading the file');
   let data = await readFileBuffer(file);
+  if (isPdfData(data)) data = (await pdfToEpub(data, file.name, step)).data; // PDF → EPUB, дальше как обычно
   const head = new Uint8Array(data, 0, Math.min(2, data.byteLength));
-  if (head[0] !== 0x50 || head[1] !== 0x4B) throw new Error('This file doesn’t look like an EPUB: no zip archive inside.'); // zip-магия "PK" — любой EPUB это zip
+  if (head[0] !== 0x50 || head[1] !== 0x4B) throw new Error('This file doesn’t look like an EPUB or a PDF.'); // zip-магия "PK" — любой EPUB это zip
   step('parsing the EPUB');
   console.log('import: file', file.name, file.size + ' bytes, type "' + (file.type || '—') + '"');
   data = await normalizeEpubData(data);
@@ -3235,7 +3445,7 @@ async function importOne(file, onStep) {
   step('saving');
   const rec = {
     id: bookIdFor(file), data, cover,
-    title: meta.title || file.name.replace(/\.epub$/i, ''),
+    title: meta.title || file.name.replace(BOOK_FILE_RE, ''),
     author: meta.creator || '',
     added: Date.now(), lastOpened: Date.now(), progress: 0,
   };
@@ -3270,15 +3480,21 @@ async function importFile(file) {
   let step = 'reading the file';
   try {
     const id = bookIdFor(file);
-    showBookLoading(file.name.replace(/\.epub$/i, ''));
+    showBookLoading(file.name.replace(BOOK_FILE_RE, ''));
     if (await dbGet('books', id)) { step = 'opening the book'; await openBook(id); return; } // уже на полке
-    let data = await readFileBuffer(file);
+    let data = await readFileBuffer(file), pdfMeta = null;
+    if (isPdfData(data)) { // PDF → EPUB; заставка показывает, как идёт разбор
+      step = 'converting the PDF';
+      const note = $('viewer').querySelector('.viewer-loading');
+      pdfMeta = await pdfToEpub(data, file.name, t => { if (note) note.dataset.step = t; });
+      data = pdfMeta.data;
+    }
     const head = new Uint8Array(data, 0, Math.min(2, data.byteLength));
-    if (head[0] !== 0x50 || head[1] !== 0x4B) throw new Error('This file doesn’t look like an EPUB: no zip archive inside.');
+    if (head[0] !== 0x50 || head[1] !== 0x4B) throw new Error('This file doesn’t look like an EPUB or a PDF.');
     step = 'parsing the EPUB';
     if (!hasRootContainer(data)) data = await normalizeEpubData(data);
     const rec = {
-      id, data, cover: null, title: file.name.replace(/\.epub$/i, ''), author: '',
+      id, data, cover: null, title: pdfMeta ? pdfMeta.title : file.name.replace(BOOK_FILE_RE, ''), author: pdfMeta ? pdfMeta.author : '',
       added: Date.now(), lastOpened: Date.now(), progress: 0,
     };
     step = 'opening the book';
@@ -3314,9 +3530,9 @@ async function fillBookMeta(rec, b) {
 /* Массовый импорт: несколько файлов или целая папка. Идёт по одной (память), уже имеющиеся книги пропускает,
    показывает прогресс, в конце — итог. Книги не открываем: их десятки. */
 async function importMany(fileList) {
-  const epubs = [...fileList].filter(f => /\.epub$/i.test(f.name));
+  const epubs = [...fileList].filter(f => BOOK_FILE_RE.test(f.name));
   $('lib-error').style.display = 'none';
-  if (!epubs.length) { libError('No .epub files found there.'); return; }
+  if (!epubs.length) { libError('No .epub or .pdf files found there.'); return; }
   const bar = $('lib-progress');
   let added = 0, skipped = 0; const failed = [];
   for (let i = 0; i < epubs.length; i++) {
@@ -3344,7 +3560,7 @@ async function importMany(fileList) {
 async function filesFromEntries(entries) {
   const out = [];
   const walk = async (en, depth) => {
-    if (en.isFile) { if (/\.epub$/i.test(en.name)) out.push(await new Promise((res, rej) => en.file(res, rej))); }
+    if (en.isFile) { if (BOOK_FILE_RE.test(en.name)) out.push(await new Promise((res, rej) => en.file(res, rej))); }
     else if (en.isDirectory && depth < 12) {
       const reader = en.createReader();
       for (;;) {
