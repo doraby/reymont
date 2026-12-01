@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.225</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.226</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.225'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.226'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2123,20 +2123,13 @@ const titleBgSpec = (w, h) => {
 /* Обложки в библиотеке — как титул: вся обложка залита узором сета этой книги (стиль подборки по книге, краски темы),
    по центру — подложка цвета бумаги с названием и автором. У всех книг, картинок-обложек на полке нет. */
 const COVER_W = 180, COVER_BOX = fillBox(2, 3);
-/* Узор обложки и титула — всегда стиль подборки по сету книги (в красках темы; 'varied-original' — в родных), даже когда
-   буквицы в режиме лозы: у лозы вид один на тему, и все обложки полки выходили одинаковыми. */
+/* Узор обложки и титула — в точности узор буквиц этой книги: тот же режим (лоза / стиль подборки), те же краски,
+   те же правки из панели виньетки этой книги (vigLoad, iniModeLoad) — то же, что iniSettingsFor() для открытой книги. */
 async function coverLook(styleId, id) {
-  const V = vigLoad(id), mode = iniModeLoad(id) === 'varied-original' ? 'varied-original' : 'varied', h = bookSet(styleId, id) % 1000;
+  const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
+  if (mode === 'vine') return iniVineTuned(iniSettings(styleId, ' ', h), V);
   const K = await keptStyle(styleId, { id, setPick: V.setPick, mode });
-  if (!K) return iniSettings(styleId, ' ', h);
-  // Поле обложки — акцентом темы (в Paper — красным), как у буквиц: при раскладке палитры по светлоте поле обычно
-  // доставалось самой тёмной краске, и полка становилась чёрно-зелёной. Краска, что была акцентом, берёт прежнюю краску поля.
-  const acc = STYLES[styleId].initialis.inkA, g = ['A', 'B', 'C'].includes(K.fField) ? K.fField : 'A';
-  if (mode === 'varied' && acc && K['ink' + g] !== acc) {
-    const was = K['ink' + g], other = ['A', 'B', 'C'].find(k => k !== g && K['ink' + k] === acc);
-    K['ink' + g] = acc; if (other) K['ink' + other] = was;
-  }
-  return K;
+  return K || iniSettings(styleId, ' ', h);
 }
 async function coverSettings(styleId, id) { return fillLook(await coverLook(styleId, id), COVER_BOX); }
 const coverSpec = (styleId, id) => ({ key: 'cover:' + id, box: COVER_BOX, pad: -8, cssW: COVER_W, halves: 1, alpha: 1, fill: true, dpr: 1.6,
