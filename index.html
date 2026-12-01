@@ -1160,7 +1160,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.234</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.235</div>
   </div>
 </div>
 
@@ -1284,7 +1284,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.234'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.235'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2464,10 +2464,11 @@ async function titleBgUpdate(show) {
   const growId = currentBookId + '|' + styleId;
   // первый показ титула книги — узор прорастает; готовая картинка — после роста: очередь воркеров общая,
   // и посчитанная заранее большая картинка задерживала первые кадры роста на секунды
+  // сыгранным рост считается, только когда дорос: перерисовка посреди роста (подтянулись настройки книги из облака —
+  // у вошедших это через секунду после открытия) обрывала его, а заново он уже не начинался — узор появлялся сразу готовым
   if (titleBgGrownFor !== growId && !iniReduced()) {
-    titleBgGrownFor = growId;
     el.classList.add('on');
-    await titleBgGrow(el, styleId, spec, mine);
+    if (await titleBgGrow(el, styleId, spec, mine) && mine()) titleBgGrownFor = growId;
   }
   const url = await vigImage(styleId, 0, spec);
   if (!mine() || !url) return;
@@ -2486,7 +2487,7 @@ async function titleBgUpdate(show) {
 async function titleBgGrow(el, styleId, spec, mine) {
   try {
     for (let i = 0; i < 40 && document.querySelector('#viewer .viewer-loading:not(.gone)'); i++) await new Promise(r => setTimeout(r, 100)); // пока заставка — ждём
-    const lib = await ornLib(); if (!lib || !mine()) return;
+    const lib = await ornLib(); if (!lib || !mine()) return false;
     const P = await ornSettings(styleId, 0, spec), C = ornCrop(spec.box, spec.pad);
     const px = Math.round(Math.min(1400, spec.cssW * 1000 / C.w) * 0.45), k = px / 1000;
     const cv = document.createElement('canvas'), work = document.createElement('canvas');
@@ -2498,7 +2499,8 @@ async function titleBgGrow(el, styleId, spec, mine) {
     const loop = () => { if (!live) return; paint(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
     try { await lib.grow(work, P, { size: px, seconds: 1.4, fps: 8 }); } finally { live = false; paint(); }
-  } catch (e) { console.warn('title background grow:', e); }
+    return true;
+  } catch (e) { console.warn('title background grow:', e); return false; }
 }
 let titleBgResizeT = 0;
 addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); });
