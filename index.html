@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.223</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.224</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.223'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.224'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2128,7 +2128,15 @@ const COVER_W = 180, COVER_BOX = fillBox(2, 3);
 async function coverLook(styleId, id) {
   const V = vigLoad(id), mode = iniModeLoad(id) === 'varied-original' ? 'varied-original' : 'varied', h = bookSet(styleId, id) % 1000;
   const K = await keptStyle(styleId, { id, setPick: V.setPick, mode });
-  return K || iniSettings(styleId, ' ', h);
+  if (!K) return iniSettings(styleId, ' ', h);
+  // Поле обложки — акцентом темы (в Paper — красным), как у буквиц: при раскладке палитры по светлоте поле обычно
+  // доставалось самой тёмной краске, и полка становилась чёрно-зелёной. Краска, что была акцентом, берёт прежнюю краску поля.
+  const acc = STYLES[styleId].initialis.inkA, g = ['A', 'B', 'C'].includes(K.fField) ? K.fField : 'A';
+  if (mode === 'varied' && acc && K['ink' + g] !== acc) {
+    const was = K['ink' + g], other = ['A', 'B', 'C'].find(k => k !== g && K['ink' + k] === acc);
+    K['ink' + g] = acc; if (other) K['ink' + other] = was;
+  }
+  return K;
 }
 async function coverSettings(styleId, id) { return fillLook(await coverLook(styleId, id), COVER_BOX); }
 const coverSpec = (styleId, id) => ({ key: 'cover:' + id, box: COVER_BOX, pad: -8, cssW: COVER_W, halves: 1, alpha: 1, fill: true, dpr: 1.6,
