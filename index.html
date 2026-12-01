@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.231</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.232</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.231'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.232'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1912,6 +1912,9 @@ async function keptStyle(styleId, ctx) {
     // на светлой бумаге самая тёмная краска — самая контрастная; в тёмной теме палитра уже начинается со светлой
     ['A', 'B', 'C'].sort((a, b) => hexLum(K['ink' + a]) - hexLum(K['ink' + b])).forEach((k, i) => { P['ink' + k] = st.initialisPalette[i]; });
   }
+  // краски A / B / C, выбранные в панели этой книги, — во всех режимах (раньше только в лозе): поверх красок стиля
+  const V = ctx ? ctx.V : VIG;
+  if (V) [['ink', 'inkA'], ['inkB', 'inkB'], ['inkC', 'inkC']].forEach(([k, key]) => { if (V[k] && V[k] !== 'auto') P[key] = V[k]; });
   return P;
 }
 /* Лоза — общий сет с виньетками: то, что панель (Randomize или ползунки) поменяла в виде лозы, получают и буквицы.
@@ -2159,7 +2162,7 @@ async function coverPick(styleId, id) {
 async function coverLook(styleId, id) {
   const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
   if (mode === 'vine') return iniVineTuned(iniSettings(styleId, ' ', h), V);
-  const K = await keptStyle(styleId, { id, setPick: V.setPick, mode });
+  const K = await keptStyle(styleId, { id, setPick: V.setPick, mode, V });
   return K || iniSettings(styleId, ' ', h);
 }
 async function coverSettings(styleId, id) { return fillLook(await coverLook(styleId, id), COVER_BOX); }
@@ -2502,7 +2505,7 @@ const VT_LEAVES = ['auto', 'none', 'acanthus', 'lance', 'willow', 'ovate', 'tear
 const VT_FLOWERS = ['auto', 'none', 'rosette', 'daisy', 'rose', 'star', 'phyllo', 'target', 'burst', 'dotring', 'quatre', 'tulip', 'bell', 'bud', 'pomegranate', 'thistle'];
 const VT_SPEC = [ // [где, ключ, подпись, тип, варианты или [min,max,step]]; 'head' — начало раздела (свой блок в панели)
   ['head', 'set', 'Set & look — shared by every ornament below'],
-  ['ini', 'mode', 'INITIALS + vignettes set (applies at once; look sliders below work in "vine"; Randomize in other modes picks a style from the set)', 'sel', INI_MODES],
+  ['ini', 'mode', 'INITIALS + vignettes set (applies at once; inks A/B/C work in every mode, the look sliders below only in "vine"; Randomize in other modes picks a style from the set)', 'sel', INI_MODES],
   ['vt', 'variant', 'preview variant (each page has its own)', 'num', [0, 999, 1]],
   ['root', 'ink', 'ink A', 'color'],
   ['root', 'inkB', 'ink B', 'color'],
