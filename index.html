@@ -1159,7 +1159,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.227</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.228</div>
   </div>
 </div>
 
@@ -1282,7 +1282,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.227'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.228'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2126,9 +2126,33 @@ const COVER_W = 180, COVER_BOX = fillBox(2, 3);
 /* Узор обложки и титула — стиль подборки по сету книги в красках темы (у «Propaganda» в Paper — зелёные соты; 'varied-original' —
    в родных красках), даже когда буквицы в режиме лозы: у лозы вид один на тему, и все обложки выходили одинаковыми.
    Это вид версии 3.222 — его и держим (не красить поле акцентом, не подменять лозой). */
+/* Без повторов на полке: стиль подборки по хэшу книги может совпасть с соседним (стилей ~20) — тогда книга берёт следующий
+   свободный. Порядок — каталог, потом свои книги по дате добавления, потом облачные: новая книга не сдвигает узоры прежних.
+   Та же раскладка и для титула внутри книги. Выбор стиля в панели (setPick) — важнее. */
+let coverPicks = null; // промис: styleId → Map(id → номер стиля)
+function coverPicksReset() { coverPicks = null; for (const k of [...iniCache.keys()]) if (/^(cover:|tpbg:)/.test(k)) iniCache.delete(k); } // и картинки в памяти — раскладка могла смениться
+async function coverPick(styleId, id) {
+  if (!coverPicks) coverPicks = {};
+  if (!coverPicks[styleId]) coverPicks[styleId] = (async () => {
+    const n = (await loadKept()).length, map = new Map(), used = new Set();
+    if (!n) return map;
+    const own = (await dbAll('books').catch(() => [])).sort((a, b) => (a.added || 0) - (b.added || 0) || String(a.id).localeCompare(String(b.id)));
+    const ids = [...CURATED_BOOKS.map(c => c.id), ...own.map(b => b.id), ...(cloudBooksList || []).map(r => r.id)];
+    for (const bid of ids) {
+      if (map.has(bid)) continue;
+      let k = bookSet(styleId, bid) % n;
+      for (let t = 0; t < n && used.has(k); t++) k = (k + 1) % n;
+      map.set(bid, k); used.add(k);
+    }
+    return map;
+  })();
+  const m = await coverPicks[styleId];
+  return m.has(id) ? m.get(id) : null;
+}
 async function coverLook(styleId, id) {
   const V = vigLoad(id), mode = iniModeLoad(id) === 'varied-original' ? 'varied-original' : 'varied', h = bookSet(styleId, id) % 1000;
-  const K = await keptStyle(styleId, { id, setPick: V.setPick, mode });
+  const pick = V.setPick != null ? V.setPick : await coverPick(styleId, id);
+  const K = await keptStyle(styleId, { id, setPick: pick, mode });
   return K || iniSettings(styleId, ' ', h);
 }
 async function coverSettings(styleId, id) { return fillLook(await coverLook(styleId, id), COVER_BOX); }
@@ -2968,6 +2992,7 @@ async function dbDelete(store, id) {
 
 /* ════════════════════════ Library UI ════════════════════════ */
 async function renderLibrary() {
+  coverPicksReset(); // полка могла поменяться — раскладка узоров без повторов заново
   const books = (await dbAll('books')).sort((a, b) => (b.lastOpened || b.added) - (a.lastOpened || a.added));
   const grid = $('books');
   grid.innerHTML = '';
