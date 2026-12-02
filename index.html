@@ -1162,7 +1162,7 @@
         <option value="Japanese">日本語</option>
       </select>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.237</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.238</div>
   </div>
 </div>
 
@@ -1178,11 +1178,11 @@
 <button id="dbg-fab" style="display:none" onclick="toggleDbg()" title="Debug console">
   <svg viewBox="0 0 24 24"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
 </button>
-<!-- Временная панель настроек виньетки (кнопка рядом с bug) — для подбора вида, потом убрать —>
+-->
+<!-- Панель узора книги (кнопка рядом с bug): видна после 5 тапов по версии в настройках и всегда — админу -->
 <button id="vig-fab" style="display:none" onclick="toggleVigTune()" title="Vignette pattern settings" aria-label="Vignette pattern settings">
   <svg viewBox="0 0 24 24"><path d="M3 15c3-6 6-6 9 0s6 6 9 0"/><circle cx="7" cy="9" r="1.4"/><circle cx="17" cy="19" r="1.4"/><path d="M12 15c1-3 3-4 5-4"/></svg>
 </button>
--->
 <div id="vig-tune" aria-label="Vignette pattern settings">
   <div class="vt-head"><b>Vignette pattern</b><button class="vt-x" onclick="toggleVigTune(false)" aria-label="Close">✕</button></div>
   <div class="vt-prev"><img id="vt-img" alt=""><span id="vt-busy"></span><span id="vt-prev-label"></span></div>
@@ -1194,6 +1194,13 @@
     <button class="btn" onclick="vigTuneReset()">Reset</button>
     <button class="btn" onclick="vigTuneRandom()">Randomize</button>
     <button class="btn" onclick="vigTuneCopy()">Copy settings</button>
+  </div>
+  <div id="vt-admin" class="vt-btns" style="display:none">
+    <div class="vt-sync">Admin — default look for every reader (also signed out). Your own tweaks of the book are dropped, so you see what everyone sees.</div>
+    <button class="btn primary" onclick="vigAdminSaveBook()">Save as default — this book</button>
+    <button class="btn" onclick="vigAdminSaveAll()">Save layout as default — all books</button>
+    <button class="btn" onclick="vigAdminPublishMine()">Publish all my book tweaks as defaults</button>
+    <button class="btn" onclick="vigAdminClearBook()">Remove default of this book</button>
   </div>
 </div>
 <div id="dbg">
@@ -1288,7 +1295,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.237'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.238'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1346,6 +1353,37 @@ async function initCloud() {
   updateAuthUi();
   if (sbUser) fullSync();
   loadCuratedCoverOverrides();
+  loadAppDefaults();
+}
+/* Общие умолчания вида книг (app_defaults, см. appDefaults) — читают все, даже без входа. Пришло новое — перерисовываем
+   полку и открытую книгу. */
+async function loadAppDefaults() {
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.from('app_defaults').select('key,value');
+    if (error) { console.warn('app_defaults: fetch failed —', error.message); return; }
+    const next = {};
+    for (const row of (data || [])) next[row.key] = row.value;
+    appDefaultsSet(next);
+  } catch (e) { console.warn('app_defaults: fetch failed —', e); }
+}
+function appDefaultsSet(next) {
+  if (JSON.stringify(next) === JSON.stringify(appDefaults)) return;
+  appDefaults = next;
+  try { localStorage.setItem(APP_DEF_LS, JSON.stringify(next)); } catch (e) {}
+  setBookTune(currentBookId); coverPicksReset();
+  if ($('library') && $('library').style.display !== 'none') renderLibrary();
+  if (typeof rendition !== 'undefined' && rendition) { rendition.getContents().forEach(applyStyleToContents); refreshVignettes(); }
+}
+/* Админ (строка в app_admins, выдаётся в Supabase SQL) — видит кнопку панели узора и в ней «сохранить для всех». */
+let appAdmin = false;
+async function checkAppAdmin() {
+  appAdmin = false;
+  if (sb && isRealUser()) {
+    try { const { data } = await sb.from('app_admins').select('user_id').eq('user_id', sbUser.id).maybeSingle(); appAdmin = !!data; } catch (e) {}
+  }
+  const box = $('vt-admin'); if (box) box.style.display = appAdmin ? '' : 'none';
+  if (appAdmin && $('vig-fab')) $('vig-fab').style.display = 'flex';
 }
 /* Обложки каталожных книг, сгенерированные владельцем — публично читаемая таблица,
    чтобы их видели все читатели, а не только тот, кто их сгенерировал. */
@@ -1365,6 +1403,7 @@ function updateAuthUi() {
   acc.style.display = isRealUser() ? '' : 'none';
   signin.style.display = isRealUser() ? 'none' : '';
   if (isRealUser()) $('account-email').textContent = sbUser.email;
+  checkAppAdmin();
   if ($('library').style.display !== 'none') renderLibrary(); // покажет/скроет кнопку обложки
 }
 function authClick() {
@@ -1791,6 +1830,11 @@ const STYLES = {
     initialisPalette: ['#1F1E1B', '#B3261E', '#5E6B45'],
     iniModeDefault: 'vine', // в Paper по умолчанию — растительный орнамент (буквицы и виньетки), остальные темы — varied
     vigInk: '#2C4A6B',      // виньетки в Paper — синие (подобрано в панели)
+    // краски лозы по умолчанию — у каждой книги своя тройка [A — поле, B, C] (bookInks): обложки на полке разные
+    // и одинаковые на всех устройствах; краски, выбранные в панели, или общие умолчания админа важнее
+    inkSets: [['#B3261E', '#1F1E1B', '#5E6B45'], ['#2C4A6B', '#1F1E1B', '#A8742A'], ['#5E6B45', '#1F1E1B', '#B3261E'],
+      ['#7E3648', '#1F1E1B', '#A8742A'], ['#A8742A', '#1F1E1B', '#2C4A6B'], ['#3F6A94', '#1F1E1B', '#C15F3C'],
+      ['#C15F3C', '#1F1E1B', '#3F6A94'], ['#6F7F5E', '#1F1E1B', '#7E3648']],
     // У каждой главы свой орнамент: seed = номер варианта, а из списков ниже берётся элемент по кругу. Длины 7 и 8
     // взаимно просты — 56 разных сочетаний листа и цветка подряд, прежде чем повторится пара.
     initialisVary: { oLeaf: ['acanthus', 'ivy', 'oak', 'trefoil', 'fern', 'willow', 'ovate'],
@@ -1855,6 +1899,16 @@ function iniLetter(p) {
   const m = /^[\s\u00a0"'“”„«»‘’(\[–—-]*([A-Za-z])/.exec(p.textContent || '');
   return m ? m[1].toUpperCase() : null;
 }
+// краски лозы книги по умолчанию (STYLES.*.inkSets) — по id книги, на любом устройстве одни и те же
+function bookInks(styleId, id) {
+  const sets = STYLES[styleId] && STYLES[styleId].inkSets;
+  if (!sets) return {};
+  if (id === undefined) id = typeof currentBookId !== 'undefined' ? currentBookId : '';
+  // книги каталога — по порядку в каталоге (соседние на полке не совпадают), свои — по хэшу id
+  const ci = typeof CURATED_BOOKS !== 'undefined' ? CURATED_BOOKS.findIndex(c => c.id === id) : -1;
+  const [inkA, inkB, inkC] = sets[(ci >= 0 ? ci : parseInt(iniHash('inks|' + (id || '')), 36)) % sets.length];
+  return { inkA, inkB, inkC };
+}
 function iniSettings(styleId, letter, v) {
   const st = STYLES[styleId], P = Object.assign({}, st.initialis, { text: letter, seed: v + 1 });
   for (const [k, list] of Object.entries(st.initialisVary || {})) P[k] = list[v % list.length];
@@ -1870,6 +1924,13 @@ const INI_MODES = ['varied', 'varied-original', 'vine'];
    Раньше это была одна запись на все книги — правка в одной книге меняла виньетки во всех. Старая общая запись при первом
    запуске переходит к книге, открытой последней (её и правили), остальные книги возвращаются к своему сету по умолчанию. */
 const INI_MODE_KEY = 'rm-ini-mode', VIG_TUNE_KEY = 'rm-vig-tune';
+/* Общие умолчания для всех читателей (и незалогиненных) — их сохраняет админ из панели узора (кнопки «for everyone»),
+   лежат в облаке в таблице app_defaults (supabase/app_defaults.sql): строка 'all' — для всех книг, 'book:<id>' — для книги
+   ({ vigTune, iniMode }). Читаются при запуске всеми; в браузере — копия (rm-app-defaults), чтобы первая отрисовка уже была с ними.
+   Слои вида книги: VIG_DEFAULT → умолчания 'all' → умолчания книги → личные правки читателя из панели (этот браузер / prefs). */
+const APP_DEF_LS = 'rm-app-defaults';
+let appDefaults = (() => { try { return JSON.parse(localStorage.getItem(APP_DEF_LS) || 'null') || {}; } catch (e) { return {}; } })();
+const appDefBook = id => (id && appDefaults['book:' + id]) || null;
 const bookKey = (k, id) => k + ':' + (id || '');
 (function migrateSetTune() {
   try {
@@ -1884,7 +1945,12 @@ const bookKey = (k, id) => k + ':' + (id || '');
     localStorage.removeItem(VIG_TUNE_KEY); localStorage.removeItem(INI_MODE_KEY);
   } catch (e) {}
 })();
-function iniModeLoad(id) { try { const m = id && localStorage.getItem(bookKey(INI_MODE_KEY, id)); return INI_MODES.includes(m) ? m : null; } catch (e) { return null; } }
+function iniModeLoad(id) {
+  try {
+    const m = id && localStorage.getItem(bookKey(INI_MODE_KEY, id)); if (INI_MODES.includes(m)) return m;
+    const b = appDefBook(id); return b && INI_MODES.includes(b.iniMode) ? b.iniMode : null; // умолчание админа для книги
+  } catch (e) { return null; }
+}
 let iniModePick = null; // режим из панели для открытой книги (setBookTune)
 const modeOf = styleId => iniModePick || (STYLES[styleId] && STYLES[styleId].iniModeDefault) || 'varied';
 let iniKept = null;
@@ -1942,7 +2008,7 @@ function iniVineTuned(P, V = VIG) { // V — настройки панели к�
 }
 async function iniSettingsFor(styleId, letter, v) {
   const h = bookSet(styleId) % 1000;
-  if (modeOf(styleId) === 'vine') return iniVineTuned(iniSettings(styleId, letter, h)); // лоза: один вид листа и цветка на книгу
+  if (modeOf(styleId) === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, letter, h), bookInks(styleId))); // лоза: один вид листа и цветка на книгу
   const K = await keptStyle(styleId);
   return K ? Object.assign(K, { text: letter }) : iniSettings(styleId, letter, h);
 }
@@ -2031,9 +2097,20 @@ const VIG_DEFAULT = {
   },
 };
 /* Текущие настройки: по умолчанию из кода, поверх — правки из временной панели (кнопка рядом с bug), в этом браузере. */
+function vigMerge(v, o) {
+  if (!o) return v;
+  Object.assign(v.box, o.box); Object.assign(v.look, o.look); if (o.setPick != null) v.setPick = o.setPick;
+  if (o.ink) v.ink = o.ink; if (o.inkB) v.inkB = o.inkB; if (o.inkC) v.inkC = o.inkC; if (o.cssW) v.cssW = o.cssW;
+  if (o.alpha != null) v.alpha = o.alpha; if (o.orn) Object.assign(v.orn, o.orn);
+  return v;
+}
 function vigLoad(id) {
   const v = JSON.parse(JSON.stringify(VIG_DEFAULT));
-  try { const o = id ? JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null') : null; if (o) { Object.assign(v.box, o.box); Object.assign(v.look, o.look); if (o.setPick != null) v.setPick = o.setPick; if (o.ink) v.ink = o.ink; if (o.inkB) v.inkB = o.inkB; if (o.inkC) v.inkC = o.inkC; if (o.cssW) v.cssW = o.cssW; if (o.alpha != null) v.alpha = o.alpha; if (o.orn) Object.assign(v.orn, o.orn); } } catch (e) {}
+  try {
+    vigMerge(v, appDefaults.all && appDefaults.all.vigTune);
+    const b = appDefBook(id); vigMerge(v, b && b.vigTune);
+    vigMerge(v, id ? JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null') : null);
+  } catch (e) {}
   return v;
 }
 let VIG = vigLoad(null), vigRev = 0; // vigRev меняется при правке — ключи кэша в памяти становятся новыми
@@ -2189,7 +2266,7 @@ async function coverPick(styleId, id) {
    В темах со стилями подборки буквицы и обложка берут один и тот же стиль без повторов на полке (coverPick в keptStyle). */
 async function coverLook(styleId, id) {
   const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
-  if (mode === 'vine') return iniVineTuned(iniSettings(styleId, ' ', h), V);
+  if (mode === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, ' ', h), bookInks(styleId, id)), V);
   const K = await keptStyle(styleId, { id, setPick: V.setPick, mode, V });
   return K || iniSettings(styleId, ' ', h);
 }
@@ -2741,6 +2818,69 @@ function vigTuneRandom() {
   });
   vtVariant = Math.floor(Math.random() * 1000);
   vtBuild(); vtPreview();
+}
+/* Админ: вид книги — общим умолчанием для всех (app_defaults). Личная правка этой книги (браузер и облако) снимается. */
+const vigTuneObj = () => ({ box: VIG.box, look: VIG.look, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, cssW: VIG.cssW, alpha: VIG.alpha, setPick: VIG.setPick, orn: VIG.orn });
+async function appDefPut(rows) {
+  const { error } = await sb.from('app_defaults').upsert(rows.map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() })));
+  if (error) throw error;
+  const next = Object.assign({}, appDefaults); rows.forEach(([key, value]) => { next[key] = value; });
+  return next;
+}
+function dropMyTune(id) {
+  try { localStorage.removeItem(bookKey(VIG_TUNE_KEY, id)); localStorage.removeItem(bookKey(INI_MODE_KEY, id)); } catch (e) {}
+  prefsTouch(id); cloudSavePrefs(id); // и в облаке личных настроек этой книги больше нет
+}
+async function vigAdminSaveBook() {
+  if (!appAdmin || !currentBookId) { toast('Open a book first'); return; }
+  try {
+    const val = { vigTune: JSON.parse(JSON.stringify(vigTuneObj())) };
+    if (iniModePick) val.iniMode = iniModePick;
+    const next = await appDefPut([['book:' + currentBookId, val]]);
+    dropMyTune(currentBookId); appDefaultsSet(next); vigRev++; vtBuild(); vtPreview();
+    toast('Saved for everyone: this book');
+  } catch (e) { toast('Not saved: ' + (e.message || e)); }
+}
+async function vigAdminSaveAll() {
+  if (!appAdmin) return;
+  if (!confirm('Use this book’s layout (sizes, opacity, title page, tailpiece, loading screen) as the default for every book? Colours and patterns stay per book.')) return;
+  try {
+    const next = await appDefPut([['all', { vigTune: { box: VIG.box, cssW: VIG.cssW, alpha: VIG.alpha, orn: VIG.orn } }]]);
+    appDefaultsSet(next); vigRev++;
+    toast('Saved for everyone: layout of all books');
+  } catch (e) { toast('Not saved: ' + (e.message || e)); }
+}
+// все личные правки книг из этого браузера — общими умолчаниями (то, что админ подобрал у себя, видят все и на всех устройствах)
+async function vigAdminPublishMine() {
+  if (!appAdmin) return;
+  const ids = new Set();
+  try { for (let i = 0; i < localStorage.length; i++) { const m = /^rm-(?:vig-tune|ini-mode):(.+)$/.exec(localStorage.key(i) || ''); if (m && m[1]) ids.add(m[1]); } } catch (e) {}
+  if (!ids.size) { toast('No tweaked books in this browser'); return; }
+  if (!confirm(`Publish your tweaks of ${ids.size} book(s) from this browser as the default for every reader?`)) return;
+  try {
+    const rows = [...ids].map(id => {
+      const val = {}; let t = null, m = null;
+      try { t = JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null'); m = localStorage.getItem(bookKey(INI_MODE_KEY, id)); } catch (e) {}
+      const prev = appDefBook(id) || {};
+      val.vigTune = t || prev.vigTune || null; if (INI_MODES.includes(m)) val.iniMode = m; else if (prev.iniMode) val.iniMode = prev.iniMode;
+      return ['book:' + id, val];
+    });
+    const next = await appDefPut(rows);
+    ids.forEach(dropMyTune); appDefaultsSet(next); vigRev++;
+    if ($('vig-tune').classList.contains('open')) { vtBuild(); vtPreview(); }
+    toast(`Published ${ids.size} book(s) for everyone`);
+  } catch (e) { toast('Not published: ' + (e.message || e)); }
+}
+async function vigAdminClearBook() {
+  if (!appAdmin || !currentBookId) { toast('Open a book first'); return; }
+  if (!confirm('Remove the shared default of this book? Everyone gets the automatic look again.')) return;
+  try {
+    const { error } = await sb.from('app_defaults').delete().eq('key', 'book:' + currentBookId);
+    if (error) throw error;
+    const next = Object.assign({}, appDefaults); delete next['book:' + currentBookId];
+    appDefaultsSet(next); vigRev++; vtBuild(); vtPreview();
+    toast('Default removed');
+  } catch (e) { toast('Not removed: ' + (e.message || e)); }
 }
 function vigTuneCopy() {
   const t = JSON.stringify({ box: VIG.box, ink: VIG.ink, inkB: VIG.inkB, inkC: VIG.inkC, alpha: VIG.alpha, look: VIG.look, cssW: VIG.cssW, setPick: VIG.setPick, orn: VIG.orn });
