@@ -1,0 +1,212 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta content="http://wolnelektury.pl/katalog/lektura/dziady" name="dtb:uid"/>
+    <meta content="0" name="dtb:depth"/>
+    <meta content="0" name="dtb:totalPageCount"/>
+    <meta content="0" name="dtb:maxPageNumber"/>
+  </head>
+  <docTitle>
+    <text>Dziady</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="title">
+      <navLabel>
+        <text>Strona tytułowa</text>
+      </navLabel>
+      <content src="title.xhtml"/>
+    </navPoint>
+    <navPoint id="nav">
+      <navLabel>
+        <text>Spis treści</text>
+      </navLabel>
+      <content src="nav.xhtml"/>
+    </navPoint>
+    <navPoint id="part1">
+      <navLabel>
+        <text>Początek utworu</text>
+      </navLabel>
+      <content src="part1.xhtml"/>
+    </navPoint>
+    <navPoint id="sep_0">
+      <navLabel>
+        <text>Dziady. Poema</text>
+      </navLabel>
+      <content src="part2.xhtml"/>
+      <navPoint id="part3">
+        <navLabel>
+          <text>Upiór</text>
+        </navLabel>
+        <content src="part3.xhtml"/>
+      </navPoint>
+      <navPoint id="part4">
+        <navLabel>
+          <text>Dziady, część II</text>
+        </navLabel>
+        <content src="part4.xhtml"/>
+      </navPoint>
+      <navPoint id="part5">
+        <navLabel>
+          <text>Dziady, część IV</text>
+        </navLabel>
+        <content src="part5.xhtml"/>
+      </navPoint>
+      <navPoint id="sep_1">
+        <navLabel>
+          <text>Dziady, część III</text>
+        </navLabel>
+        <content src="part6.xhtml"/>
+        <navPoint id="part7">
+          <navLabel>
+            <text>[PRZEDMOWA]</text>
+          </navLabel>
+          <content src="part7.xhtml"/>
+        </navPoint>
+        <navPoint id="sep_2">
+          <navLabel>
+            <text>LITWA</text>
+          </navLabel>
+          <content src="part8.xhtml"/>
+          <navPoint id="part8-sub0">
+            <navLabel>
+              <text>PROLOG</text>
+            </navLabel>
+            <content src="part8.xhtml#sub0"/>
+          </navPoint>
+        </navPoint>
+        <navPoint id="sep_3">
+          <navLabel>
+            <text>AKT I</text>
+          </navLabel>
+          <content src="part9.xhtml"/>
+          <navPoint id="part9-sub0">
+            <navLabel>
+              <text>SCENA I</text>
+            </navLabel>
+            <content src="part9.xhtml#sub0"/>
+          </navPoint>
+          <navPoint id="part9-sub1">
+            <navLabel>
+              <text>SCENA II. IMPROWIZACJA</text>
+            </navLabel>
+            <content src="part9.xhtml#sub1"/>
+          </navPoint>
+          <navPoint id="part9-sub2">
+            <navLabel>
+              <text>SCENA III</text>
+            </navLabel>
+            <content src="part9.xhtml#sub2"/>
+          </navPoint>
+          <navPoint id="part9-sub3">
+            <navLabel>
+              <text>SCENA IV. DOM WIEJSKI PODE LWOWEM</text>
+            </navLabel>
+            <content src="part9.xhtml#sub3"/>
+          </navPoint>
+          <navPoint id="part9-sub4">
+            <navLabel>
+              <text>SCENA V. CELA KSIĘDZA PIOTRA</text>
+            </navLabel>
+            <content src="part9.xhtml#sub4"/>
+          </navPoint>
+          <navPoint id="part9-sub5">
+            <navLabel>
+              <text>SCENA VI</text>
+            </navLabel>
+            <content src="part9.xhtml#sub5"/>
+          </navPoint>
+          <navPoint id="part9-sub6">
+            <navLabel>
+              <text>SCENA VII. SALON WARSZAWSKI</text>
+            </navLabel>
+            <content src="part9.xhtml#sub6"/>
+          </navPoint>
+          <navPoint id="part9-sub7">
+            <navLabel>
+              <text>SCENA VIII. PAN SENATOR</text>
+            </navLabel>
+            <content src="part9.xhtml#sub7"/>
+          </navPoint>
+          <navPoint id="part9-sub8">
+            <navLabel>
+              <text>SCENA IX. NOC DZIADÓW</text>
+            </navLabel>
+            <content src="part9.xhtml#sub8"/>
+          </navPoint>
+        </navPoint>
+      </navPoint>
+    </navPoint>
+    <navPoint id="part10">
+      <navLabel>
+        <text>Dziady. Widowisko, część I</text>
+      </navLabel>
+      <content src="part10.xhtml"/>
+    </navPoint>
+    <navPoint id="sep_4">
+      <navLabel>
+        <text>Dziadów części III Ustęp</text>
+      </navLabel>
+      <content src="part11.xhtml"/>
+      <navPoint id="part12">
+        <navLabel>
+          <text>Droga do Rosji</text>
+        </navLabel>
+        <content src="part12.xhtml"/>
+      </navPoint>
+      <navPoint id="part13">
+        <navLabel>
+          <text>Przedmieścia stolicy</text>
+        </navLabel>
+        <content src="part13.xhtml"/>
+      </navPoint>
+      <navPoint id="part14">
+        <navLabel>
+          <text>Petersburg</text>
+        </navLabel>
+        <content src="part14.xhtml"/>
+      </navPoint>
+      <navPoint id="part15">
+        <navLabel>
+          <text>Pomnik Piotra Wielkiego</text>
+        </navLabel>
+        <content src="part15.xhtml"/>
+      </navPoint>
+      <navPoint id="part16">
+        <navLabel>
+          <text>Przegląd wojska</text>
+        </navLabel>
+        <content src="part16.xhtml"/>
+      </navPoint>
+      <navPoint id="part17">
+        <navLabel>
+          <text>Oleszkiewicz</text>
+        </navLabel>
+        <content src="part17.xhtml"/>
+      </navPoint>
+      <navPoint id="part18">
+        <navLabel>
+          <text>Do przyjaciół Moskali</text>
+        </navLabel>
+        <content src="part18.xhtml"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="annotations">
+      <navLabel>
+        <text>Przypisy</text>
+      </navLabel>
+      <content src="annotations.xhtml"/>
+    </navPoint>
+    <navPoint id="support">
+      <navLabel>
+        <text>Wesprzyj Wolne Lektury</text>
+      </navLabel>
+      <content src="support.xhtml"/>
+    </navPoint>
+    <navPoint id="last">
+      <navLabel>
+        <text>Strona redakcyjna</text>
+      </navLabel>
+      <content src="last.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>

@@ -1162,7 +1162,7 @@
         <option value="Japanese">日本語</option>
       </select>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.239</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.242</div>
   </div>
 </div>
 
@@ -1295,7 +1295,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.239'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.242'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1835,7 +1835,9 @@ const STYLES = {
     inkSets: [['#B3261E', '#1F1E1B', '#5E6B45'], ['#2C4A6B', '#1F1E1B', '#A8742A'], ['#5E6B45', '#1F1E1B', '#B3261E'],
       ['#7E3648', '#1F1E1B', '#A8742A'], ['#A8742A', '#1F1E1B', '#2C4A6B'], ['#3F6A94', '#1F1E1B', '#C15F3C'],
       ['#C15F3C', '#1F1E1B', '#3F6A94'], ['#6F7F5E', '#1F1E1B', '#7E3648'], ['#1F1E1B', '#B3261E', '#5E6B45'],
-      ['#2F6B66', '#1F1E1B', '#A8742A']],
+      ['#2F6B66', '#1F1E1B', '#A8742A'], ['#4B3F72', '#1F1E1B', '#A8742A'], ['#8C5A2B', '#1F1E1B', '#2C4A6B'],
+      ['#2E5E3A', '#1F1E1B', '#B3261E'], ['#9C3D54', '#1F1E1B', '#5E6B45'], ['#355C7D', '#1F1E1B', '#C15F3C'],
+      ['#B5652B', '#1F1E1B', '#4B3F72'], ['#5B4A3A', '#1F1E1B', '#2F6B66'], ['#6A2E35', '#1F1E1B', '#3F6A94']],
     // У каждой главы свой орнамент: seed = номер варианта, а из списков ниже берётся элемент по кругу. Длины 7 и 8
     // взаимно просты — 56 разных сочетаний листа и цветка подряд, прежде чем повторится пара.
     initialisVary: { oLeaf: ['acanthus', 'ivy', 'oak', 'trefoil', 'fern', 'willow', 'ovate'],
@@ -3439,6 +3441,18 @@ async function parseEpubForLibrary(data) {
    сразу. file (.epub целиком) оставлен для скачивания/совместимости. */
 const CURATED_BOOKS = [
   { id: 'curated-chlopi', file: 'books/chlopi.epub', opf: 'books/chlopi/OPS/package.opf', title: 'Chłopi', author: 'Władysław Reymont' },
+  /* Ниже — EPUB с Wolne Lektury (public domain), распакованы как есть. */
+  { id: 'curated-ziemia-obiecana', file: 'books/reymont-ziemia-obiecana.epub', opf: 'books/reymont-ziemia-obiecana/EPUB/content.opf', title: 'Ziemia obiecana', author: 'Władysław Reymont' },
+  { id: 'curated-komediantka', file: 'books/reymont-komediantka.epub', opf: 'books/reymont-komediantka/EPUB/content.opf', title: 'Komediantka', author: 'Władysław Reymont' },
+  { id: 'curated-fermenty', file: 'books/reymont-fermenty.epub', opf: 'books/reymont-fermenty/EPUB/content.opf', title: 'Fermenty', author: 'Władysław Reymont' },
+  { id: 'curated-wampir', file: 'books/reymont-wampir.epub', opf: 'books/reymont-wampir/EPUB/content.opf', title: 'Wampir', author: 'Władysław Reymont' },
+  { id: 'curated-lalka', file: 'books/prus-lalka.epub', opf: 'books/prus-lalka/EPUB/content.opf', title: 'Lalka', author: 'Bolesław Prus' },
+  { id: 'curated-pan-tadeusz', file: 'books/mickiewicz-pan-tadeusz.epub', opf: 'books/mickiewicz-pan-tadeusz/EPUB/content.opf', title: 'Pan Tadeusz', author: 'Adam Mickiewicz' },
+  { id: 'curated-dziady', file: 'books/mickiewicz-dziady.epub', opf: 'books/mickiewicz-dziady/EPUB/content.opf', title: 'Dziady', author: 'Adam Mickiewicz' },
+  { id: 'curated-wesele', file: 'books/wyspianski-wesele.epub', opf: 'books/wyspianski-wesele/EPUB/content.opf', title: 'Wesele', author: 'Stanisław Wyspiański' },
+  { id: 'curated-dzieci-szatana', file: 'books/przybyszewski-dzieci-szatana.epub', opf: 'books/przybyszewski-dzieci-szatana/EPUB/content.opf', title: 'Dzieci szatana', author: 'Stanisław Przybyszewski' },
+  { id: 'curated-confiteor', file: 'books/przybyszewski-confiteor.epub', opf: 'books/przybyszewski-confiteor/EPUB/content.opf', title: 'Confiteor', author: 'Stanisław Przybyszewski' },
+  { id: 'curated-hymny', file: 'books/kasprowicz-hymny.epub', opf: 'books/kasprowicz-hymny/EPUB/content.opf', title: 'Hymny', author: 'Jan Kasprowicz' },
   { id: 'curated-propaganda', file: 'books/bernays-propaganda.epub', opf: 'books/bernays-propaganda/OEBPS/content.opf', title: 'Propaganda', author: 'Edward L. Bernays' },
   { id: 'curated-crystallizing', file: 'books/bernays-crystallizing.epub', opf: 'books/bernays-crystallizing/OEBPS/content.opf', title: 'Crystallizing Public Opinion', author: 'Edward L. Bernays' },
 ];

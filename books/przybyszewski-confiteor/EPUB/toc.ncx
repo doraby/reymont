@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta content="http://wolnelektury.pl/katalog/lektura/confiteor" name="dtb:uid"/>
+    <meta content="0" name="dtb:depth"/>
+    <meta content="0" name="dtb:totalPageCount"/>
+    <meta content="0" name="dtb:maxPageNumber"/>
+  </head>
+  <docTitle>
+    <text>Confiteor</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="title">
+      <navLabel>
+        <text>Strona tytułowa</text>
+      </navLabel>
+      <content src="title.xhtml"/>
+    </navPoint>
+    <navPoint id="nav">
+      <navLabel>
+        <text>Spis treści</text>
+      </navLabel>
+      <content src="nav.xhtml"/>
+    </navPoint>
+    <navPoint id="part1">
+      <navLabel>
+        <text>Początek utworu</text>
+      </navLabel>
+      <content src="part1.xhtml"/>
+    </navPoint>
+    <navPoint id="support">
+      <navLabel>
+        <text>Wesprzyj Wolne Lektury</text>
+      </navLabel>
+      <content src="support.xhtml"/>
+    </navPoint>
+    <navPoint id="last">
+      <navLabel>
+        <text>Strona redakcyjna</text>
+      </navLabel>
+      <content src="last.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>

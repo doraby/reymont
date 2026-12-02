@@ -1,0 +1,308 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta content="http://www.wolnelektury.pl/katalog/lektura/lalka" name="dtb:uid"/>
+    <meta content="0" name="dtb:depth"/>
+    <meta content="0" name="dtb:totalPageCount"/>
+    <meta content="0" name="dtb:maxPageNumber"/>
+  </head>
+  <docTitle>
+    <text>Lalka</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="title">
+      <navLabel>
+        <text>Strona tytułowa</text>
+      </navLabel>
+      <content src="title.xhtml"/>
+    </navPoint>
+    <navPoint id="nav">
+      <navLabel>
+        <text>Spis treści</text>
+      </navLabel>
+      <content src="nav.xhtml"/>
+    </navPoint>
+    <navPoint id="part1">
+      <navLabel>
+        <text>Początek utworu</text>
+      </navLabel>
+      <content src="part1.xhtml"/>
+    </navPoint>
+    <navPoint id="sep_0">
+      <navLabel>
+        <text>Lalka, tom pierwszy</text>
+      </navLabel>
+      <content src="part2.xhtml"/>
+      <navPoint id="sep_1">
+        <navLabel>
+          <text>Tom I</text>
+        </navLabel>
+        <content src="part3.xhtml"/>
+        <navPoint id="part4">
+          <navLabel>
+            <text>I. Jak wygląda firma J. Mincel i S. Wokulski przez szkło butelek?</text>
+          </navLabel>
+          <content src="part4.xhtml"/>
+        </navPoint>
+        <navPoint id="part5">
+          <navLabel>
+            <text>II. Rządy starego subiekta</text>
+          </navLabel>
+          <content src="part5.xhtml"/>
+        </navPoint>
+        <navPoint id="part6">
+          <navLabel>
+            <text>III. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part6.xhtml"/>
+        </navPoint>
+        <navPoint id="part7">
+          <navLabel>
+            <text>IV. Powrót</text>
+          </navLabel>
+          <content src="part7.xhtml"/>
+        </navPoint>
+        <navPoint id="part8">
+          <navLabel>
+            <text>V. Demokratyzacja pana i marzenia panny z towarzystwa</text>
+          </navLabel>
+          <content src="part8.xhtml"/>
+        </navPoint>
+        <navPoint id="part9">
+          <navLabel>
+            <text>VI. W jaki sposób nowi ludzie ukazują się nad starymi horyzontami</text>
+          </navLabel>
+          <content src="part9.xhtml"/>
+        </navPoint>
+        <navPoint id="part10">
+          <navLabel>
+            <text>VII. Gołąb wychodzi na spotkanie węża</text>
+          </navLabel>
+          <content src="part10.xhtml"/>
+        </navPoint>
+        <navPoint id="part11">
+          <navLabel>
+            <text>VIII. Medytacje</text>
+          </navLabel>
+          <content src="part11.xhtml"/>
+        </navPoint>
+        <navPoint id="part12">
+          <navLabel>
+            <text>IX. Kładki, na których spotykają się ludzie różnych światów</text>
+          </navLabel>
+          <content src="part12.xhtml"/>
+        </navPoint>
+        <navPoint id="part13">
+          <navLabel>
+            <text>X. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part13.xhtml"/>
+        </navPoint>
+        <navPoint id="part14">
+          <navLabel>
+            <text>XI. Stare marzenia i nowe znajomości</text>
+          </navLabel>
+          <content src="part14.xhtml"/>
+        </navPoint>
+        <navPoint id="part15">
+          <navLabel>
+            <text>XII. Wędrówki za cudzymi interesami</text>
+          </navLabel>
+          <content src="part15.xhtml"/>
+        </navPoint>
+        <navPoint id="part16">
+          <navLabel>
+            <text>XIII. Wielkopańskie zabawy</text>
+          </navLabel>
+          <content src="part16.xhtml"/>
+        </navPoint>
+        <navPoint id="part17">
+          <navLabel>
+            <text>XIV. Dziewicze marzenia</text>
+          </navLabel>
+          <content src="part17.xhtml"/>
+        </navPoint>
+        <navPoint id="part18">
+          <navLabel>
+            <text>XV. W jaki sposób duszę ludzką szarpie namiętność, a w jaki rozsądek</text>
+          </navLabel>
+          <content src="part18.xhtml"/>
+        </navPoint>
+        <navPoint id="part19">
+          <navLabel>
+            <text>XVI. „Ona” — „on” — i ci inni</text>
+          </navLabel>
+          <content src="part19.xhtml"/>
+        </navPoint>
+        <navPoint id="part20">
+          <navLabel>
+            <text>XVII. Kiełkowanie rozmaitych zasiewów i złudzeń</text>
+          </navLabel>
+          <content src="part20.xhtml"/>
+        </navPoint>
+        <navPoint id="part21">
+          <navLabel>
+            <text>XVIII. Zdumienia, przywidzenia i obserwacje starego subiekta</text>
+          </navLabel>
+          <content src="part21.xhtml"/>
+        </navPoint>
+        <navPoint id="part22">
+          <navLabel>
+            <text>XIX. Pierwsze ostrzeżenie</text>
+          </navLabel>
+          <content src="part22.xhtml"/>
+        </navPoint>
+        <navPoint id="part23">
+          <navLabel>
+            <text>XX. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part23.xhtml"/>
+        </navPoint>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_2">
+      <navLabel>
+        <text>Lalka, tom drugi</text>
+      </navLabel>
+      <content src="part24.xhtml"/>
+      <navPoint id="sep_3">
+        <navLabel>
+          <text>Tom II</text>
+        </navLabel>
+        <content src="part25.xhtml"/>
+        <navPoint id="part26">
+          <navLabel>
+            <text>I. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part26.xhtml"/>
+        </navPoint>
+        <navPoint id="part27">
+          <navLabel>
+            <text>II. Szare dnie i krwawe godziny</text>
+          </navLabel>
+          <content src="part27.xhtml"/>
+        </navPoint>
+        <navPoint id="part28">
+          <navLabel>
+            <text>III. Widziadło</text>
+          </navLabel>
+          <content src="part28.xhtml"/>
+        </navPoint>
+        <navPoint id="part29">
+          <navLabel>
+            <text>IV. Człowiek szczęśliwy w miłości</text>
+          </navLabel>
+          <content src="part29.xhtml"/>
+        </navPoint>
+        <navPoint id="part30">
+          <navLabel>
+            <text>V. Wiejskie rozrywki</text>
+          </navLabel>
+          <content src="part30.xhtml"/>
+        </navPoint>
+        <navPoint id="part31">
+          <navLabel>
+            <text>VI. Pod jednym dachem</text>
+          </navLabel>
+          <content src="part31.xhtml"/>
+        </navPoint>
+        <navPoint id="part32">
+          <navLabel>
+            <text>VII. Lasy, ruiny i czary</text>
+          </navLabel>
+          <content src="part32.xhtml"/>
+        </navPoint>
+        <navPoint id="part33">
+          <navLabel>
+            <text>VIII. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part33.xhtml"/>
+        </navPoint>
+        <navPoint id="part34">
+          <navLabel>
+            <text>IX. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part34.xhtml"/>
+        </navPoint>
+        <navPoint id="part35">
+          <navLabel>
+            <text>X. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part35.xhtml"/>
+        </navPoint>
+        <navPoint id="part36">
+          <navLabel>
+            <text>XI. Damy i kobiety</text>
+          </navLabel>
+          <content src="part36.xhtml"/>
+        </navPoint>
+        <navPoint id="part37">
+          <navLabel>
+            <text>XII. W jaki sposób zaczynają się otwierać oczy</text>
+          </navLabel>
+          <content src="part37.xhtml"/>
+        </navPoint>
+        <navPoint id="part38">
+          <navLabel>
+            <text>XIII. Pogodzeni małżonkowie</text>
+          </navLabel>
+          <content src="part38.xhtml"/>
+        </navPoint>
+        <navPoint id="part39">
+          <navLabel>
+            <text>XIV. Tempus fugit, aeternitas manet</text>
+          </navLabel>
+          <content src="part39.xhtml"/>
+        </navPoint>
+        <navPoint id="part40">
+          <navLabel>
+            <text>XV. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part40.xhtml"/>
+        </navPoint>
+        <navPoint id="part41">
+          <navLabel>
+            <text>XVI. Dusza w letargu</text>
+          </navLabel>
+          <content src="part41.xhtml"/>
+        </navPoint>
+        <navPoint id="part42">
+          <navLabel>
+            <text>XVII. Pamiętnik starego subiekta</text>
+          </navLabel>
+          <content src="part42.xhtml"/>
+        </navPoint>
+        <navPoint id="part43">
+          <navLabel>
+            <text>XVIII. ...?...</text>
+          </navLabel>
+          <content src="part43.xhtml"/>
+        </navPoint>
+        <navPoint id="part44">
+          <navLabel>
+            <text>Uzupełnienie</text>
+          </navLabel>
+          <content src="part44.xhtml"/>
+        </navPoint>
+      </navPoint>
+    </navPoint>
+    <navPoint id="annotations">
+      <navLabel>
+        <text>Przypisy</text>
+      </navLabel>
+      <content src="annotations.xhtml"/>
+    </navPoint>
+    <navPoint id="support">
+      <navLabel>
+        <text>Wesprzyj Wolne Lektury</text>
+      </navLabel>
+      <content src="support.xhtml"/>
+    </navPoint>
+    <navPoint id="last">
+      <navLabel>
+        <text>Strona redakcyjna</text>
+      </navLabel>
+      <content src="last.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>
