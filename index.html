@@ -6433,7 +6433,7 @@ function showNote(id, fromMark) {
   if (translateAbort) translateAbort.abort();
   setPanelBody(`
     <div class="sel-quote">${esc(note.text)}</div>
-    ${fromMark ? `<div class="note-meta">${note.demo ? 'preview highlight · picked by the Reymont team' : 'saved ' + new Date(note.created).toLocaleDateString()}</div>` : ''}
+    ${fromMark && note.demo ? `<div class="note-meta">preview highlight · picked by the Reymont team</div>` : ''}
     <div class="p-section-title">${esc(note.lang || 'Translation')}</div>
     <div id="trans-out">${esc(note.translation || '') || '<i>no translation</i>'}</div>
     <div class="note-del-row"><button class="note-del" onclick="deleteCurrentNote()" title="Delete highlight" aria-label="Delete highlight">${ICON_TRASH}</button></div>
