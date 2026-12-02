@@ -1296,7 +1296,7 @@ const ICON_SPARKLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const SUPABASE_URL = 'https://onetabmtufauhulgjaxv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_mRBZJDQylQ5nifnkbsDTCw_QKHNLtj8';
 const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/8x2fZh4wO2R14lH3dHbwk01';
-let sb = null, sbUser = null;
+let sb = null, sbUser = null, sbToken = null;
 let curatedCoverOverrides = {}; // id → url, из общей таблицы curated_covers (обложки каталога, поставленные владельцем)
 let cloudBooksList = []; // метаданные книг читателя, загруженных с других устройств, но ещё не скачанных на это
 
@@ -1324,9 +1324,11 @@ async function initCloud() {
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const { data } = await sb.auth.getSession();
   sbUser = data && data.session ? data.session.user : null;
+  sbToken = data && data.session ? data.session.access_token : null;
   sb.auth.onAuthStateChange((_ev, session) => {
     const was = sbUser && sbUser.id;
     sbUser = session ? session.user : null;
+    sbToken = session ? session.access_token : null; // для сохранения позиции при закрытии вкладки (fetch keepalive)
     if (!sbUser) { cloudBooksList = []; cloudPos = new Map(); } // не показывать чужие/прошлые «облачные» книги после выхода
     updateAuthUi();
     if ((sbUser && sbUser.id) !== was) proCheckedAt = 0; // токен-рефреш не должен перепроверять статус
@@ -1639,7 +1641,7 @@ function savePosition(bookId, cfi, progress) {
   posPending = { ...(posPending && posPending.book_id === bookId ? posPending : {}), ...row };
   cloudPos.set(bookId, { ...cloudPos.get(bookId), ...posPending });
   clearTimeout(posTimer); // листание частое — в базу пишем, когда остановились
-  posTimer = setTimeout(flushPosition, 1000);
+  posTimer = setTimeout(flushPosition, 500);
 }
 async function flushPosition() {
   clearTimeout(posTimer);
@@ -1650,8 +1652,20 @@ async function flushPosition() {
     if (error) throw error;
   } catch (e) { console.warn('savePosition:', e.message || e); if (!posPending) posPending = row; } // повторим при следующем сохранении
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPosition(); });
-window.addEventListener('pagehide', flushPosition);
+// Вкладку закрывают — обычный запрос supabase-js обрывается; keepalive-fetch доживает после закрытия страницы.
+function flushPositionBeacon() {
+  const row = posPending; if (!row || !sbToken) return;
+  clearTimeout(posTimer); posPending = null;
+  try {
+    fetch(SUPABASE_URL + '/rest/v1/' + POS_TABLE + '?on_conflict=user_id,book_id', {
+      method: 'POST', keepalive: true,
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbToken, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(row),
+    }).catch(() => { if (!posPending) posPending = row; });
+  } catch (e) { posPending = row; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPositionBeacon(); });
+window.addEventListener('pagehide', flushPositionBeacon);
 // Сохранённое место книги: вошедший — из базы (ok:false, если база недоступна — тогда НЕ сохраняем, чтобы не затереть), иначе localStorage.
 async function loadSavedPosition(id) {
   if (!useCloudPos()) return { cfi: localStorage.getItem(LS.pos(id)), ok: true };
@@ -4005,6 +4019,10 @@ async function openBook(id, newRec) {
     hideFrontMatter(navToc);
   } catch (e) { console.warn('front matter:', e); }
   await flushPosition(); // дописываем позицию прежней книги, если не успела уйти
+  // Вход ещё мог не определиться: без него позиция читалась бы из пустого localStorage («начинаем заново»),
+  // а потом первая же страница затёрла бы облачную. Ждём определения читателя (не дольше 5 с).
+  await Promise.race([cloudReady.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+  const posCloud = useCloudPos();
   const sp = await loadSavedPosition(id);
   let savedCfi = sp.cfi;
   if (!sp.ok) toast('Couldn’t load your place from the server — position won’t be saved this time');
@@ -4026,7 +4044,7 @@ async function openBook(id, newRec) {
     insTapsSoon(); // кнопки-двойники иконок вставок — на новой странице
     logPosition(persistPos ? 'relocated' : 'relocated (restoring — not saved)', loc);
     updateProgress(loc);
-    if (persistPos) savePosition(id, loc.start.cfi, locationsReady ? curPct : null);
+    if (persistPos && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null);
     hideSelFab();
     syncSplit();
     updateRail();
@@ -4054,7 +4072,7 @@ async function openBook(id, newRec) {
     await sleep(300);
     logPosition('restored', rendition.currentLocation() || {});
   }
-  persistPos = sp.ok; // база недоступна — не сохраняем, чтобы не затереть настоящее место
+  persistPos = sp.ok && useCloudPos() === posCloud; // база недоступна — не сохраняем, чтобы не затереть настоящее место
   hideLoadingOrnament(); // если ещё не растаяла
   // книга на экране — теперь рост буквицы видно; если открылись на первой странице главы, играем сразу
   iniReady = true;
