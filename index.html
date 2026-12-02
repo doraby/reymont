@@ -170,7 +170,6 @@
   .lib-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-2); }
   .wordmark { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; }
   .wordmark { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-  .wordmark .wm-l { display: inline-block; line-height: 1; }
   .icon-btn svg.settings-mark { width: 40px; height: 19.4px; }
   /* Логотип-кнопка настроек: без подложки, на ховер меняется только цвет */
   .icon-btn.logo-btn, .icon-btn.logo-btn:hover { background: transparent; }
@@ -871,33 +870,23 @@
     <div class="lib-header">
       <div class="wordmark">reymont</div>
       <script>
-      /* Wordmark: у каждой буквы свой шрифт и начертание (3 курсива, 2 жирных, 2 обычных), раскладка случайная при загрузке и по клику на логотип */
+      /* Wordmark: целиком одним шрифтом, шрифт случайный при загрузке и по клику на логотип */
       (function () {
         var el = document.querySelector('.wordmark'); if (!el) return;
-        var G = { // [семейство, стиль, вес]; в каждой раскладке: 3 курсива, 2 жирных, 2 обычных — случайные из своей группы
-          italic: [['Lora', 'italic', 500], ['Playfair Display', 'italic', 400], ['Cormorant Garamond', 'italic', 600],
-            ['Fraunces', 'italic', 400], ['DM Serif Display', 'italic', 400], ['Instrument Serif', 'italic', 400]],
-          bold: [['Playfair Display', 'normal', 900], ['Archivo Black', 'normal', 400], ['Rubik', 'normal', 800], ['Abril Fatface', 'normal', 400]],
-          plain: [['Lora', 'normal', 500], ['DM Serif Display', 'normal', 400], ['Space Grotesk', 'normal', 500], ['Unbounded', 'normal', 500]]
-        };
+        var FONTS = [ // [семейство, стиль, вес]
+          ['Lora', 'italic', 500], ['Playfair Display', 'italic', 400], ['Cormorant Garamond', 'italic', 600],
+          ['Fraunces', 'italic', 400], ['DM Serif Display', 'italic', 400], ['Instrument Serif', 'italic', 400],
+          ['Playfair Display', 'normal', 900], ['Archivo Black', 'normal', 400], ['Rubik', 'normal', 800], ['Abril Fatface', 'normal', 400],
+          ['Lora', 'normal', 500], ['DM Serif Display', 'normal', 400], ['Space Grotesk', 'normal', 500], ['Unbounded', 'normal', 500]
+        ];
         var QUERY = ['Lora:ital,wght@0,500;1,500', 'Playfair+Display:ital,wght@0,900;1,400', 'Cormorant+Garamond:ital,wght@1,600',
           'Fraunces:ital,wght@1,400', 'DM+Serif+Display:ital@0;1', 'Instrument+Serif:ital@1', 'Archivo+Black', 'Rubik:wght@800',
           'Abril+Fatface', 'Space+Grotesk:wght@500', 'Unbounded:wght@500'];
-        var tail = el.querySelector('.tail'), word = el.firstChild.textContent, spans = [];
-        el.removeChild(el.firstChild);
-        for (var i = 0; i < word.length; i++) {
-          var sp = document.createElement('span'); sp.textContent = word[i]; sp.className = 'wm-l';
-          el.insertBefore(sp, tail); spans.push(sp);
-        }
-        function pickN(a, n) { a = a.slice(); var out = []; while (n-- > 0 && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; }
-        function shuffle() {
-          var o = pickN(G.italic, 3).concat(pickN(G.bold, 2), pickN(G.plain, 2));
-          for (var k = o.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[r]; o[r] = t; }
-          var caps = pickN(spans.map(function (_, n) { return n; }), 2 + Math.floor(Math.random() * 2)); // 2–3 заглавные буквы
-          spans.forEach(function (sp, n) {
-            sp.textContent = caps.indexOf(n) >= 0 ? word[n].toUpperCase() : word[n].toLowerCase();
-            var f = o[n]; sp.style.fontFamily = "'" + f[0] + "', serif"; sp.style.fontStyle = f[1]; sp.style.fontWeight = f[2];
-          });
+        var cur = -1;
+        function shuffle() { // другой шрифт, не тот же самый
+          var n; do { n = Math.floor(Math.random() * FONTS.length); } while (n === cur);
+          cur = n; var f = FONTS[n];
+          el.style.fontFamily = "'" + f[0] + "', serif"; el.style.fontStyle = f[1]; el.style.fontWeight = f[2];
         }
         shuffle();
         var l = document.createElement('link'); l.rel = 'stylesheet';
