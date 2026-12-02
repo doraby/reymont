@@ -711,8 +711,10 @@
   .modal {
     width: 460px; max-width: calc(100vw - 2 * var(--modal-edge)); background: var(--surface);
     border-radius: 18px; box-shadow: var(--shadow); padding: var(--modal-pad-y) var(--modal-pad-x);
-    max-height: 90vh; overflow-y: auto;
+    max-height: 90vh; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   }
+  /* настройки сохраняются сразу при изменении — вместо Save/Cancel только крестик в углу */
+  .settings-modal .modal-close { position: sticky; top: 0; float: right; z-index: 1; margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 var(--space-2); background: var(--surface); }
   .modal h2 { font-size: 21px; font-weight: 600; margin-bottom: var(--space-1); }
   .modal .m-sub { color: var(--muted); font-size: 13.5px; font-style: italic; margin-bottom: var(--space-5); }
   .field { margin-bottom: var(--field-gap); }
@@ -855,6 +857,7 @@
   @media (max-width: 900px) {
     body.panel-open #reading-col { margin-right: 0; }
     #panel { width: 100vw; }
+    #overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
     :root { --page-gutter: var(--space-3); --page-top: 0px; --page-bottom: var(--space-7); --folio-bottom: var(--space-4); }
     :root { --lib-pad-x: var(--space-5); --lib-pad-top: var(--space-6); --lib-pad-bottom: var(--space-7); --panel-pad-x: var(--space-4); --modal-pad-x: var(--space-5); --modal-pad-y: var(--space-5); }
   }
@@ -1103,7 +1106,10 @@
 
 <!-- ════════ Settings modal ════════ -->
 <div id="overlay">
-  <div class="modal">
+  <div class="modal settings-modal">
+    <button class="icon-btn modal-close" onclick="closeSettings()" title="Close" aria-label="Close settings">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
     <h2>Settings</h2>
     <div class="m-sub">The key is stored only in your browser and sent only to OpenAI.</div>
     <div id="account-field" class="field" style="display:none">
@@ -1133,7 +1139,7 @@
     <div class="field">
       <label for="in-key">OpenAI API key (optional)</label>
       <div class="key-row">
-        <input type="password" id="in-key" placeholder="sk-...">
+        <input type="password" id="in-key" placeholder="sk-..." autocomplete="off" oninput="saveSettingsField()" onchange="saveSettingsField()">
         <button class="icon-btn eye" onclick="toggleKeyVisibility()" title="Show" aria-label="Show key">
           <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -1142,7 +1148,7 @@
     </div>
     <div class="field">
       <label for="in-lang">Translate into</label>
-      <select id="in-lang">
+      <select id="in-lang" onchange="saveSettingsField()">
         <option value="Russian">Русский</option>
         <option value="English">English</option>
         <option value="Ukrainian">Українська</option>
@@ -1156,11 +1162,7 @@
         <option value="Japanese">日本語</option>
       </select>
     </div>
-    <div class="modal-actions">
-      <button class="btn" onclick="closeSettings()">Cancel</button>
-      <button class="btn primary" onclick="saveSettings()">Save</button>
-    </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.240</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.241</div>
   </div>
 </div>
 
@@ -1286,7 +1288,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.240'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.241'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1963,6 +1965,23 @@ async function iniDiskPut(url, blob) {
     for (const k of keys.slice(0, Math.max(0, keys.length - INI_DISK_MAX))) await c.delete(k);
   } catch (e) {}
 }
+/* Очередь перед воркерами INITIĀLIS: в воркеры уходит не больше узоров, чем там мест, а заказанные для темы,
+   которую уже сменили, отбрасываются, не дойдя до воркера (иначе после нескольких смен темы новая ждала,
+   пока дорисуются все обложки и буквицы прошлых — на телефоне минуту). Отброшенное не кэшируется. */
+const ORN_SLOTS = Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+let ornBusy = 0;
+const ornWait = [];
+function ornRender(lib, P, opts) {
+  return new Promise((ok, no) => { ornWait.push({ lib, P, opts, theme: currentStyleId(), ok, no }); ornPump(); });
+}
+function ornPump() {
+  while (ornBusy < ORN_SLOTS && ornWait.length) {
+    const j = ornWait.shift();
+    if (j.theme !== currentStyleId()) { const e = new Error('style changed'); e.stale = true; j.no(e); continue; }
+    ornBusy++;
+    j.lib.render(j.P, j.opts).then(j.ok, j.no).finally(() => { ornBusy--; ornPump(); });
+  }
+}
 function iniImage(styleId, letter, v) {
   // настройки лозы из панели — в ключе: Randomize в vine меняет и буквицы
   const key = modeOf(styleId) + ':' + VIG.setPick + ':' + iniHash(JSON.stringify([VIG.look, VIG.ink, VIG.inkB, VIG.inkC])) + ':' + (typeof currentBookId !== 'undefined' && currentBookId || '') + ':' + styleId + ':' + letter + ':' + v;
@@ -1975,7 +1994,7 @@ function iniImage(styleId, letter, v) {
     if (iniLib === null) iniLib = import(new URL('vendor/initialis/lib/initialis.js', location.href).href).catch(e => { console.warn('initialis:', e); return false; });
     const lib = await iniLib;
     if (!lib) return null;
-    const bm = await lib.render(P, { size: INI_PX });
+    const bm = await ornRender(lib, P, { size: INI_PX });
     const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
     c.getContext('2d').drawImage(bm, 0, 0); bm.close();
     // WebP втрое легче PNG; где браузер не кодирует WebP (старый Safari), toBlob сам отдаёт PNG
@@ -1983,7 +2002,7 @@ function iniImage(styleId, letter, v) {
     if (!blob) return c.toDataURL('image/png');
     iniDiskPut(url, blob);
     return blobToDataURL(blob);
-  })()).catch(e => { console.warn('initialis ' + letter + ':', e); return null; });
+  })()).catch(e => { if (e && e.stale) { iniCache.delete(key); return null; } console.warn('initialis ' + letter + ':', e); return null; });
   iniCache.set(key, job);
   return job;
 }
@@ -2241,7 +2260,10 @@ function vigImage(styleId, v, spec) {
     const lib = await ornLib();
     if (!lib) return null;
     const k = px / 1000, hw = Math.round(C.w * k);
-    const bms = await Promise.all([...Array(n)].map((_, i) => lib.render(ornHalf(P, i), { size: px })));
+    const got = await Promise.allSettled([...Array(n)].map((_, i) => ornRender(lib, ornHalf(P, i), { size: px })));
+    const bad = got.find(r => r.status === 'rejected');
+    if (bad) { got.forEach(r => r.value && r.value.close && r.value.close()); throw bad.reason; }
+    const bms = got.map(r => r.value);
     const c = document.createElement('canvas'); c.width = hw * n; c.height = Math.round(C.h * k);
     ornCompose(c.getContext('2d'), bms, C, k, hw, c.height, ornAlpha(spec));
     bms.forEach(bm => bm.close());
@@ -2249,7 +2271,7 @@ function vigImage(styleId, v, spec) {
     if (!blob) return c.toDataURL('image/png');
     iniDiskPut(url, blob);
     return blobToDataURL(blob);
-  })()).catch(e => { console.warn('ornament ' + spec.key + ':', e); return null; });
+  })()).catch(e => { if (e && e.stale) { iniCache.delete(key); return null; } console.warn('ornament ' + spec.key + ':', e); return null; });
   iniCache.set(key, job);
   return job;
 }
@@ -2872,6 +2894,25 @@ function applyStyle(id) {
   if (id === 'classic') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', id);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', STYLES[id].theme);
   ensureFonts(document, id);
+  // выбор в сетке — сразу (только классы карточек, без пересборки)
+  document.querySelectorAll('#style-picker .style-card').forEach(c => c.classList.toggle('active', c.getAttribute('onclick') === `applyStyle('${id}')`));
+  styleRefreshSoon();
+}
+/* Тяжёлая часть смены темы — книга (стили, буквицы, виньетки, фон титула, пересчёт страниц) и обложки полки:
+   всё это заново рисуют воркеры INITIĀLIS. На телефоне каждое нажатие в настройках ставило в очередь полный
+   набор узоров, и после нескольких нажатий экран висел минуту. Теперь — один раз, для последней выбранной темы:
+   через паузу после нажатия, а на узком экране (настройки закрывают всё) — после закрытия настроек. */
+let styleRefreshTimer = 0, styleRefreshedFor = currentStyleId(); // книга и полка уже нарисованы в этой теме
+function styleRefreshSoon(delay = 350) {
+  clearTimeout(styleRefreshTimer);
+  const id = currentStyleId();
+  if (id === styleRefreshedFor) return;
+  if ($('overlay').classList.contains('open') && window.matchMedia('(max-width: 900px)').matches) return; // закроют — closeSettings вызовет снова
+  styleRefreshTimer = setTimeout(() => styleRefresh(id), delay);
+}
+function styleRefresh(id) {
+  if (id !== currentStyleId()) return;
+  styleRefreshedFor = id;
   if (typeof rendition !== 'undefined' && rendition) {
     try {
       // epub.js не снимает стили прошлой темы (правила накапливаются и «протекают» — рамка буквицы прошлого стиля
@@ -2885,7 +2926,6 @@ function applyStyle(id) {
       setTimeout(() => safeResize(), 120); // шрифт/размер сменились — страницы пересчитываются
     } catch (e) { console.warn('applyStyle:', e); }
   }
-  renderStylePicker();
   if ($('library') && $('library').style.display !== 'none') renderLibrary(); // обложки-узоры — в красках новой темы
   logAppearance('reading style changed');
 }
@@ -6379,12 +6419,17 @@ function openSettings(openSignIn) {
   $('overlay').classList.add('open');
   if (openSignIn) authClick();
 }
-function closeSettings() { $('overlay').classList.remove('open'); }
-function saveSettings() {
-  localStorage.setItem(LS.key, $('in-key').value.trim());
-  localStorage.setItem(LS.lang, $('in-lang').value);
-  closeSettings();
-  toast('Settings saved');
+function closeSettings() {
+  saveSettingsField();
+  $('overlay').classList.remove('open');
+  styleRefreshSoon(0); // тему, выбранную на телефоне, книга и полка подхватывают после закрытия настроек
+}
+// без кнопки Save: ключ и язык сохраняются сразу при изменении
+function saveSettingsField() {
+  try {
+    localStorage.setItem(LS.key, $('in-key').value.trim());
+    localStorage.setItem(LS.lang, $('in-lang').value);
+  } catch (e) { console.warn('settings:', e); }
 }
 function toggleKeyVisibility() {
   const el = $('in-key');
