@@ -170,6 +170,7 @@
   .lib-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-2); }
   .wordmark { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; }
   .wordmark .tail { color: var(--accent); }
+  .wordmark { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
   .wordmark .wm-l { display: inline-block; line-height: 1; }
   .icon-btn svg.settings-mark { width: 40px; height: 19.4px; }
   /* Логотип-кнопка настроек: без подложки, на ховер меняется только цвет */
@@ -873,33 +874,38 @@
     <div class="lib-header">
       <div class="wordmark">reymont<span class="tail">.</span></div>
       <script>
-      /* Wordmark: у каждой буквы свой шрифт из 8, раскладка случайная при каждой загрузке (7 букв — 7 разных из 8) */
+      /* Wordmark: у каждой буквы свой шрифт и начертание (в основном жирные), раскладка случайная при загрузке и по клику на логотип */
       (function () {
         var el = document.querySelector('.wordmark'); if (!el) return;
-        var FONTS = [ // [семейство, запрос Google Fonts, стиль]
-          ['Lora', 'Lora:wght@500', 'normal 500'],                                  // классика
-          ['DM Serif Display', 'DM+Serif+Display', 'normal 400'],                   // классика
-          ['Cormorant Garamond', 'Cormorant+Garamond:ital,wght@1,600', 'italic 600'], // классика, курсив
-          ['Space Grotesk', 'Space+Grotesk:wght@500', 'normal 500'],                // модерн
-          ['Outfit', 'Outfit:wght@500', 'normal 500'],                              // модерн
-          ['Unbounded', 'Unbounded:wght@500', 'normal 500'],                        // экстраширокий
-          ['Archivo Black', 'Archivo+Black', 'normal 400'],                         // жирный
-          ['Inter', 'Inter:wght@400', 'normal 400']                                 // обычный
+        var FONTS = [ // [семейство, стиль, вес]
+          ['Lora', 'normal', 500], ['Lora', 'italic', 700], ['Playfair Display', 'normal', 900], ['Fraunces', 'normal', 900],
+          ['DM Serif Display', 'normal', 400], ['Abril Fatface', 'normal', 400], ['Archivo Black', 'normal', 400],
+          ['Rubik', 'normal', 800], ['Bungee', 'normal', 400], ['Unbounded', 'normal', 800], ['Space Grotesk', 'normal', 700],
+          ['Outfit', 'normal', 800], ['Cormorant Garamond', 'italic', 700], ['Inter', 'normal', 900]
         ];
-        var tail = el.querySelector('.tail'), word = el.firstChild.textContent;
+        var QUERY = ['Lora:ital,wght@0,500;1,700', 'Playfair+Display:wght@900', 'Fraunces:wght@900', 'DM+Serif+Display', 'Abril+Fatface',
+          'Archivo+Black', 'Rubik:wght@800', 'Bungee', 'Unbounded:wght@800', 'Space+Grotesk:wght@700', 'Outfit:wght@800',
+          'Cormorant+Garamond:ital,wght@1,700', 'Inter:wght@900'];
+        var tail = el.querySelector('.tail'), word = el.firstChild.textContent, spans = [];
         el.removeChild(el.firstChild);
-        var order = FONTS.slice();
-        for (var k = order.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), t = order[k]; order[k] = order[r]; order[r] = t; }
         for (var i = 0; i < word.length; i++) {
-          var f = order[i % order.length], sp = document.createElement('span');
-          sp.textContent = word[i]; sp.className = 'wm-l';
-          var st = f[2].split(' ');
-          sp.style.fontFamily = "'" + f[0] + "', serif"; sp.style.fontStyle = st[0]; sp.style.fontWeight = st[1];
-          el.insertBefore(sp, tail);
+          var sp = document.createElement('span'); sp.textContent = word[i]; sp.className = 'wm-l';
+          el.insertBefore(sp, tail); spans.push(sp);
         }
+        function shuffle() { // 7 букв — 7 разных начертаний из набора
+          var o = FONTS.slice();
+          for (var k = o.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[r]; o[r] = t; }
+          spans.forEach(function (sp, n) {
+            var f = o[n]; sp.style.fontFamily = "'" + f[0] + "', serif"; sp.style.fontStyle = f[1]; sp.style.fontWeight = f[2];
+          });
+        }
+        shuffle();
         var l = document.createElement('link'); l.rel = 'stylesheet';
-        l.href = 'https://fonts.googleapis.com/css2?' + FONTS.map(function (f) { return 'family=' + f[1]; }).join('&') + '&display=swap';
+        l.href = 'https://fonts.googleapis.com/css2?' + QUERY.map(function (q) { return 'family=' + q; }).join('&') + '&display=swap';
         document.head.appendChild(l);
+        el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'reymont — change the lettering');
+        el.addEventListener('click', shuffle);
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shuffle(); } });
       })();
       </script>
       <div class="lib-actions">
