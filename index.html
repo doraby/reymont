@@ -4046,6 +4046,7 @@ async function openBook(id, newRec) {
     updateProgress(loc);
     if (persistPos && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null);
     hideSelFab();
+    dropPanelIfOffscreen(loc);
     syncSplit();
     updateRail();
     // первая страница главы — проигрываем рост орнамента буквицы
@@ -4087,6 +4088,7 @@ async function openBook(id, newRec) {
   locationsReady = false;
   book.opened.then(() => book.locations.generate(800)).then(() => {
     locationsReady = true;
+    try { const L = book.locations; console.log('[page-debug] locations ready:', L.length(), 'total', L.total, 'first', L._locations[0], 'second', L._locations[1], 'last', L._locations[L.length() - 1], 'hiddenFront', [...hiddenFront], 'linear sections', book.spine.spineItems.filter(x => x.linear).length + '/' + book.spine.spineItems.length); } catch (e) {}
     renderNotesList(); // в списке хайлайтов появятся номера страниц
     const loc = rendition.currentLocation();
     if (loc && loc.start) { updateProgress(loc); logPosition('your page', loc); if (persistPos) savePosition(id, loc.start.cfi, curPct); }
@@ -4208,6 +4210,18 @@ function logPosition(tag, loc) {
   const p = pageOfCfi(cfi);
   console.log(`[pos] ${tag}: ` + (p ? `page ${p.page} of ${p.total}` : 'page unknown yet (locations not ready)') +
     ` · ${findChapter(loc && loc.start && loc.start.href) || '—'} · ${loc && loc.start && loc.start.href} · ${cfi}`);
+  // Подробно о нумерации страниц: почему номер такой (локации, где ищется cfi, экранная страница главы)
+  try {
+    const L = book && book.locations, d = loc && loc.start && loc.start.displayed;
+    console.log('[page-debug]', JSON.stringify({
+      tag, shownNumber: p ? p.page : null, locationsReady, locCount: L ? L.length() : null, total: L ? L.total : null,
+      rawIndex: L && cfi && L.length() ? L.locationFromCfi(cfi) : null,
+      pctFromCfi: L && cfi && L.length() ? L.percentageFromCfi(cfi) : null,
+      chapterScreen: d ? d.page + '/' + d.total : null, spineIndex: loc && loc.start ? loc.start.index : null,
+      endCfi: loc && loc.end && loc.end.cfi, atStart: loc && loc.atStart, atEnd: loc && loc.atEnd,
+      nearLocations: L && L.length() ? [L._locations[Math.max(0, L.locationFromCfi(cfi) - 1)], L._locations[L.locationFromCfi(cfi)]] : null,
+    }));
+  } catch (e) { console.warn('[page-debug] failed:', e.message || e); }
 }
 // В консоли: whereAmI() — таблица: что на экране и что в базе (Supabase) по КАЖДОЙ книге; для читателя без аккаунта — localStorage.
 window.whereAmI = async function () {
@@ -4576,6 +4590,7 @@ async function startLookup(text, para, cfiRange) {
   }
 
   panelShowingList = false;
+  panelCfi = cfiRange || null;
 
   // Неавторизованному читателю без своего ключа даём несколько бесплатных запросов через
   // анонимную Supabase-сессию (см. ensureAnonSession) — сервер сам блокирует второй
@@ -6443,12 +6458,27 @@ function refreshInlineIllustrations() {
   try { rendition.getContents().forEach(injectIllustrations); refreshAllHighlights(); } catch (e) { console.warn('refreshInlineIllustrations:', e); }
 }
 
+/* Листнули страницу, и слово, чей перевод в панели, больше не на экране — панель как будто слово не выбрано. */
+function dropPanelIfOffscreen(loc) {
+  try {
+    if (!panelCfi || panelShowingList || panelOwner || !loc || !loc.start || !loc.end) return;
+    if (!$('panel').classList.contains('open') || !$('panel-body').querySelector('.sel-quote')) return;
+    const C = new ePub.CFI();
+    const on = C.compare(panelCfi, loc.start.cfi) >= 0 && C.compare(panelCfi, loc.end.cfi) <= 0;
+    console.log('[panel] word on screen:', on, panelCfi);
+    if (on) return;
+    panelCfi = null; chatCtx = null;
+    selGeneration++; if (translateAbort) translateAbort.abort();
+    closePanel();
+  } catch (e) { console.warn('dropPanelIfOffscreen:', e.message || e); }
+}
 function showNote(id, fromMark) {
   const note = bookNotes.find(n => n.id === id);
   if (!note) return;
   panelShowingList = false;
   selGeneration++; // отменяем запросы текущего выделения
   if (translateAbort) translateAbort.abort();
+  panelCfi = note.cfiRange || null;
   setPanelBody(`
     <div class="sel-quote">${esc(note.text)}</div>
     ${fromMark && note.demo ? `<div class="note-meta">preview highlight · picked by the Reymont team</div>` : ''}
@@ -6483,6 +6513,7 @@ async function deleteNote(id) {
 
 /* Список хайлайтов живёт в правой панели (#panel), не в левом TOC-дровере —
    это тот же контейнер, что показывает перевод конкретного хайлайта. */
+let panelCfi = null; // cfiRange слова, чей перевод/хайлайт сейчас в панели: ушёл с экрана при листании — панель очищаем
 let panelShowingList = false; // true, пока в #panel открыт именно список, а не перевод
 /* Список хайлайтов: все виды вперемешку, сверху самые новые; у каждого — номер страницы (когда страницы посчитаны). */
 const itemCreated = r => Number(r.c || r.t || r.created || 0); // c — когда создан (t обновляется при правках, например при названии)
