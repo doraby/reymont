@@ -1162,7 +1162,7 @@
         <option value="Japanese">日本語</option>
       </select>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.238</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.239</div>
   </div>
 </div>
 
@@ -1295,7 +1295,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.238'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.239'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1834,7 +1834,8 @@ const STYLES = {
     // и одинаковые на всех устройствах; краски, выбранные в панели, или общие умолчания админа важнее
     inkSets: [['#B3261E', '#1F1E1B', '#5E6B45'], ['#2C4A6B', '#1F1E1B', '#A8742A'], ['#5E6B45', '#1F1E1B', '#B3261E'],
       ['#7E3648', '#1F1E1B', '#A8742A'], ['#A8742A', '#1F1E1B', '#2C4A6B'], ['#3F6A94', '#1F1E1B', '#C15F3C'],
-      ['#C15F3C', '#1F1E1B', '#3F6A94'], ['#6F7F5E', '#1F1E1B', '#7E3648']],
+      ['#C15F3C', '#1F1E1B', '#3F6A94'], ['#6F7F5E', '#1F1E1B', '#7E3648'], ['#1F1E1B', '#B3261E', '#5E6B45'],
+      ['#2F6B66', '#1F1E1B', '#A8742A']],
     // У каждой главы свой орнамент: seed = номер варианта, а из списков ниже берётся элемент по кругу. Длины 7 и 8
     // взаимно просты — 56 разных сочетаний листа и цветка подряд, прежде чем повторится пара.
     initialisVary: { oLeaf: ['acanthus', 'ivy', 'oak', 'trefoil', 'fern', 'willow', 'ovate'],
@@ -1899,14 +1900,30 @@ function iniLetter(p) {
   const m = /^[\s\u00a0"'“”„«»‘’(\[–—-]*([A-Za-z])/.exec(p.textContent || '');
   return m ? m[1].toUpperCase() : null;
 }
-// краски лозы книги по умолчанию (STYLES.*.inkSets) — по id книги, на любом устройстве одни и те же
-function bookInks(styleId, id) {
+/* Краски лозы книги по умолчанию (STYLES.*.inkSets) — без повторов на полке: книги по порядку — сначала каталог,
+   потом свои по времени добавления (added — то же на всех устройствах, оно в облаке), каждая следующая — следующий набор.
+   Повтор — только когда книг больше, чем наборов. Список пересчитывается вместе с полкой (coverPicksReset). */
+let inkOrder = null; // промис Map(id → номер по порядку)
+function inkOrderMap() {
+  if (!inkOrder) inkOrder = (async () => {
+    const own = await dbAll('books').catch(() => []), added = new Map();
+    for (const b of [...(cloudBooksList || []), ...own]) {
+      if (!b || !b.id || CURATED_BOOKS.some(c => c.id === b.id)) continue;
+      const t = Number(b.added) || Infinity;
+      added.set(b.id, Math.min(t, added.has(b.id) ? added.get(b.id) : Infinity));
+    }
+    const mine = [...added].sort((a, b) => (a[1] - b[1]) || String(a[0]).localeCompare(String(b[0]))).map(x => x[0]);
+    return new Map([...CURATED_BOOKS.map(c => c.id), ...mine].map((id, i) => [id, i]));
+  })();
+  return inkOrder;
+}
+async function bookInks(styleId, id) {
   const sets = STYLES[styleId] && STYLES[styleId].inkSets;
   if (!sets) return {};
   if (id === undefined) id = typeof currentBookId !== 'undefined' ? currentBookId : '';
-  // книги каталога — по порядку в каталоге (соседние на полке не совпадают), свои — по хэшу id
-  const ci = typeof CURATED_BOOKS !== 'undefined' ? CURATED_BOOKS.findIndex(c => c.id === id) : -1;
-  const [inkA, inkB, inkC] = sets[(ci >= 0 ? ci : parseInt(iniHash('inks|' + (id || '')), 36)) % sets.length];
+  const m = await inkOrderMap();
+  const n = m.has(id) ? m.get(id) : parseInt(iniHash('inks|' + (id || '')), 36); // книги нет на полке — по хэшу
+  const [inkA, inkB, inkC] = sets[n % sets.length];
   return { inkA, inkB, inkC };
 }
 function iniSettings(styleId, letter, v) {
@@ -2008,7 +2025,7 @@ function iniVineTuned(P, V = VIG) { // V — настройки панели к�
 }
 async function iniSettingsFor(styleId, letter, v) {
   const h = bookSet(styleId) % 1000;
-  if (modeOf(styleId) === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, letter, h), bookInks(styleId))); // лоза: один вид листа и цветка на книгу
+  if (modeOf(styleId) === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, letter, h), await bookInks(styleId))); // лоза: один вид листа и цветка на книгу
   const K = await keptStyle(styleId);
   return K ? Object.assign(K, { text: letter }) : iniSettings(styleId, letter, h);
 }
@@ -2242,7 +2259,7 @@ const COVER_W = 180, COVER_BOX = fillBox(2, 3);
    свободный. Порядок — каталог, потом свои книги по дате добавления, потом облачные: новая книга не сдвигает узоры прежних.
    Та же раскладка и для титула внутри книги. Выбор стиля в панели (setPick) — важнее. */
 let coverPicks = null; // промис: styleId → Map(id → номер стиля)
-function coverPicksReset() { coverPicks = null; for (const k of [...iniCache.keys()]) if (/^(cover:|tpbg:)/.test(k)) iniCache.delete(k); } // и картинки в памяти — раскладка могла смениться
+function coverPicksReset() { coverPicks = null; inkOrder = null; for (const k of [...iniCache.keys()]) if (/^(cover:|tpbg:)/.test(k)) iniCache.delete(k); } // и картинки в памяти — раскладка могла смениться
 async function coverPick(styleId, id) {
   if (!coverPicks) coverPicks = {};
   if (!coverPicks[styleId]) coverPicks[styleId] = (async () => {
@@ -2266,7 +2283,7 @@ async function coverPick(styleId, id) {
    В темах со стилями подборки буквицы и обложка берут один и тот же стиль без повторов на полке (coverPick в keptStyle). */
 async function coverLook(styleId, id) {
   const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
-  if (mode === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, ' ', h), bookInks(styleId, id)), V);
+  if (mode === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, ' ', h), await bookInks(styleId, id)), V);
   const K = await keptStyle(styleId, { id, setPick: V.setPick, mode, V });
   return K || iniSettings(styleId, ' ', h);
 }
