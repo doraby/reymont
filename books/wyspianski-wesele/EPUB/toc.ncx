@@ -1,0 +1,704 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta content="http://wolnelektury.pl/katalog/lektura/wesele" name="dtb:uid"/>
+    <meta content="0" name="dtb:depth"/>
+    <meta content="0" name="dtb:totalPageCount"/>
+    <meta content="0" name="dtb:maxPageNumber"/>
+  </head>
+  <docTitle>
+    <text>Wesele</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="title">
+      <navLabel>
+        <text>Strona tytułowa</text>
+      </navLabel>
+      <content src="title.xhtml"/>
+    </navPoint>
+    <navPoint id="nav">
+      <navLabel>
+        <text>Spis treści</text>
+      </navLabel>
+      <content src="nav.xhtml"/>
+    </navPoint>
+    <navPoint id="part1">
+      <navLabel>
+        <text>Początek utworu</text>
+      </navLabel>
+      <content src="part1.xhtml"/>
+    </navPoint>
+    <navPoint id="part1-sub0">
+      <navLabel>
+        <text>DEKORACJA:</text>
+      </navLabel>
+      <content src="part1.xhtml#sub0"/>
+    </navPoint>
+    <navPoint id="sep_0">
+      <navLabel>
+        <text>AKT I</text>
+      </navLabel>
+      <content src="part2.xhtml"/>
+      <navPoint id="part2-sub0">
+        <navLabel>
+          <text>SCENA I</text>
+        </navLabel>
+        <content src="part2.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part2-sub1">
+        <navLabel>
+          <text>SCENA II</text>
+        </navLabel>
+        <content src="part2.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part2-sub2">
+        <navLabel>
+          <text>SCENA III</text>
+        </navLabel>
+        <content src="part2.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part2-sub3">
+        <navLabel>
+          <text>SCENA IV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub3"/>
+      </navPoint>
+      <navPoint id="part2-sub4">
+        <navLabel>
+          <text>SCENA V</text>
+        </navLabel>
+        <content src="part2.xhtml#sub4"/>
+      </navPoint>
+      <navPoint id="part2-sub5">
+        <navLabel>
+          <text>SCENA VI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub5"/>
+      </navPoint>
+      <navPoint id="part2-sub6">
+        <navLabel>
+          <text>SCENA VII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub6"/>
+      </navPoint>
+      <navPoint id="part2-sub7">
+        <navLabel>
+          <text>SCENA VIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub7"/>
+      </navPoint>
+      <navPoint id="part2-sub8">
+        <navLabel>
+          <text>SCENA IX</text>
+        </navLabel>
+        <content src="part2.xhtml#sub8"/>
+      </navPoint>
+      <navPoint id="part2-sub9">
+        <navLabel>
+          <text>SCENA X</text>
+        </navLabel>
+        <content src="part2.xhtml#sub9"/>
+      </navPoint>
+      <navPoint id="part2-sub10">
+        <navLabel>
+          <text>SCENA XI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub10"/>
+      </navPoint>
+      <navPoint id="part2-sub11">
+        <navLabel>
+          <text>SCENA XII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub11"/>
+      </navPoint>
+      <navPoint id="part2-sub12">
+        <navLabel>
+          <text>SCENA XIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub12"/>
+      </navPoint>
+      <navPoint id="part2-sub13">
+        <navLabel>
+          <text>SCENA XIV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub13"/>
+      </navPoint>
+      <navPoint id="part2-sub14">
+        <navLabel>
+          <text>SCENA XV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub14"/>
+      </navPoint>
+      <navPoint id="part2-sub15">
+        <navLabel>
+          <text>SCENA XVI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub15"/>
+      </navPoint>
+      <navPoint id="part2-sub16">
+        <navLabel>
+          <text>SCENA XVII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub16"/>
+      </navPoint>
+      <navPoint id="part2-sub17">
+        <navLabel>
+          <text>SCENA XVIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub17"/>
+      </navPoint>
+      <navPoint id="part2-sub18">
+        <navLabel>
+          <text>SCENA XIX</text>
+        </navLabel>
+        <content src="part2.xhtml#sub18"/>
+      </navPoint>
+      <navPoint id="part2-sub19">
+        <navLabel>
+          <text>SCENA XX</text>
+        </navLabel>
+        <content src="part2.xhtml#sub19"/>
+      </navPoint>
+      <navPoint id="part2-sub20">
+        <navLabel>
+          <text>SCENA XXI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub20"/>
+      </navPoint>
+      <navPoint id="part2-sub21">
+        <navLabel>
+          <text>SCENA XXII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub21"/>
+      </navPoint>
+      <navPoint id="part2-sub22">
+        <navLabel>
+          <text>SCENA XXIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub22"/>
+      </navPoint>
+      <navPoint id="part2-sub23">
+        <navLabel>
+          <text>SCENA XXIV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub23"/>
+      </navPoint>
+      <navPoint id="part2-sub24">
+        <navLabel>
+          <text>SCENA XXV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub24"/>
+      </navPoint>
+      <navPoint id="part2-sub25">
+        <navLabel>
+          <text>SCENA XXVI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub25"/>
+      </navPoint>
+      <navPoint id="part2-sub26">
+        <navLabel>
+          <text>SCENA XXVII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub26"/>
+      </navPoint>
+      <navPoint id="part2-sub27">
+        <navLabel>
+          <text>SCENA XXVIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub27"/>
+      </navPoint>
+      <navPoint id="part2-sub28">
+        <navLabel>
+          <text>SCENA XXIX</text>
+        </navLabel>
+        <content src="part2.xhtml#sub28"/>
+      </navPoint>
+      <navPoint id="part2-sub29">
+        <navLabel>
+          <text>SCENA XXX</text>
+        </navLabel>
+        <content src="part2.xhtml#sub29"/>
+      </navPoint>
+      <navPoint id="part2-sub30">
+        <navLabel>
+          <text>SCENA XXXI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub30"/>
+      </navPoint>
+      <navPoint id="part2-sub31">
+        <navLabel>
+          <text>SCENA XXXII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub31"/>
+      </navPoint>
+      <navPoint id="part2-sub32">
+        <navLabel>
+          <text>SCENA XXXIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub32"/>
+      </navPoint>
+      <navPoint id="part2-sub33">
+        <navLabel>
+          <text>SCENA XXXIV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub33"/>
+      </navPoint>
+      <navPoint id="part2-sub34">
+        <navLabel>
+          <text>SCENA XXXV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub34"/>
+      </navPoint>
+      <navPoint id="part2-sub35">
+        <navLabel>
+          <text>SCENA XXXVI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub35"/>
+      </navPoint>
+      <navPoint id="part2-sub36">
+        <navLabel>
+          <text>SCENA XXXVII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub36"/>
+      </navPoint>
+      <navPoint id="part2-sub37">
+        <navLabel>
+          <text>SCENA XXXVIII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub37"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_1">
+      <navLabel>
+        <text>AKT II</text>
+      </navLabel>
+      <content src="part3.xhtml"/>
+      <navPoint id="part3-sub0">
+        <navLabel>
+          <text>SCENA I</text>
+        </navLabel>
+        <content src="part3.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part3-sub1">
+        <navLabel>
+          <text>SCENA II</text>
+        </navLabel>
+        <content src="part3.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part3-sub2">
+        <navLabel>
+          <text>SCENA III</text>
+        </navLabel>
+        <content src="part3.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part3-sub3">
+        <navLabel>
+          <text>SCENA IV</text>
+        </navLabel>
+        <content src="part3.xhtml#sub3"/>
+      </navPoint>
+      <navPoint id="part3-sub4">
+        <navLabel>
+          <text>SCENA V</text>
+        </navLabel>
+        <content src="part3.xhtml#sub4"/>
+      </navPoint>
+      <navPoint id="part3-sub5">
+        <navLabel>
+          <text>SCENA VI</text>
+        </navLabel>
+        <content src="part3.xhtml#sub5"/>
+      </navPoint>
+      <navPoint id="part3-sub6">
+        <navLabel>
+          <text>SCENA VII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub6"/>
+      </navPoint>
+      <navPoint id="part3-sub7">
+        <navLabel>
+          <text>SCENA VIII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub7"/>
+      </navPoint>
+      <navPoint id="part3-sub8">
+        <navLabel>
+          <text>SCENA IX</text>
+        </navLabel>
+        <content src="part3.xhtml#sub8"/>
+      </navPoint>
+      <navPoint id="part3-sub9">
+        <navLabel>
+          <text>SCENA X</text>
+        </navLabel>
+        <content src="part3.xhtml#sub9"/>
+      </navPoint>
+      <navPoint id="part3-sub10">
+        <navLabel>
+          <text>SCENA XI</text>
+        </navLabel>
+        <content src="part3.xhtml#sub10"/>
+      </navPoint>
+      <navPoint id="part3-sub11">
+        <navLabel>
+          <text>SCENA XII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub11"/>
+      </navPoint>
+      <navPoint id="part3-sub12">
+        <navLabel>
+          <text>SCENA XIII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub12"/>
+      </navPoint>
+      <navPoint id="part3-sub13">
+        <navLabel>
+          <text>SCENA XIV</text>
+        </navLabel>
+        <content src="part3.xhtml#sub13"/>
+      </navPoint>
+      <navPoint id="part3-sub14">
+        <navLabel>
+          <text>SCENA XV</text>
+        </navLabel>
+        <content src="part3.xhtml#sub14"/>
+      </navPoint>
+      <navPoint id="part3-sub15">
+        <navLabel>
+          <text>SCENA XVI</text>
+        </navLabel>
+        <content src="part3.xhtml#sub15"/>
+      </navPoint>
+      <navPoint id="part3-sub16">
+        <navLabel>
+          <text>SCENA XVII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub16"/>
+      </navPoint>
+      <navPoint id="part3-sub17">
+        <navLabel>
+          <text>SCENA XVIII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub17"/>
+      </navPoint>
+      <navPoint id="part3-sub18">
+        <navLabel>
+          <text>SCENA XIX</text>
+        </navLabel>
+        <content src="part3.xhtml#sub18"/>
+      </navPoint>
+      <navPoint id="part3-sub19">
+        <navLabel>
+          <text>SCENA XX</text>
+        </navLabel>
+        <content src="part3.xhtml#sub19"/>
+      </navPoint>
+      <navPoint id="part3-sub20">
+        <navLabel>
+          <text>SCENA XXI</text>
+        </navLabel>
+        <content src="part3.xhtml#sub20"/>
+      </navPoint>
+      <navPoint id="part3-sub21">
+        <navLabel>
+          <text>SCENA XXII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub21"/>
+      </navPoint>
+      <navPoint id="part3-sub22">
+        <navLabel>
+          <text>SCENA XXIII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub22"/>
+      </navPoint>
+      <navPoint id="part3-sub23">
+        <navLabel>
+          <text>SCENA XXIV</text>
+        </navLabel>
+        <content src="part3.xhtml#sub23"/>
+      </navPoint>
+      <navPoint id="part3-sub24">
+        <navLabel>
+          <text>SCENA XXV</text>
+        </navLabel>
+        <content src="part3.xhtml#sub24"/>
+      </navPoint>
+      <navPoint id="part3-sub25">
+        <navLabel>
+          <text>SCENA XXVI</text>
+        </navLabel>
+        <content src="part3.xhtml#sub25"/>
+      </navPoint>
+      <navPoint id="part3-sub26">
+        <navLabel>
+          <text>SCENA XXVII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub26"/>
+      </navPoint>
+      <navPoint id="part3-sub27">
+        <navLabel>
+          <text>SCENA XXVIII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub27"/>
+      </navPoint>
+      <navPoint id="part3-sub28">
+        <navLabel>
+          <text>SCENA XXIX</text>
+        </navLabel>
+        <content src="part3.xhtml#sub28"/>
+      </navPoint>
+      <navPoint id="part3-sub29">
+        <navLabel>
+          <text>SCENA XXX</text>
+        </navLabel>
+        <content src="part3.xhtml#sub29"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_2">
+      <navLabel>
+        <text>AKT III</text>
+      </navLabel>
+      <content src="part4.xhtml"/>
+      <navPoint id="part4-sub0">
+        <navLabel>
+          <text>SCENA I</text>
+        </navLabel>
+        <content src="part4.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part4-sub1">
+        <navLabel>
+          <text>SCENA II</text>
+        </navLabel>
+        <content src="part4.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part4-sub2">
+        <navLabel>
+          <text>SCENA III</text>
+        </navLabel>
+        <content src="part4.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part4-sub3">
+        <navLabel>
+          <text>SCENA IV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub3"/>
+      </navPoint>
+      <navPoint id="part4-sub4">
+        <navLabel>
+          <text>SCENA V</text>
+        </navLabel>
+        <content src="part4.xhtml#sub4"/>
+      </navPoint>
+      <navPoint id="part4-sub5">
+        <navLabel>
+          <text>SCENA VI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub5"/>
+      </navPoint>
+      <navPoint id="part4-sub6">
+        <navLabel>
+          <text>SCENA VII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub6"/>
+      </navPoint>
+      <navPoint id="part4-sub7">
+        <navLabel>
+          <text>SCENA VIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub7"/>
+      </navPoint>
+      <navPoint id="part4-sub8">
+        <navLabel>
+          <text>SCENA IX</text>
+        </navLabel>
+        <content src="part4.xhtml#sub8"/>
+      </navPoint>
+      <navPoint id="part4-sub9">
+        <navLabel>
+          <text>SCENA X</text>
+        </navLabel>
+        <content src="part4.xhtml#sub9"/>
+      </navPoint>
+      <navPoint id="part4-sub10">
+        <navLabel>
+          <text>SCENA XI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub10"/>
+      </navPoint>
+      <navPoint id="part4-sub11">
+        <navLabel>
+          <text>SCENA XII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub11"/>
+      </navPoint>
+      <navPoint id="part4-sub12">
+        <navLabel>
+          <text>SCENA XIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub12"/>
+      </navPoint>
+      <navPoint id="part4-sub13">
+        <navLabel>
+          <text>SCENA XIV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub13"/>
+      </navPoint>
+      <navPoint id="part4-sub14">
+        <navLabel>
+          <text>SCENA XV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub14"/>
+      </navPoint>
+      <navPoint id="part4-sub15">
+        <navLabel>
+          <text>SCENA XVI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub15"/>
+      </navPoint>
+      <navPoint id="part4-sub16">
+        <navLabel>
+          <text>SCENA XVII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub16"/>
+      </navPoint>
+      <navPoint id="part4-sub17">
+        <navLabel>
+          <text>SCENA XVIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub17"/>
+      </navPoint>
+      <navPoint id="part4-sub18">
+        <navLabel>
+          <text>SCENA XIX</text>
+        </navLabel>
+        <content src="part4.xhtml#sub18"/>
+      </navPoint>
+      <navPoint id="part4-sub19">
+        <navLabel>
+          <text>SCENA XX</text>
+        </navLabel>
+        <content src="part4.xhtml#sub19"/>
+      </navPoint>
+      <navPoint id="part4-sub20">
+        <navLabel>
+          <text>SCENA XXI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub20"/>
+      </navPoint>
+      <navPoint id="part4-sub21">
+        <navLabel>
+          <text>SCENA XXII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub21"/>
+      </navPoint>
+      <navPoint id="part4-sub22">
+        <navLabel>
+          <text>SCENA XXIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub22"/>
+      </navPoint>
+      <navPoint id="part4-sub23">
+        <navLabel>
+          <text>SCENA XXIV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub23"/>
+      </navPoint>
+      <navPoint id="part4-sub24">
+        <navLabel>
+          <text>SCENA XXV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub24"/>
+      </navPoint>
+      <navPoint id="part4-sub25">
+        <navLabel>
+          <text>SCENA XXVI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub25"/>
+      </navPoint>
+      <navPoint id="part4-sub26">
+        <navLabel>
+          <text>SCENA XXVII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub26"/>
+      </navPoint>
+      <navPoint id="part4-sub27">
+        <navLabel>
+          <text>SCENA XXVIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub27"/>
+      </navPoint>
+      <navPoint id="part4-sub28">
+        <navLabel>
+          <text>SCENA XXIX</text>
+        </navLabel>
+        <content src="part4.xhtml#sub28"/>
+      </navPoint>
+      <navPoint id="part4-sub29">
+        <navLabel>
+          <text>SCENA XXX</text>
+        </navLabel>
+        <content src="part4.xhtml#sub29"/>
+      </navPoint>
+      <navPoint id="part4-sub30">
+        <navLabel>
+          <text>SCENA XXXI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub30"/>
+      </navPoint>
+      <navPoint id="part4-sub31">
+        <navLabel>
+          <text>SCENA XXXII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub31"/>
+      </navPoint>
+      <navPoint id="part4-sub32">
+        <navLabel>
+          <text>SCENA XXXIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub32"/>
+      </navPoint>
+      <navPoint id="part4-sub33">
+        <navLabel>
+          <text>SCENA XXXIV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub33"/>
+      </navPoint>
+      <navPoint id="part4-sub34">
+        <navLabel>
+          <text>SCENA XXXV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub34"/>
+      </navPoint>
+      <navPoint id="part4-sub35">
+        <navLabel>
+          <text>SCENA XXXVI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub35"/>
+      </navPoint>
+      <navPoint id="part4-sub36">
+        <navLabel>
+          <text>SCENA XXXVII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub36"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="annotations">
+      <navLabel>
+        <text>Przypisy</text>
+      </navLabel>
+      <content src="annotations.xhtml"/>
+    </navPoint>
+    <navPoint id="support">
+      <navLabel>
+        <text>Wesprzyj Wolne Lektury</text>
+      </navLabel>
+      <content src="support.xhtml"/>
+    </navPoint>
+    <navPoint id="last">
+      <navLabel>
+        <text>Strona redakcyjna</text>
+      </navLabel>
+      <content src="last.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>

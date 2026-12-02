@@ -1,0 +1,248 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta content="http://wolnelektury.pl/katalog/lektura/przybyszewski-dzieci-szatana" name="dtb:uid"/>
+    <meta content="0" name="dtb:depth"/>
+    <meta content="0" name="dtb:totalPageCount"/>
+    <meta content="0" name="dtb:maxPageNumber"/>
+  </head>
+  <docTitle>
+    <text>Dzieci szatana</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="title">
+      <navLabel>
+        <text>Strona tytułowa</text>
+      </navLabel>
+      <content src="title.xhtml"/>
+    </navPoint>
+    <navPoint id="nav">
+      <navLabel>
+        <text>Spis treści</text>
+      </navLabel>
+      <content src="nav.xhtml"/>
+    </navPoint>
+    <navPoint id="part1">
+      <navLabel>
+        <text>Początek utworu</text>
+      </navLabel>
+      <content src="part1.xhtml"/>
+    </navPoint>
+    <navPoint id="sep_0">
+      <navLabel>
+        <text>Pierwszy rozdział. Król nowego Syjonu</text>
+      </navLabel>
+      <content src="part2.xhtml"/>
+      <navPoint id="part2-sub0">
+        <navLabel>
+          <text>I</text>
+        </navLabel>
+        <content src="part2.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part2-sub1">
+        <navLabel>
+          <text>II</text>
+        </navLabel>
+        <content src="part2.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part2-sub2">
+        <navLabel>
+          <text>III</text>
+        </navLabel>
+        <content src="part2.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part2-sub3">
+        <navLabel>
+          <text>IV</text>
+        </navLabel>
+        <content src="part2.xhtml#sub3"/>
+      </navPoint>
+      <navPoint id="part2-sub4">
+        <navLabel>
+          <text>V</text>
+        </navLabel>
+        <content src="part2.xhtml#sub4"/>
+      </navPoint>
+      <navPoint id="part2-sub5">
+        <navLabel>
+          <text>VI</text>
+        </navLabel>
+        <content src="part2.xhtml#sub5"/>
+      </navPoint>
+      <navPoint id="part2-sub6">
+        <navLabel>
+          <text>VII</text>
+        </navLabel>
+        <content src="part2.xhtml#sub6"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_1">
+      <navLabel>
+        <text>Rozdział drugi. W przedwieczór</text>
+      </navLabel>
+      <content src="part3.xhtml"/>
+      <navPoint id="part3-sub0">
+        <navLabel>
+          <text>I</text>
+        </navLabel>
+        <content src="part3.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part3-sub1">
+        <navLabel>
+          <text>II</text>
+        </navLabel>
+        <content src="part3.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part3-sub2">
+        <navLabel>
+          <text>III</text>
+        </navLabel>
+        <content src="part3.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part3-sub3">
+        <navLabel>
+          <text>IV</text>
+        </navLabel>
+        <content src="part3.xhtml#sub3"/>
+      </navPoint>
+      <navPoint id="part3-sub4">
+        <navLabel>
+          <text>V</text>
+        </navLabel>
+        <content src="part3.xhtml#sub4"/>
+      </navPoint>
+      <navPoint id="part3-sub5">
+        <navLabel>
+          <text>VI</text>
+        </navLabel>
+        <content src="part3.xhtml#sub5"/>
+      </navPoint>
+      <navPoint id="part3-sub6">
+        <navLabel>
+          <text>VII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub6"/>
+      </navPoint>
+      <navPoint id="part3-sub7">
+        <navLabel>
+          <text>VIII</text>
+        </navLabel>
+        <content src="part3.xhtml#sub7"/>
+      </navPoint>
+      <navPoint id="part3-sub8">
+        <navLabel>
+          <text>IX</text>
+        </navLabel>
+        <content src="part3.xhtml#sub8"/>
+      </navPoint>
+      <navPoint id="part3-sub9">
+        <navLabel>
+          <text>X</text>
+        </navLabel>
+        <content src="part3.xhtml#sub9"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_2">
+      <navLabel>
+        <text>Rozdział trzeci. Czyn</text>
+      </navLabel>
+      <content src="part4.xhtml"/>
+      <navPoint id="part4-sub0">
+        <navLabel>
+          <text>I</text>
+        </navLabel>
+        <content src="part4.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part4-sub1">
+        <navLabel>
+          <text>II</text>
+        </navLabel>
+        <content src="part4.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part4-sub2">
+        <navLabel>
+          <text>III</text>
+        </navLabel>
+        <content src="part4.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part4-sub3">
+        <navLabel>
+          <text>IV</text>
+        </navLabel>
+        <content src="part4.xhtml#sub3"/>
+      </navPoint>
+      <navPoint id="part4-sub4">
+        <navLabel>
+          <text>V</text>
+        </navLabel>
+        <content src="part4.xhtml#sub4"/>
+      </navPoint>
+      <navPoint id="part4-sub5">
+        <navLabel>
+          <text>VI</text>
+        </navLabel>
+        <content src="part4.xhtml#sub5"/>
+      </navPoint>
+      <navPoint id="part4-sub6">
+        <navLabel>
+          <text>VII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub6"/>
+      </navPoint>
+      <navPoint id="part4-sub7">
+        <navLabel>
+          <text>VIII</text>
+        </navLabel>
+        <content src="part4.xhtml#sub7"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_3">
+      <navLabel>
+        <text>Rozdział czwarty. Zaranie</text>
+      </navLabel>
+      <content src="part5.xhtml"/>
+      <navPoint id="part5-sub0">
+        <navLabel>
+          <text>I</text>
+        </navLabel>
+        <content src="part5.xhtml#sub0"/>
+      </navPoint>
+      <navPoint id="part5-sub1">
+        <navLabel>
+          <text>II</text>
+        </navLabel>
+        <content src="part5.xhtml#sub1"/>
+      </navPoint>
+      <navPoint id="part5-sub2">
+        <navLabel>
+          <text>III</text>
+        </navLabel>
+        <content src="part5.xhtml#sub2"/>
+      </navPoint>
+      <navPoint id="part5-sub3">
+        <navLabel>
+          <text>IV</text>
+        </navLabel>
+        <content src="part5.xhtml#sub3"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="annotations">
+      <navLabel>
+        <text>Przypisy</text>
+      </navLabel>
+      <content src="annotations.xhtml"/>
+    </navPoint>
+    <navPoint id="support">
+      <navLabel>
+        <text>Wesprzyj Wolne Lektury</text>
+      </navLabel>
+      <content src="support.xhtml"/>
+    </navPoint>
+    <navPoint id="last">
+      <navLabel>
+        <text>Strona redakcyjna</text>
+      </navLabel>
+      <content src="last.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>

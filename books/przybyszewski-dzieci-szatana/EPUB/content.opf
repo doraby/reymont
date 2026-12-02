@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="3.0" prefix="rendition: http://www.idpf.org/vocab/rendition/#">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+    <meta property="dcterms:modified">2026-04-02T19:31:08Z</meta>
+    <meta name="generator" content="Ebook-lib 0.19.0"/>
+    <dc:identifier id="id">http://wolnelektury.pl/katalog/lektura/przybyszewski-dzieci-szatana</dc:identifier>
+    <dc:language>pl</dc:language>
+    <dc:title>Dzieci szatana</dc:title>
+    <dc:creator id="creator0">Stanisław Przybyszewski</dc:creator>
+    <dc:publisher>Fundacja Nowoczesna Polska</dc:publisher>
+    <dc:date>2014-02-14</dc:date>
+    <meta refines="#creator0" property="file-as" scheme="marc:relators">Przybyszewski, Stanisław</meta>
+    <meta name="cover" content="cover-img"></meta>
+  </metadata>
+  <manifest>
+    <item href="cover.jpg" id="cover-img" media-type="image/jpeg" properties="cover-image"/>
+    <item href="cover.xhtml" id="cover" media-type="application/xhtml+xml"/>
+    <item href="title.xhtml" id="title" media-type="application/xhtml+xml"/>
+    <item href="logo_wolnelektury.png" id="logo_wolnelektury" media-type="image/png"/>
+    <item href="nav.xhtml" id="nav" media-type="application/xhtml+xml" properties="nav"/>
+    <item href="toc.ncx" id="ncx" media-type="application/x-dtbncx+xml"/>
+    <item href="part1.xhtml" id="part1" media-type="application/xhtml+xml"/>
+    <item href="part2.xhtml" id="part2" media-type="application/xhtml+xml"/>
+    <item href="part3.xhtml" id="part3" media-type="application/xhtml+xml"/>
+    <item href="part4.xhtml" id="part4" media-type="application/xhtml+xml"/>
+    <item href="part5.xhtml" id="part5" media-type="application/xhtml+xml"/>
+    <item href="annotations.xhtml" id="annotations" media-type="application/xhtml+xml"/>
+    <item href="support.xhtml" id="support" media-type="application/xhtml+xml"/>
+    <item href="jedenprocent.png" id="jedenprocent" media-type="image/png"/>
+    <item href="style.css" id="style" media-type="text/css"/>
+    <item href="last.xhtml" id="last" media-type="application/xhtml+xml"/>
+    <item href="fund0.xhtml" id="fund0" media-type="application/xhtml+xml"/>
+    <item href="fund1.xhtml" id="fund1" media-type="application/xhtml+xml"/>
+    <item href="fund2.xhtml" id="fund2" media-type="application/xhtml+xml"/>
+    <item href="fund3.xhtml" id="fund3" media-type="application/xhtml+xml"/>
+    <item href="fund4.xhtml" id="fund4" media-type="application/xhtml+xml"/>
+    <item href="fund5.xhtml" id="fund5" media-type="application/xhtml+xml"/>
+    <item href="DejaVuSerif.ttf" id="DejaVuSerif" media-type="font/ttf"/>
+    <item href="DejaVuSerif-Bold.ttf" id="DejaVuSerif-Bold" media-type="font/ttf"/>
+    <item href="DejaVuSerif-Italic.ttf" id="DejaVuSerif-Italic" media-type="font/ttf"/>
+    <item href="DejaVuSerif-BoldItalic.ttf" id="DejaVuSerif-BoldItalic" media-type="font/ttf"/>
+  </manifest>
+  <spine toc="ncx">
+    <itemref idref="cover" linear="no"/>
+    <itemref idref="title"/>
+    <itemref idref="nav"/>
+    <itemref idref="part1"/>
+    <itemref idref="fund0"/>
+    <itemref idref="fund1"/>
+    <itemref idref="part2"/>
+    <itemref idref="fund2"/>
+    <itemref idref="part3"/>
+    <itemref idref="fund3"/>
+    <itemref idref="part4"/>
+    <itemref idref="fund4"/>
+    <itemref idref="part5"/>
+    <itemref idref="fund5"/>
+    <itemref idref="annotations"/>
+    <itemref idref="support"/>
+    <itemref idref="last"/>
+  </spine>
+  <guide>
+    <reference type="cover" title="Okładka" href="cover.xhtml"/>
+    <reference type="text" title="Początek" href="part1.xhtml"/>
+  </guide>
+</package>
