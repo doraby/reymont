@@ -192,6 +192,7 @@
   .banner.warn { background: rgba(176, 137, 0, .10); color: #7A5D1F; border: 1px solid rgba(176, 137, 0, .28); }
 
   .shelf-title { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: var(--space-5); }
+  #books .shelf-sub { grid-column: 1 / -1; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: var(--space-4); }
   #books { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--shelf-gap-y) var(--shelf-gap-x); }
   /* На тач-устройствах быстрый повторный тап по обложке иначе ловится системным
      жестом зум-по-двойному-тапу вместо открытия книги — manipulation убирает именно
@@ -3285,6 +3286,9 @@ async function renderLibrary() {
     <div class="book-meta"><div class="book-title">Add books</div></div>`;
   addCard.addEventListener('click', () => $('file-input').click());
   grid.appendChild(addCard);
+  // два списка: «мои» (скачанные, облачные, добавленные из каталога) — сверху, ниже — каталог, ещё не добавленный
+  const mineEls = [], catEls = [], cloudEls = [];
+  const secHead = text => Object.assign(document.createElement('div'), { className: 'shelf-sub', textContent: text });
 
   const ownedIds = new Set(books.map(b => b.id));
   const cloudIds = new Set(cloudBooksList.map(r => r.id)); // в т.ч. каталожные, добавленные на другом устройстве
@@ -3301,12 +3305,12 @@ async function renderLibrary() {
         <div class="book-add-hint">${mine ? 'In your books — tap to open' : 'Tap to add — free'}</div>
       </div>`;
     card.addEventListener('click', () => importCuratedBook(cb, card));
+    (mine ? cloudEls : catEls).push(card);
     const curIllusBtn = card.querySelector('.book-illus');
     if (curIllusBtn) curIllusBtn.addEventListener('click', e => {
       e.stopPropagation();
       openCoverPromptModal({ type: 'curated', curated: cb, btn: curIllusBtn, title: cb.title, author: cb.author });
     });
-    grid.appendChild(card);
   }
 
   // Книги, добавленные читателем на другом устройстве — ещё не скачаны на это.
@@ -3329,7 +3333,7 @@ async function renderLibrary() {
       await cloudDeleteBook(r.id);
       renderLibrary();
     });
-    grid.appendChild(card);
+    cloudEls.push(card);
   }
 
   for (const b of books) {
@@ -3363,8 +3367,11 @@ async function renderLibrary() {
     });
     const illusBtn = card.querySelector('.book-illus');
     if (illusBtn) illusBtn.addEventListener('click', e => { e.stopPropagation(); openCoverPromptModal({ type: 'book', bookId: b.id, btn: illusBtn, title: b.title, author: b.author }); });
-    grid.appendChild(card);
+    mineEls.push(card);
   }
+  mineEls.push(...cloudEls); // не скачанные на это устройство — после скачанных
+  if (mineEls.length) { grid.appendChild(secHead('My books')); mineEls.forEach(c => grid.appendChild(c)); }
+  if (catEls.length) { grid.appendChild(secHead('Catalog')); catEls.forEach(c => grid.appendChild(c)); }
   { // краски и шрифт обложек-узоров — из темы
     const st = STYLES[currentStyleId()], b = st.book;
     grid.style.setProperty('--pc-paper', (st.preview && st.preview.bg) || '#FFFFFF');
