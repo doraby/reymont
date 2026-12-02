@@ -4039,7 +4039,8 @@ async function openBook(id, newRec) {
   // главе попадает не на ту страницу (вёрстка ещё не устоялась), и это неверное место затирало
   // сохранённое — с каждой перезагрузкой читательница «уезжала» всё дальше.
   let persistPos = false;
-  rendition.on('relocated', loc => {
+  rendition.on('relocated', rawLoc => {
+    const loc = normLoc(rawLoc); // место без вставок: так же, как у локаций и сохранённых мест
     titleBgUpdate(isTitleLoc(loc)); // фон титула во весь лист — только на титуле
     insTapsSoon(); // кнопки-двойники иконок вставок — на новой странице
     logPosition(persistPos ? 'relocated' : 'relocated (restoring — not saved)', loc);
@@ -4071,7 +4072,7 @@ async function openBook(id, newRec) {
     await sleep(400);
     try { await withTimeout(rendition.display(savedCfi), 15000, 'restoring the position'); } catch (e) { console.warn('restore:', e.message || e); }
     await sleep(300);
-    logPosition('restored', rendition.currentLocation() || {});
+    logPosition('restored', normLoc(rendition.currentLocation()) || {});
   }
   persistPos = sp.ok && useCloudPos() === posCloud; // база недоступна — не сохраняем, чтобы не затереть настоящее место
   hideLoadingOrnament(); // если ещё не растаяла
@@ -4090,7 +4091,7 @@ async function openBook(id, newRec) {
     locationsReady = true;
     try { const L = book.locations; console.log('[page-debug] locations ready:', L.length(), 'total', L.total, 'first', L._locations[0], 'second', L._locations[1], 'last', L._locations[L.length() - 1], 'hiddenFront', [...hiddenFront], 'linear sections', book.spine.spineItems.filter(x => x.linear).length + '/' + book.spine.spineItems.length); } catch (e) {}
     renderNotesList(); // в списке хайлайтов появятся номера страниц
-    const loc = rendition.currentLocation();
+    const loc = normLoc(rendition.currentLocation());
     if (loc && loc.start) { updateProgress(loc); logPosition('your page', loc); if (persistPos) savePosition(id, loc.start.cfi, curPct); }
   }).catch(e => console.warn('locations:', e));
 
@@ -4107,6 +4108,26 @@ async function openBook(id, newRec) {
   }
 }
 
+/* Места, которые epub.js отдаёт при листании (relocated, currentLocation), считают и наши вставки (титульный лист, орнаменты,
+   картинки — INS_CLASS), а локации (номера страниц), выделения и сохранённое место — нет. В главе со вставкой номер
+   страницы «залипал» (cfi уезжал за все локации главы), а сохранённое место не находилось в тексте. Приводим cfi к виду без вставок. */
+function cleanCfi(cfi, index) {
+  try {
+    if (!cfi || !rendition) return cfi;
+    const c = rendition.getContents().find(x => x.sectionIndex === index);
+    if (!c || !c.document.querySelector('.' + INS_CLASS)) return cfi;
+    const r = new ePub.CFI(cfi).toRange(c.document);
+    return r ? c.cfiFromRange(r, INS_CLASS) : cfi;
+  } catch (e) { return cfi; }
+}
+function normLoc(loc) {
+  if (!loc || !loc.start) return loc;
+  const out = { ...loc, start: { ...loc.start }, end: loc.end ? { ...loc.end } : loc.end };
+  out.start.cfi = cleanCfi(loc.start.cfi, loc.start.index);
+  if (out.end) out.end.cfi = cleanCfi(loc.end.cfi, loc.end.index);
+  if (out.start.cfi !== loc.start.cfi) console.log('[page-debug] cfi без вставок:', loc.start.cfi, '→', out.start.cfi);
+  return out;
+}
 let curPct = 0;
 function updateProgress(loc) {
   let pct = 0;
@@ -4225,7 +4246,7 @@ function logPosition(tag, loc) {
 }
 // В консоли: whereAmI() — таблица: что на экране и что в базе (Supabase) по КАЖДОЙ книге; для читателя без аккаунта — localStorage.
 window.whereAmI = async function () {
-  const loc = rendition && rendition.currentLocation();
+  const loc = rendition && normLoc(rendition.currentLocation());
   const fmt = t => t ? new Date(Number(t)).toLocaleString() : '—';
   const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
   const rows = [];
