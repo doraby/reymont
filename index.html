@@ -3934,10 +3934,13 @@ async function placeInBook(cfi) {
   try { sec = book.spine.get(cfi); } catch (e) {}
   if (!sec) { console.warn('[pos] saved place points to no chapter of this book — opening the book start'); return null; }
   try {
-    const doc = await withTimeout(sec.load(book.load.bind(book)), 10000, 'loading the chapter');
+    const res = await withTimeout(sec.load(book.load.bind(book)), 10000, 'loading the chapter');
+    // load() отдаёт корневой элемент (documentElement), а не Document: у элемента нет createRange(), toRange падал,
+    // и проверка «нашлось» не проходила НИКОГДА — книга всегда открывалась на начале главы и затирала сохранённое место
+    const doc = res && res.nodeType === 9 ? res : ((res && res.ownerDocument) || sec.document);
     const range = new ePub.CFI(cfi).toRange(doc, 'reymont-ins');
     if (range) return cfi;
-  } catch (e) {}
+  } catch (e) { console.warn('[pos] placeInBook:', e.message || e); }
   console.warn('[pos] saved place not found in the text of', sec.href, '— opening the chapter start instead of', cfi);
   return sec.href;
 }
