@@ -1162,7 +1162,7 @@
         <option value="Japanese">日本語</option>
       </select>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.242</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.245</div>
   </div>
 </div>
 
@@ -1295,7 +1295,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.242'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.245'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1563,13 +1563,21 @@ async function cloudUploadBook(rec) {
     console.log('cloudUploadBook: synced', rec.id);
   } catch (e) { console.warn('cloudUploadBook:', e.message || e); }
 }
+// удалить книгу из облака; true — удалена (или облака нет). Ошибку показываем: иначе книга молча возвращалась с облака
 async function cloudDeleteBook(id) {
-  if (!sb || !isRealUser()) return;
+  cloudBooksList = cloudBooksList.filter(r => r.id !== id); // сразу и из списка облачных — иначе полка тут же рисовала её снова
+  if (!sb || !isRealUser()) return true;
   try {
-    if (!isCuratedId(id)) await sb.storage.from('user-books').remove([sbUser.id + '/' + id + '.epub']); // у каталожной файла нет
-    const { error } = await sb.from('books').delete().eq('user_id', sbUser.id).eq('id', id);
+    if (!isCuratedId(id)) { const { error: se } = await sb.storage.from('user-books').remove([sbUser.id + '/' + id + '.epub']); if (se) console.warn('cloudDeleteBook file:', se.message); } // у каталожной файла нет
+    const { data, error } = await sb.from('books').delete().eq('user_id', sbUser.id).eq('id', id).select('id');
     if (error) throw error;
-  } catch (e) { console.warn('cloudDeleteBook:', e.message || e); }
+    if (!data || !data.length) console.warn('cloudDeleteBook: no cloud row for', id);
+    return true;
+  } catch (e) {
+    console.warn('cloudDeleteBook:', e.message || e);
+    toast('Couldn’t remove the book from the cloud: ' + (e.message || e));
+    return false;
+  }
 }
 /* Список облачных книг (метаданные без файла) + докачка тех, что есть локально, но ещё не в облаке. */
 async function syncBooksList() {
@@ -3301,8 +3309,15 @@ async function renderLibrary() {
         <div class="book-title">${esc(r.title)}</div>
         <div class="book-author">${esc(r.author || '')}</div>
         <div class="book-add-hint">☁️ Tap to download</div>
-      </div>`;
+      </div>
+      <button class="book-del" title="Delete">✕</button>`;
     card.addEventListener('click', () => downloadCloudBook(r, card));
+    card.querySelector('.book-del').addEventListener('click', async e => { // книга только в облаке — удалить и оттуда
+      e.stopPropagation();
+      if (!confirm(`Remove “${r.title}” from your books on all devices?`)) return;
+      await cloudDeleteBook(r.id);
+      renderLibrary();
+    });
     grid.appendChild(card);
   }
 
@@ -3329,7 +3344,7 @@ async function renderLibrary() {
       e.stopPropagation();
       if (!confirm(`Remove “${b.title}” from the shelf (with its highlights)?`)) return;
       await dbDelete('books', b.id);
-      cloudDeleteBook(b.id);
+      await cloudDeleteBook(b.id);
       for (const n of await dbAll('notes')) if (n.bookId === b.id) { await dbDelete('notes', n.id); cloudDeleteNote(n.id); }
       localStorage.removeItem(LS.pos(b.id));
       if (useCloudPos()) { cloudPos.delete(b.id); sb.from(POS_TABLE).delete().eq('user_id', sbUser.id).eq('book_id', b.id).then(({ error }) => { if (error) console.warn('delete position:', error.message); }); }
