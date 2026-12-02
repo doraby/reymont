@@ -1829,7 +1829,6 @@ const STYLES = {
     initialis: { font: 'abril-fatface-400', inkA: '#B3261E', inkB: '#1F1E1B', paper: '#FFFFFF' },
     initialisPalette: ['#1F1E1B', '#B3261E', '#5E6B45'],
     iniModeDefault: 'varied', // как в остальных темах — стили подборки, у каждой книги свой; краски — набор книги (inkSets)
-    vineBooks: ['curated-chlopi'], // эти книги в Paper по умолчанию — лоза (цветочный орнамент), см. bookModeDefault
     vigInk: '#2C4A6B',      // виньетки в Paper — синие (подобрано в панели)
     // краски лозы по умолчанию — у каждой книги своя тройка [A — поле, B, C] (bookInks): обложки на полке разные
     // и одинаковые на всех устройствах; краски, выбранные в панели, или общие умолчания админа важнее
@@ -1972,18 +1971,7 @@ function iniModeLoad(id) {
   } catch (e) { return null; }
 }
 let iniModePick = null; // режим из панели для открытой книги (setBookTune)
-/* Режим книги без явного выбора: в Paper лоза — у книг из STYLES.paper.vineBooks (Chłopi) и у книг, которые читатель
-   правил в панели, пока лоза была умолчанием Paper (личная правка без выбранного стиля подборки — значит, правили лозу);
-   иначе умолчание темы. */
-function bookModeDefault(styleId, id) {
-  const st = STYLES[styleId] || {};
-  if (st.vineBooks && id) {
-    if (st.vineBooks.includes(id)) return 'vine';
-    try { const o = JSON.parse(localStorage.getItem(bookKey(VIG_TUNE_KEY, id)) || 'null'); if (o && o.setPick == null) return 'vine'; } catch (e) {}
-  }
-  return st.iniModeDefault || 'varied';
-}
-const modeOf = styleId => iniModePick || bookModeDefault(styleId, typeof currentBookId !== 'undefined' ? currentBookId : null);
+const modeOf = styleId => iniModePick || (STYLES[styleId] && STYLES[styleId].iniModeDefault) || 'varied';
 let iniKept = null;
 function loadKept() {
   if (!iniKept) iniKept = fetch(new URL('vendor/initialis/render/data/kept.json', location.href).href).then(r => r.json())
@@ -2299,7 +2287,7 @@ async function coverPick(styleId, id) {
    (то же, что iniSettingsFor() для открытой книги). В Paper буквицы — лоза, значит и обложки — лоза в красках буквиц книги.
    В темах со стилями подборки буквицы и обложка берут один и тот же стиль без повторов на полке (coverPick в keptStyle). */
 async function coverLook(styleId, id) {
-  const V = vigLoad(id), mode = iniModeLoad(id) || bookModeDefault(styleId, id), h = bookSet(styleId, id) % 1000;
+  const V = vigLoad(id), mode = iniModeLoad(id) || STYLES[styleId].iniModeDefault || 'varied', h = bookSet(styleId, id) % 1000;
   if (mode === 'vine') return iniVineTuned(Object.assign(iniSettings(styleId, ' ', h), await bookInks(styleId, id)), V);
   const K = await keptStyle(styleId, { id, setPick: V.setPick, mode, V });
   return K || iniSettings(styleId, ' ', h);
@@ -2869,7 +2857,7 @@ async function vigAdminSaveBook() {
   if (!appAdmin || !currentBookId) { toast('Open a book first'); return; }
   try {
     const val = { vigTune: JSON.parse(JSON.stringify(vigTuneObj())) };
-    val.iniMode = modeOf(currentStyleId()); // и режим, каким книга сейчас нарисована (лоза или стиль подборки)
+    if (iniModePick) val.iniMode = iniModePick;
     const next = await appDefPut([['book:' + currentBookId, val]]);
     dropMyTune(currentBookId); appDefaultsSet(next); vigRev++; vtBuild(); vtPreview();
     toast('Saved for everyone: this book');
