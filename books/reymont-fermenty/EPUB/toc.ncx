@@ -1,0 +1,332 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta content="http://wolnelektury.pl/katalog/lektura/fermenty" name="dtb:uid"/>
+    <meta content="0" name="dtb:depth"/>
+    <meta content="0" name="dtb:totalPageCount"/>
+    <meta content="0" name="dtb:maxPageNumber"/>
+  </head>
+  <docTitle>
+    <text>Fermenty</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="title">
+      <navLabel>
+        <text>Strona tytułowa</text>
+      </navLabel>
+      <content src="title.xhtml"/>
+    </navPoint>
+    <navPoint id="nav">
+      <navLabel>
+        <text>Spis treści</text>
+      </navLabel>
+      <content src="nav.xhtml"/>
+    </navPoint>
+    <navPoint id="part1">
+      <navLabel>
+        <text>Początek utworu</text>
+      </navLabel>
+      <content src="part1.xhtml"/>
+    </navPoint>
+    <navPoint id="sep_0">
+      <navLabel>
+        <text>Fermenty, tom pierwszy</text>
+      </navLabel>
+      <content src="part2.xhtml"/>
+      <navPoint id="sep_1">
+        <navLabel>
+          <text>Tom pierwszy</text>
+        </navLabel>
+        <content src="part3.xhtml"/>
+        <navPoint id="part4">
+          <navLabel>
+            <text>I</text>
+          </navLabel>
+          <content src="part4.xhtml"/>
+        </navPoint>
+        <navPoint id="part5">
+          <navLabel>
+            <text>II</text>
+          </navLabel>
+          <content src="part5.xhtml"/>
+        </navPoint>
+        <navPoint id="part6">
+          <navLabel>
+            <text>III</text>
+          </navLabel>
+          <content src="part6.xhtml"/>
+        </navPoint>
+        <navPoint id="part7">
+          <navLabel>
+            <text>IV</text>
+          </navLabel>
+          <content src="part7.xhtml"/>
+        </navPoint>
+        <navPoint id="part8">
+          <navLabel>
+            <text>V</text>
+          </navLabel>
+          <content src="part8.xhtml"/>
+        </navPoint>
+        <navPoint id="part9">
+          <navLabel>
+            <text>VI</text>
+          </navLabel>
+          <content src="part9.xhtml"/>
+        </navPoint>
+        <navPoint id="part10">
+          <navLabel>
+            <text>VII</text>
+          </navLabel>
+          <content src="part10.xhtml"/>
+        </navPoint>
+        <navPoint id="part11">
+          <navLabel>
+            <text>VIII</text>
+          </navLabel>
+          <content src="part11.xhtml"/>
+        </navPoint>
+        <navPoint id="part12">
+          <navLabel>
+            <text>IX</text>
+          </navLabel>
+          <content src="part12.xhtml"/>
+        </navPoint>
+        <navPoint id="part13">
+          <navLabel>
+            <text>X</text>
+          </navLabel>
+          <content src="part13.xhtml"/>
+        </navPoint>
+        <navPoint id="part14">
+          <navLabel>
+            <text>XI</text>
+          </navLabel>
+          <content src="part14.xhtml"/>
+        </navPoint>
+        <navPoint id="part15">
+          <navLabel>
+            <text>XII</text>
+          </navLabel>
+          <content src="part15.xhtml"/>
+        </navPoint>
+        <navPoint id="part16">
+          <navLabel>
+            <text>XIII</text>
+          </navLabel>
+          <content src="part16.xhtml"/>
+        </navPoint>
+        <navPoint id="part17">
+          <navLabel>
+            <text>XIV</text>
+          </navLabel>
+          <content src="part17.xhtml"/>
+        </navPoint>
+        <navPoint id="part18">
+          <navLabel>
+            <text>XV</text>
+          </navLabel>
+          <content src="part18.xhtml"/>
+        </navPoint>
+        <navPoint id="part19">
+          <navLabel>
+            <text>XVI</text>
+          </navLabel>
+          <content src="part19.xhtml"/>
+        </navPoint>
+        <navPoint id="part20">
+          <navLabel>
+            <text>XVII</text>
+          </navLabel>
+          <content src="part20.xhtml"/>
+        </navPoint>
+        <navPoint id="part21">
+          <navLabel>
+            <text>XVIII</text>
+          </navLabel>
+          <content src="part21.xhtml"/>
+        </navPoint>
+        <navPoint id="part22">
+          <navLabel>
+            <text>XIX</text>
+          </navLabel>
+          <content src="part22.xhtml"/>
+        </navPoint>
+      </navPoint>
+    </navPoint>
+    <navPoint id="sep_2">
+      <navLabel>
+        <text>Fermenty, tom drugi</text>
+      </navLabel>
+      <content src="part23.xhtml"/>
+      <navPoint id="sep_3">
+        <navLabel>
+          <text>Tom drugi</text>
+        </navLabel>
+        <content src="part24.xhtml"/>
+        <navPoint id="part25">
+          <navLabel>
+            <text>I</text>
+          </navLabel>
+          <content src="part25.xhtml"/>
+        </navPoint>
+        <navPoint id="part26">
+          <navLabel>
+            <text>II</text>
+          </navLabel>
+          <content src="part26.xhtml"/>
+        </navPoint>
+        <navPoint id="part27">
+          <navLabel>
+            <text>III</text>
+          </navLabel>
+          <content src="part27.xhtml"/>
+        </navPoint>
+        <navPoint id="part28">
+          <navLabel>
+            <text>IV</text>
+          </navLabel>
+          <content src="part28.xhtml"/>
+        </navPoint>
+        <navPoint id="part29">
+          <navLabel>
+            <text>V</text>
+          </navLabel>
+          <content src="part29.xhtml"/>
+        </navPoint>
+        <navPoint id="part30">
+          <navLabel>
+            <text>VI</text>
+          </navLabel>
+          <content src="part30.xhtml"/>
+        </navPoint>
+        <navPoint id="part31">
+          <navLabel>
+            <text>VII</text>
+          </navLabel>
+          <content src="part31.xhtml"/>
+        </navPoint>
+        <navPoint id="part32">
+          <navLabel>
+            <text>VIII</text>
+          </navLabel>
+          <content src="part32.xhtml"/>
+        </navPoint>
+        <navPoint id="part33">
+          <navLabel>
+            <text>IX</text>
+          </navLabel>
+          <content src="part33.xhtml"/>
+        </navPoint>
+        <navPoint id="part34">
+          <navLabel>
+            <text>X</text>
+          </navLabel>
+          <content src="part34.xhtml"/>
+        </navPoint>
+        <navPoint id="part35">
+          <navLabel>
+            <text>XI</text>
+          </navLabel>
+          <content src="part35.xhtml"/>
+        </navPoint>
+        <navPoint id="part36">
+          <navLabel>
+            <text>XII</text>
+          </navLabel>
+          <content src="part36.xhtml"/>
+        </navPoint>
+        <navPoint id="part37">
+          <navLabel>
+            <text>XIII</text>
+          </navLabel>
+          <content src="part37.xhtml"/>
+        </navPoint>
+        <navPoint id="part38">
+          <navLabel>
+            <text>XIV</text>
+          </navLabel>
+          <content src="part38.xhtml"/>
+        </navPoint>
+        <navPoint id="part39">
+          <navLabel>
+            <text>XV</text>
+          </navLabel>
+          <content src="part39.xhtml"/>
+        </navPoint>
+        <navPoint id="part40">
+          <navLabel>
+            <text>XVI</text>
+          </navLabel>
+          <content src="part40.xhtml"/>
+        </navPoint>
+        <navPoint id="part41">
+          <navLabel>
+            <text>XVII</text>
+          </navLabel>
+          <content src="part41.xhtml"/>
+        </navPoint>
+        <navPoint id="part42">
+          <navLabel>
+            <text>XVIII</text>
+          </navLabel>
+          <content src="part42.xhtml"/>
+        </navPoint>
+        <navPoint id="part43">
+          <navLabel>
+            <text>XIX</text>
+          </navLabel>
+          <content src="part43.xhtml"/>
+        </navPoint>
+        <navPoint id="part44">
+          <navLabel>
+            <text>XX</text>
+          </navLabel>
+          <content src="part44.xhtml"/>
+        </navPoint>
+        <navPoint id="part45">
+          <navLabel>
+            <text>XXI</text>
+          </navLabel>
+          <content src="part45.xhtml"/>
+        </navPoint>
+        <navPoint id="part46">
+          <navLabel>
+            <text>XXII</text>
+          </navLabel>
+          <content src="part46.xhtml"/>
+        </navPoint>
+        <navPoint id="part47">
+          <navLabel>
+            <text>XXIII</text>
+          </navLabel>
+          <content src="part47.xhtml"/>
+        </navPoint>
+        <navPoint id="part48">
+          <navLabel>
+            <text>XXIV</text>
+          </navLabel>
+          <content src="part48.xhtml"/>
+        </navPoint>
+        <navPoint id="part49">
+          <navLabel>
+            <text>XXV</text>
+          </navLabel>
+          <content src="part49.xhtml"/>
+        </navPoint>
+      </navPoint>
+    </navPoint>
+    <navPoint id="support">
+      <navLabel>
+        <text>Wesprzyj Wolne Lektury</text>
+      </navLabel>
+      <content src="support.xhtml"/>
+    </navPoint>
+    <navPoint id="last">
+      <navLabel>
+        <text>Strona redakcyjna</text>
+      </navLabel>
+      <content src="last.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>
