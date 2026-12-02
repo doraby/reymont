@@ -893,7 +893,9 @@
         function shuffle() {
           var o = pickN(G.italic, 3).concat(pickN(G.bold, 2), pickN(G.plain, 2));
           for (var k = o.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[r]; o[r] = t; }
+          var caps = pickN(spans.map(function (_, n) { return n; }), 2 + Math.floor(Math.random() * 2)); // 2–3 заглавные буквы
           spans.forEach(function (sp, n) {
+            sp.textContent = caps.indexOf(n) >= 0 ? word[n].toUpperCase() : word[n].toLowerCase();
             var f = o[n]; sp.style.fontFamily = "'" + f[0] + "', serif"; sp.style.fontStyle = f[1]; sp.style.fontWeight = f[2];
           });
         }
