@@ -4032,7 +4032,11 @@ async function openBook(id, newRec) {
   // Сохранённое место должно находиться в тексте главы: иначе epub.js шлёт displayerror, а промис display() не завершается
   // никогда — очередь отрисовки встаёт, книга висит до таймаута (так было на iPad: место из другого файла той же книги).
   // Проверяем на самой главе; не нашлось — открываем начало этой главы.
+  const wantedCfi = savedCfi;
   if (savedCfi) savedCfi = await placeInBook(savedCfi);
+  // Место, записанное раньше с учётом вставок (cfi «грязный»), на чистом тексте не находится — тогда открылось начало главы.
+  // Ниже, когда глава уже нарисована со вставками, переводим его в обычный cfi и открываем точно.
+  const dirtyCfi = wantedCfi && savedCfi && savedCfi !== wantedCfi ? wantedCfi : null;
   console.log('[pos] opening book at saved position:', savedCfi || '(none — start of book)', '| last-position record:', readLastLocal());
   console.log('openBook: rendering page…');
   // Пока позиция не восстановлена, relocated её НЕ сохраняет: первый display() на свежезагруженной
@@ -4066,6 +4070,14 @@ async function openBook(id, newRec) {
   pageShown = true;
   hideLoadingOrnament();
   if (hlPending) { hlPending = false; refreshAllHighlights(); } else insTapsSoon();
+  if (dirtyCfi) {
+    try {
+      const sx = book.spine.get(dirtyCfi), c = sx && rendition.getContents().find(x => x.sectionIndex === sx.index);
+      const r = c && new ePub.CFI(dirtyCfi).toRange(c.document);
+      if (r) { savedCfi = c.cfiFromRange(r, INS_CLASS); console.log('[pos] место со вставками переведено:', dirtyCfi, '→', savedCfi); }
+      else console.warn('[pos] место не найдено и со вставками:', dirtyCfi);
+    } catch (e) { console.warn('[pos] перевод места:', e.message || e); }
+  }
   if (savedCfi) { // даём вёрстке устояться и открываем сохранённое место ещё раз — уже точно
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     try { const c = rendition.getContents()[0]; if (c && c.document.fonts) await Promise.race([c.document.fonts.ready, sleep(1500)]); } catch (e) {}
