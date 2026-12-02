@@ -4040,6 +4040,7 @@ async function openBook(id, newRec) {
   // Место, записанное раньше с учётом вставок (cfi «грязный»), на чистом тексте не находится — тогда открылось начало главы.
   // Ниже, когда глава уже нарисована со вставками, переводим его в обычный cfi и открываем точно.
   const dirtyCfi = wantedCfi && savedCfi && savedCfi !== wantedCfi ? wantedCfi : null;
+  let restoreFailed = false; // место было, но найти его не удалось — до первого листания читательницы его не затираем
   console.log('[pos] opening book at saved position:', savedCfi || '(none — start of book)', '| last-position record:', readLastLocal());
   console.log('openBook: rendering page…');
   // Пока позиция не восстановлена, relocated её НЕ сохраняет: первый display() на свежезагруженной
@@ -4076,10 +4077,15 @@ async function openBook(id, newRec) {
   if (dirtyCfi) {
     try {
       const sx = book.spine.get(dirtyCfi), c = sx && rendition.getContents().find(x => x.sectionIndex === sx.index);
-      const r = c && new ePub.CFI(dirtyCfi).toRange(c.document);
-      if (r) { savedCfi = c.cfiFromRange(r, INS_CLASS); console.log('[pos] место со вставками переведено:', dirtyCfi, '→', savedCfi); }
-      else console.warn('[pos] место не найдено и со вставками:', dirtyCfi);
-    } catch (e) { console.warn('[pos] перевод места:', e.message || e); }
+      // сначала как есть (cfi без вставок — как их хранит база сейчас): проверяем на той самой главе, что показывает читалка
+      let r = c && new ePub.CFI(dirtyCfi).toRange(c.document, INS_CLASS);
+      if (r) { savedCfi = dirtyCfi; console.log('[pos] место найдено в главе:', dirtyCfi); }
+      else { // старая запись — cfi посчитан вместе со вставками
+        r = c && new ePub.CFI(dirtyCfi).toRange(c.document);
+        if (r) { savedCfi = c.cfiFromRange(r, INS_CLASS); console.log('[pos] место со вставками переведено:', dirtyCfi, '→', savedCfi); }
+        else { restoreFailed = true; console.warn('[pos] место не найдено в главе, остаёмся на её начале (в базе не затираем):', dirtyCfi); }
+      }
+    } catch (e) { restoreFailed = true; console.warn('[pos] перевод места:', e.message || e); }
   }
   if (savedCfi) { // даём вёрстке устояться и открываем сохранённое место ещё раз — уже точно
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -4089,7 +4095,8 @@ async function openBook(id, newRec) {
     await sleep(300);
     logPosition('restored', normLoc(rendition.currentLocation()) || {});
   }
-  persistPos = sp.ok && useCloudPos() === posCloud; // база недоступна — не сохраняем, чтобы не затереть настоящее место
+  persistPos = sp.ok && useCloudPos() === posCloud && !restoreFailed; // база недоступна — не сохраняем, чтобы не затереть настоящее место
+  if (restoreFailed && sp.ok) setTimeout(() => { if (mySeq === openSeq) persistPos = useCloudPos() === posCloud; }, 5000); // дальше — обычное листание
   hideLoadingOrnament(); // если ещё не растаяла
   // книга на экране — теперь рост буквицы видно; если открылись на первой странице главы, играем сразу
   iniReady = true;
