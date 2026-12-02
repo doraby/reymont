@@ -169,12 +169,12 @@
   .lib-inner { max-width: 960px; margin: 0 auto; padding: var(--lib-pad-top) var(--lib-pad-x) var(--lib-pad-bottom); }
   .lib-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-2); }
   .wordmark { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; }
-  .wordmark .tail { color: var(--accent); }
   .wordmark { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
   .wordmark .wm-l { display: inline-block; line-height: 1; }
   .icon-btn svg.settings-mark { width: 40px; height: 19.4px; }
   /* Логотип-кнопка настроек: без подложки, на ховер меняется только цвет */
   .icon-btn.logo-btn, .icon-btn.logo-btn:hover { background: transparent; }
+  .icon-btn.logo-btn { color: var(--text); } /* чёрный (в тёмной теме — светлый текст темы) */
   .icon-btn.logo-btn:hover { color: var(--accent); }
   .app-ver { font-size: 12px; font-weight: 400; color: var(--muted); font-style: italic; letter-spacing: 0; vertical-align: 6px; }
   .modal h2 .app-ver { vertical-align: 3px; }
@@ -872,7 +872,7 @@
 <div id="library">
   <div class="lib-inner">
     <div class="lib-header">
-      <div class="wordmark">reymont<span class="tail">.</span></div>
+      <div class="wordmark">reymont</div>
       <script>
       /* Wordmark: у каждой буквы свой шрифт и начертание (3 курсива, 2 жирных, 2 обычных), раскладка случайная при загрузке и по клику на логотип */
       (function () {
