@@ -1212,9 +1212,11 @@
 </button>
 -->
 <!-- Панель узора книги (кнопка рядом с bug): видна после 5 тапов по версии в настройках и всегда — админу -->
+<!-- кнопка отключена (раскомментировать, чтобы вернуть; JS без неё работает)
 <button id="vig-fab" style="display:none" onclick="toggleVigTune()" title="Vignette pattern settings" aria-label="Vignette pattern settings">
   <svg viewBox="0 0 24 24"><path d="M3 15c3-6 6-6 9 0s6 6 9 0"/><circle cx="7" cy="9" r="1.4"/><circle cx="17" cy="19" r="1.4"/><path d="M12 15c1-3 3-4 5-4"/></svg>
 </button>
+-->
 <div id="vig-tune" aria-label="Vignette pattern settings">
   <div class="vt-head"><b>Vignette pattern</b><button class="vt-x" onclick="toggleVigTune(false)" aria-label="Close">✕</button></div>
   <div class="vt-prev"><img id="vt-img" alt=""><span id="vt-busy"></span><span id="vt-prev-label"></span></div>
