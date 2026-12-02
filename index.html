@@ -806,8 +806,6 @@
   .dl-warn { color: #E8C86B; }
 
   .lib-actions { display: flex; align-items: center; gap: 10px; }
-  .account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .account-row span { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #auth-overlay {
     position: fixed; inset: 0; background: rgba(61,57,41,.35); backdrop-filter: blur(2px);
     display: none; align-items: center; justify-content: center; z-index: 410;
@@ -1148,19 +1146,21 @@
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
     <h2>Settings</h2>
-    <div class="m-sub">The key is stored only in your browser and sent only to OpenAI.</div>
-    <div id="account-field" class="field" style="display:none">
-      <label>Account</label>
-      <div id="account-row" class="account-row">
-        <span id="account-email"></span>
-        <button class="btn" onclick="authClick()">Sign out</button>
-      </div>
-      <div class="note">Signed in — your highlights sync across devices, and built-in AI translation works without an OpenAI key.</div>
-    </div>
-    <div id="signin-field" class="field" style="display:none">
-      <label>Account</label>
-      <button class="btn" onclick="openSettings(true)">Sign in</button>
-      <div class="note">Free, no password — sync your highlights and use the built-in AI without an OpenAI key.</div>
+    <div class="field">
+      <label for="in-lang">Translate into</label>
+      <select id="in-lang" onchange="saveSettingsField()">
+        <option value="Russian">Русский</option>
+        <option value="English">English</option>
+        <option value="Ukrainian">Українська</option>
+        <option value="Spanish">Español</option>
+        <option value="German">Deutsch</option>
+        <option value="French">Français</option>
+        <option value="Italian">Italiano</option>
+        <option value="Portuguese">Português</option>
+        <option value="Polish">Polski</option>
+        <option value="Chinese">中文</option>
+        <option value="Japanese">日本語</option>
+      </select>
     </div>
     <div class="field">
       <label>Reading style</label>
@@ -1182,22 +1182,6 @@
         </button>
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
-    </div>
-    <div class="field">
-      <label for="in-lang">Translate into</label>
-      <select id="in-lang" onchange="saveSettingsField()">
-        <option value="Russian">Русский</option>
-        <option value="English">English</option>
-        <option value="Ukrainian">Українська</option>
-        <option value="Spanish">Español</option>
-        <option value="German">Deutsch</option>
-        <option value="French">Français</option>
-        <option value="Italian">Italiano</option>
-        <option value="Portuguese">Português</option>
-        <option value="Polish">Polski</option>
-        <option value="Chinese">中文</option>
-        <option value="Japanese">日本語</option>
-      </select>
     </div>
     <div class="settings-version" onclick="handleVersionTap()">v3.246</div>
   </div>
@@ -1436,12 +1420,6 @@ async function loadCuratedCoverOverrides() {
   } catch (e) { console.warn('curated_covers: fetch failed —', e); }
 }
 function updateAuthUi() {
-  const acc = $('account-field'), signin = $('signin-field');
-  if (!acc || !signin) return;
-  if (!cloudConfigured()) { acc.style.display = 'none'; signin.style.display = 'none'; return; }
-  acc.style.display = isRealUser() ? '' : 'none';
-  signin.style.display = isRealUser() ? 'none' : '';
-  if (isRealUser()) $('account-email').textContent = sbUser.email;
   checkAppAdmin();
   if ($('library').style.display !== 'none') renderLibrary(); // покажет/скроет кнопку обложки
 }
