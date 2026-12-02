@@ -1160,7 +1160,7 @@
       <button class="btn" onclick="closeSettings()">Cancel</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.239</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.240</div>
   </div>
 </div>
 
@@ -1286,7 +1286,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.239'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.240'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -3253,6 +3253,7 @@ const CURATED_BOOKS = [
   { id: 'curated-wesele', file: 'books/wyspianski-wesele.epub', opf: 'books/wyspianski-wesele/EPUB/content.opf', title: 'Wesele', author: 'Stanisław Wyspiański' },
   { id: 'curated-dzieci-szatana', file: 'books/przybyszewski-dzieci-szatana.epub', opf: 'books/przybyszewski-dzieci-szatana/EPUB/content.opf', title: 'Dzieci szatana', author: 'Stanisław Przybyszewski' },
   { id: 'curated-confiteor', file: 'books/przybyszewski-confiteor.epub', opf: 'books/przybyszewski-confiteor/EPUB/content.opf', title: 'Confiteor', author: 'Stanisław Przybyszewski' },
+  { id: 'curated-hymny', file: 'books/kasprowicz-hymny.epub', opf: 'books/kasprowicz-hymny/EPUB/content.opf', title: 'Hymny', author: 'Jan Kasprowicz' },
   { id: 'curated-propaganda', file: 'books/bernays-propaganda.epub', opf: 'books/bernays-propaganda/OEBPS/content.opf', title: 'Propaganda', author: 'Edward L. Bernays' },
   { id: 'curated-crystallizing', file: 'books/bernays-crystallizing.epub', opf: 'books/bernays-crystallizing/OEBPS/content.opf', title: 'Crystallizing Public Opinion', author: 'Edward L. Bernays' },
 ];
