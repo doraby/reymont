@@ -351,6 +351,9 @@ Deno.serve(async (req) => {
     const author = String(body.author ?? "").slice(0, 200);
     const lang = String(body.lang ?? "English").slice(0, 30);
     if (!pageText.trim()) return err("No text", 400, cors);
+    // Цель чтения («Reading focus» книги) — направляет выбор и подписи; в сам результат её не пишем.
+    const readerGoal = String(body.goal ?? "").slice(0, 500).trim();
+    const goalLine = readerGoal ? ` The reader's goal for this book (let it guide what you pick and label; never write it out): ${readerGoal}. ` : "";
     const userMsg = `Book: "${title}"${author ? " by " + author : ""}\n<passage>${pageText}</passage>`;
     if (body.action === "diagram_html" || body.action === "diagram_html_improve") {
       // Название книги модели не передаём: стоит его назвать — и оно оказывается в заголовке.
@@ -383,7 +386,7 @@ Deno.serve(async (req) => {
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +
         `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, grey (like the template's .tr). ` +
         `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. ` +
-        `Use only facts from the passage. Up to about 400 lines, no JavaScript errors.\n\n` +
+        `Use only facts from the passage. Up to about 400 lines, no JavaScript errors.` + goalLine + `\n\n` +
         `TEMPLATE (frame, layout and example elements — the example scene, goal and choices are placeholders):\n` + INTERACTIVE_KIT;
       // Доработка по отзыву читателя (👎): модель получает текущий код и жалобу и возвращает улучшенный
       // документ целиком. Один запрос, без цепочек.
@@ -485,7 +488,8 @@ Deno.serve(async (req) => {
       `Every id is unique, short ASCII, with no spaces; a subgraph never shares an id with a node. Every label is in double quotes, with no HTML, parentheses or quotes inside. No click, link or style directives. ` +
       `Language: each label is the original text of the passage, then " · ", then its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"}. ` +
       `Names of characters and places are not translated. If the passage is already in ${lang}, write each label once. ` +
-      `Use only what the passage says. Every node and arrow carries information: specific names, places and objects, no "Start", "End" or "Scene".`;
+      `Use only what the passage says. Every node and arrow carries information: specific names, places and objects, no "Start", "End" or "Scene". +
+      goalLine;
     // «Перерисовать» с уточнением читателя: пожелание важнее умолчаний (но формат и правила Mermaid выше — в силе).
     const dgFeedback = String(body.feedback ?? "").slice(0, 800).trim();
     const dgMsg = dgFeedback

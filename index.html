@@ -1873,11 +1873,11 @@ function dropcapsOn() { const v = localStorage.getItem(LS.dropcaps); return v ==
 function bookRules(id) {
   const st = STYLES[id], b = st.book, imp = v => v + ' !important';
   const rules = {
-    'body': { 'font-family': imp(b.font), 'color': imp(b.ink), 'background': 'transparent !important', 'line-height': imp(b.lh), 'text-align': b.align || 'justify', 'hyphens': b.hyphens || 'auto', 'padding': '0 ' + (getComputedStyle(document.documentElement).getPropertyValue('--page-text-inset').trim() || '4px'), // токен из :root оболочки — в iframe его нет
+    'body': { 'font-family': imp(b.font), 'color': imp(b.ink), 'background': 'transparent !important', 'line-height': imp(b.lh), 'text-align': b.align || 'left', 'hyphens': b.hyphens || 'manual', 'padding': '0 ' + (getComputedStyle(document.documentElement).getPropertyValue('--page-text-inset').trim() || '4px'), // токен из :root оболочки — в iframe его нет
       // Double-tap on book text otherwise triggers the native zoom gesture instead
       // of just selecting a word — manipulation drops that without touching scroll.
       'touch-action': 'manipulation' },
-    'p, li, div, span, blockquote': { 'font-family': imp(b.font), 'color': imp(b.ink) },
+    'p, li, div, span, blockquote': { 'font-family': imp(b.font), 'color': imp(b.ink), 'hyphens': 'manual !important', '-webkit-hyphens': 'manual !important' }, // без переносов во всех стилях
     'h1, h2, h3, h4, h5': { 'font-family': imp(b.font), 'color': imp(b.head), 'font-weight': b.headWeight },
     'a': { 'color': imp(b.link) },
     'img': { 'max-width': '100% !important' },
@@ -3055,6 +3055,18 @@ function applyStyleToContents(contents) {
   ensureFonts(contents.document, currentStyleId());
   applyDropCaps(contents);
   applyInitials(contents.document, currentStyleId(), contents.sectionIndex);
+  unjustifyContents(contents.document);
+}
+/* Рваный край везде: у большинства EPUB свой `text-align: justify` на абзацах (Bernays, Chłopi, Mickiewicz…),
+   он перебивает стиль приложения. Только те блоки, где выравнивание вычислилось в justify, получают left —
+   по центру и справа (эпиграфы, подписи, стихи) остаются как у издателя. Это style-атрибут: текст и CFI не меняются. */
+function unjustifyContents(doc) {
+  try {
+    const win = doc.defaultView; if (!win) return;
+    doc.querySelectorAll('p, li, blockquote, div, dd, td').forEach(el => {
+      if (win.getComputedStyle(el).textAlign === 'justify') el.style.setProperty('text-align', 'left', 'important');
+    });
+  } catch (e) {}
 }
 function styleHighlight() { return STYLES[currentStyleId()].hl; }
 function applyStyle(id) {
@@ -6303,7 +6315,7 @@ async function buildInteractive(action, cfi, text, prevRec, feedback) {
       <div class="io-note">Usually takes 20–60 seconds. You can keep reading — the view will open here when ready.</div>
     </div>`);
   try {
-    const payload = { action, text, lang: settings.lang, title: currentMeta.title || '', author: currentMeta.author || '', art: await bookArtPayload(true) };
+    const payload = { action, text, lang: settings.lang, title: currentMeta.title || '', author: currentMeta.author || '', art: await bookArtPayload(true), goal: currentPrompt };
     if (improving) { payload.html = prevRec.html; payload.feedback = feedback; }
     console.log(`[interactive] ${action} → page ${text.length} chars` + (improving ? `, current code ${prevRec.html.length} chars, feedback ${JSON.stringify(feedback)}` : ''));
     const res = await aiProxy(payload, null, 170000); // Claude с длинным ответом может думать дольше минуты
@@ -6405,7 +6417,7 @@ async function makeDiagram(feedback) {
   toast('Drawing a diagram…');
   try {
     const res = await aiProxy({ action: 'diagram', text, lang: settings.lang, feedback,
-      title: currentMeta.title || '', author: currentMeta.author || '' }, null, 45000);
+      title: currentMeta.title || '', author: currentMeta.author || '', goal: currentPrompt }, null, 45000);
     if (res.status === 402) { freeUsed = freeLimit; syncToolStrip(); showPaywall('generations'); return; }
     if (res.status === 403) { toast('Sign in with email to generate diagrams'); return; }
     if (!res.ok) { let m = 'HTTP ' + res.status; try { m = (await res.json()).error.message; } catch (e) {} throw new Error(m); }
