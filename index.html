@@ -3318,7 +3318,6 @@ async function renderLibrary() {
     <div class="book-cover">+</div>
     <div class="book-meta"><div class="book-title">Add books</div></div>`;
   addCard.addEventListener('click', () => $('file-input').click());
-  grid.appendChild(addCard);
   // два списка: «мои» (скачанные, облачные, добавленные из каталога) — сверху, ниже — каталог, ещё не добавленный
   const mineEls = [], catEls = [], cloudEls = [];
   const secHead = text => Object.assign(document.createElement('div'), { className: 'shelf-sub', textContent: text });
@@ -3403,7 +3402,8 @@ async function renderLibrary() {
     mineEls.push(card);
   }
   mineEls.push(...cloudEls); // не скачанные на это устройство — после скачанных
-  if (mineEls.length) { grid.appendChild(secHead('My books')); mineEls.forEach(c => grid.appendChild(c)); }
+  // «Add books» — первая карточка внутри «My books», не отдельная категория
+  grid.appendChild(secHead('My books')); grid.appendChild(addCard); mineEls.forEach(c => grid.appendChild(c));
   if (catEls.length) { grid.appendChild(secHead('Catalog')); catEls.forEach(c => grid.appendChild(c)); }
   { // краски и шрифт обложек-узоров — из темы
     const st = STYLES[currentStyleId()], b = st.book;
