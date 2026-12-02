@@ -1162,7 +1162,7 @@
         <option value="Japanese">日本語</option>
       </select>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.242</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.243</div>
   </div>
 </div>
 
@@ -1295,7 +1295,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.242'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.243'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1828,7 +1828,7 @@ const STYLES = {
     // Шрифты библиотеки содержат лишь латинские A–Z, для остальных букв (Ś, Ł, кириллица…) остаётся CSS-буквица выше.
     initialis: { font: 'abril-fatface-400', inkA: '#B3261E', inkB: '#1F1E1B', paper: '#FFFFFF' },
     initialisPalette: ['#1F1E1B', '#B3261E', '#5E6B45'],
-    iniModeDefault: 'vine', // в Paper по умолчанию — растительный орнамент (буквицы и виньетки), остальные темы — varied
+    iniModeDefault: 'varied', // как в остальных темах — стили подборки, у каждой книги свой; краски — набор книги (inkSets)
     vigInk: '#2C4A6B',      // виньетки в Paper — синие (подобрано в панели)
     // краски лозы по умолчанию — у каждой книги своя тройка [A — поле, B, C] (bookInks): обложки на полке разные
     // и одинаковые на всех устройствах; краски, выбранные в панели, или общие умолчания админа важнее
@@ -2000,8 +2000,11 @@ async function keptStyle(styleId, ctx) {
   if (idx == null) idx = bookSet(styleId, bid);
   const st = STYLES[styleId], K = kept[idx % kept.length], P = Object.assign({}, K);
   if (mode === 'varied' && st.initialisPalette) {
-    // на светлой бумаге самая тёмная краска — самая контрастная; в тёмной теме палитра уже начинается со светлой
-    ['A', 'B', 'C'].sort((a, b) => hexLum(K['ink' + a]) - hexLum(K['ink' + b])).forEach((k, i) => { P['ink' + k] = st.initialisPalette[i]; });
+    // на светлой бумаге самая тёмная краска — самая контрастная; в тёмной теме палитра уже начинается со светлой.
+    // В темах с наборами красок (inkSets, Paper) у каждой книги своя палитра: самая тёмная краска стиля — краска книги
+    let pal = st.initialisPalette;
+    if (st.inkSets) { const I = await bookInks(styleId, bid); pal = [I.inkA, I.inkC, I.inkB]; }
+    ['A', 'B', 'C'].sort((a, b) => hexLum(K['ink' + a]) - hexLum(K['ink' + b])).forEach((k, i) => { P['ink' + k] = pal[i]; });
   }
   // краски A / B / C, выбранные в панели этой книги, — во всех режимах (раньше только в лозе): поверх красок стиля
   const V = ctx ? ctx.V : VIG;
