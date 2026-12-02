@@ -2620,14 +2620,15 @@ async function titleBgUpdate(show) {
     if (isTitleLoc(typeof rendition !== 'undefined' && rendition && rendition.currentLocation())) el.classList.add('on');
   });
 }
-/* Рост узора титула — на живом холсте в окне приложения. Лёгкий: ~12 кадров в низком разрешении (весь лист большой,
-   а тяжёлые стили подборки считают кадр долго) — потом под ним встаёт готовая картинка в полном разрешении. */
+/* Рост узора титула — на живом холсте в окне приложения: ~12 кадров, разрешение ≈0,85 от готовой картинки
+   (было 0,36 — выглядело как растянутая маленькая картинка); потом под ним встаёт готовая картинка. */
 async function titleBgGrow(el, styleId, spec, mine) {
   try {
     for (let i = 0; i < 40 && document.querySelector('#viewer .viewer-loading:not(.gone)'); i++) await new Promise(r => setTimeout(r, 100)); // пока заставка — ждём
     const lib = await ornLib(); if (!lib || !mine()) return false;
     const P = await ornSettings(styleId, 0, spec), C = ornCrop(spec.box, spec.pad);
-    const px = Math.round(Math.min(1400, spec.cssW * 1000 / C.w) * 0.45), k = px / 1000;
+    // кадры — почти в разрешении готовой картинки (vigImage: cssW × dpr), иначе холст растягивается в 2–3 раза и мылится
+    const px = Math.round(Math.min(2000, spec.cssW * (spec.dpr || 1) * 1000 / C.w) * 0.85), k = px / 1000;
     const cv = document.createElement('canvas'), work = document.createElement('canvas');
     cv.width = Math.round(C.w * k); cv.height = Math.round(C.h * k);
     el.append(cv);
