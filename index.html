@@ -5480,7 +5480,7 @@ const MERMAID_SRC = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.mi
 const MAX_DIAGRAMS_PER_BOOK = 20;
 let isPro = false, proCheckedAt = 0, diagramBusy = false, mermaidP = null;
 // Бесплатный лимит генераций — один общий счётчик на иллюстрации, диаграммы и интерактивы (сервер: image_quota).
-const FREE_GENERATIONS = 10; // бесплатные визуализации за всё время (сервер: IMAGE_QUOTA_LIMIT в ai/index.ts)
+const FREE_GENERATIONS = 10; // бесплатные визуализации за всё время (сервер: VISUAL_QUOTA_LIMIT в ai/index.ts — диаграммы, игры, иллюстрации и обложки)
 let freeUsed = 0, freeLimit = FREE_GENERATIONS;
 let hlUsed = 0, hlLimit = 5; // объяснения бесплатного аккаунта за сегодня (сервер: usage_quota, kind 'hl')
 const freeLeft = () => isPro ? Infinity : Math.max(0, freeLimit - freeUsed);

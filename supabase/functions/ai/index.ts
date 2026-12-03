@@ -12,7 +12,7 @@ const CURATED_BOOK_IDS = new Set(["curated-chlopi", "curated-propaganda", "curat
 // удаление хайлайтов или генераций лимит не возвращает. У Premium (pro_users) лимитов нет и счётчики не растут.
 // Генерации (иллюстрации, обложки, диаграммы, интерактивы) — один общий счётчик на всё время (period "all").
 // Куратор каталога — без лимита.
-const IMAGE_QUOTA_LIMIT = 10; // держим в синхроне с FREE_GENERATIONS в index.html
+const VISUAL_QUOTA_LIMIT = 10; // все визуализации вместе: диаграммы, игры (и их «перерисовать»), иллюстрации, обложки; в синхроне с FREE_GENERATIONS в index.html
 // Текстовые объяснения (перевод/разбор хайлайта, чат) у бесплатного аккаунта — в день (UTC).
 const FREE_HIGHLIGHTS = 5;
 // Сколько объяснений можно получить без входа по e-mail (анонимная сессия, всего; держим в синхроне с index.html).
@@ -33,12 +33,12 @@ async function bumpUsage(subject: string, kind: string, period: string) {
   if (error) console.error("usage_quota upsert failed:", error.message);
 }
 // Генерации до usage_quota считала таблица image_quota (тоже за всё время) — они входят в общий счёт.
-async function getQuotaUsed(userId: string): Promise<number> {
+async function getVisualUsed(userId: string): Promise<number> {
   const { data } = await storageAdmin().from("image_quota").select("count").eq("user_id", userId).maybeSingle();
   return (data?.count ?? 0) + (await getUsage(userId, "gen", "all"));
 }
 // Счётчик растёт только после успешной генерации — деньги уже потрачены.
-const bumpQuota = (userId: string) => bumpUsage(userId, "gen", "all");
+const bumpVisual = (userId: string) => bumpUsage(userId, "gen", "all");
 // IP анонимного читателя — только хешем (сам адрес не храним).
 async function ipSubject(req: Request): Promise<string> {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "";
@@ -360,18 +360,18 @@ Deno.serve(async (req) => {
   // Premium-статус и счётчик бесплатных генераций для клиента; диаграммы/интерактив — в общем лимите.
   if (body.action === "me" || body.action === "diagram" || body.action === "diagram_html" || body.action === "diagram_html_improve") {
     const { data: pro } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
-    const used = await getQuotaUsed(user.id);
+    const used = await getVisualUsed(user.id);
     if (body.action === "me") {
       const anon = !!user.is_anonymous;
       const hlUsed = pro ? 0 : await getUsage(user.id, "hl", anon ? "anon" : dayKey());
-      return json({ pro: !!pro, anon, used, limit: IMAGE_QUOTA_LIMIT,
+      return json({ pro: !!pro, anon, used, limit: VISUAL_QUOTA_LIMIT,
         hlUsed, hlLimit: anon ? ANON_FREE_HIGHLIGHTS : FREE_HIGHLIGHTS }, 200, cors);
     }
     if (!pro) {
       if (user.is_anonymous) return err("Sign in with email to generate diagrams", 403, cors);
-      if (used >= IMAGE_QUOTA_LIMIT) return err(`You’ve used your ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
+      if (used >= VISUAL_QUOTA_LIMIT) return err(`You’ve used your ${VISUAL_QUOTA_LIMIT} free generations`, 402, cors);
     }
-    const countIt = async () => { if (!pro) await bumpQuota(user.id); };
+    const countIt = async () => { if (!pro) await bumpVisual(user.id); };
 
     // Один запрос — одна диаграмма: без стрима, без ретраев и без цепочек вызовов.
     const pageText = String(body.text ?? "").slice(0, 4000);
@@ -556,11 +556,11 @@ Deno.serve(async (req) => {
         return err("Illustrations for the built-in library are curated by the Reymont team only", 403, cors);
       }
     }
-    // Каждый образ стоит денег (gpt-image-2) — бесплатным IMAGE_QUOTA_LIMIT генераций на всё вместе, Premium без лимита.
+    // Каждый образ стоит денег (gpt-image-2) — бесплатным VISUAL_QUOTA_LIMIT генераций на всё вместе, Premium без лимита.
     const { data: proRow } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
     const countsToQuota = !isCurated && !proRow;
-    if (countsToQuota && (await getQuotaUsed(user.id)) >= IMAGE_QUOTA_LIMIT) {
-      return err(`You’ve used your ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
+    if (countsToQuota && (await getVisualUsed(user.id)) >= VISUAL_QUOTA_LIMIT) {
+      return err(`You’ve used your ${VISUAL_QUOTA_LIMIT} free generations`, 402, cors);
     }
     const title = String(body.title ?? "").slice(0, 200);
     const author = String(body.author ?? "").slice(0, 200);
@@ -613,7 +613,7 @@ Deno.serve(async (req) => {
     if (!result.b64) return err("No image returned", 502, cors);
 
     // Счётчик — сразу после успешной генерации, деньги уже потрачены независимо от аплоада ниже.
-    if (countsToQuota) await bumpQuota(user.id);
+    if (countsToQuota) await bumpVisual(user.id);
 
     const path = body.action === "illustrate"
       ? `${user.id}/notes/${String(body.noteId ?? "unknown").replace(/[^a-zA-Z0-9_-]/g, "")}.png`
