@@ -4818,14 +4818,12 @@ function signupPromoHtml(reason) {
       <p>Add your own OpenAI key in settings to get an instant translation, interpretation, and illustration for anything you select.</p>
       <button class="btn primary" onclick="openSettings()">Open settings</button>
     </div>`;
-  const p = reason === 'usedFree'
-    ? `You’ve used your 3 free explanations. Sign in to keep translating, interpreting and illustrating anything you select — free, and synced across your devices.`
-    : `Sign in to get an instant translation, interpretation, and illustration for anything you select — free, and synced across your devices.`;
+  // без заголовка и рекламного текста — сразу вход (строка над полем e-mail говорит, что даёт вход);
+  // гостю, потратившему бесплатные объяснения, — одна строка об этом
   return `
     <div class="signup-promo">
       <div class="signup-promo-icon">${ICON_SPARKLE}</div>
-      <h2>Make it yours</h2>
-      <p>${p}</p>
+      ${reason === 'usedFree' ? '<p>You’ve used your 3 free explanations.</p>' : ''}
       ${authBoxHtml('Sign in')}
     </div>`;
 }
