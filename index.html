@@ -847,7 +847,11 @@
   .auth-msg, .auth-alt { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
   .auth-lead { font-size: 14px; line-height: 1.5; color: var(--text); }
   .auth-alt a, .auth-lead a { color: inherit; text-decoration: underline; cursor: pointer; }
-  .signup-promo .auth-box { max-width: 320px; }
+  .signup-promo .auth-box { max-width: 400px; }
+  /* в оранжевой части панели — поле во всю ширину, кнопка под ним */
+  .signup-promo .auth-row { flex-direction: column; }
+  .signup-promo .auth-row input, .signup-promo .auth-row .btn { width: 100%; justify-content: center; text-align: center; }
+  .signup-promo .auth-row input { text-align: left; }
   .signup-promo .auth-msg, .signup-promo .auth-alt { color: rgba(255,255,255,.8); }
   .signup-promo .auth-lead { color: #fff; }
   .signup-promo .auth-row input { border-color: transparent; }
