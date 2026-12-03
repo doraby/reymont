@@ -126,6 +126,19 @@
   #title-bg.on { opacity: 1; }
   #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } /* лист сменил размер (выехала панель) — узор обрезается, не сжимается, потом перерисовывается */
   #viewer-wrap.on-title #page-corner { visibility: hidden; }
+  /* Обложка: отогнутый уголок листа — зовёт перелистнуть. Верх-лево — оборот загнутого угла (с тенью на лист),
+     низ-право — следующая страница (цвет бумаги темы) со стрелкой. Дышит, на наведение отгибается сильнее. */
+  #page-curl { display: none; position: absolute; right: 0; bottom: 0; z-index: 6; width: 60px; height: 60px; padding: 0; border: 0; cursor: pointer;
+    color: var(--accent); --sheet: var(--bg);
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 44%, color-mix(in srgb, var(--surface-2) 70%, #000) 49.5%, var(--sheet) 50.5%);
+    filter: drop-shadow(-4px -4px 6px rgba(0,0,0,.3)); animation: curl-breathe 2.8s ease-in-out infinite;
+    transition: width .25s ease, height .25s ease; -webkit-tap-highlight-color: transparent; }
+  :root[data-theme="paper"] #page-curl { --sheet: #FFFFFF; }
+  #viewer-wrap.at-title #page-curl { display: block; }
+  #page-curl svg { position: absolute; right: 9%; bottom: 9%; width: 30%; height: 30%; }
+  #page-curl:hover { animation: none; width: 112px; height: 112px; }
+  @keyframes curl-breathe { 0%, 100% { width: 64px; height: 64px; } 50% { width: 88px; height: 88px; } }
+  @media (prefers-reduced-motion: reduce) { #page-curl { animation: none; width: 68px; height: 68px; } }
   /* Выбор стиля в настройках */
   .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
   .style-card { border: 2px solid var(--border); border-radius: 14px; background: var(--surface); padding: 0; cursor: pointer; overflow: hidden; text-align: left; transition: border-color .15s, transform .08s; }
@@ -485,14 +498,13 @@
     position: absolute; top: 0; bottom: 0; width: 44px; border: none; background: transparent;
     cursor: pointer; z-index: 5; touch-action: manipulation;
     display: flex; align-items: center; justify-content: center;
-    font-size: 30px; color: transparent; transition: color .15s;
+    font-size: 30px; color: var(--muted); transition: color .15s; /* видны всегда — новичку иначе не догадаться */
   }
   #nav-prev { left: 0; } #nav-next { right: 0; }
   /* :active сам по себе на iOS Safari ненадёжен для простого тапа (тот же класс
      проблем, что и с touch-событиями внутри iframe — WebKit часто просто не входит
      в :active без явного touch-листенера). .pressed переключаем сами через JS. */
   .nav-btn:active, .nav-btn.pressed { color: var(--accent-soft); }
-  html:not(.is-touch) #viewer-wrap:hover .nav-btn { color: var(--border); }
   html:not(.is-touch) .nav-btn:hover { color: var(--accent-soft) !important; }
 
   #bottombar {
@@ -980,6 +992,7 @@
         <div id="viewer"></div>
         <button id="nav-prev" class="nav-btn" aria-label="Previous page">‹</button>
         <button id="nav-next" class="nav-btn" aria-label="Next page">›</button>
+        <button id="page-curl" onclick="rendition && rendition.next()" title="Turn the page" aria-label="Turn the page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
         <div id="hint" class="hide">Select any phrase to get an illustrated explanation</div>
         <div id="page-corner" role="button" tabindex="0" title="Contents" aria-label="Contents" onclick="toggleToc(true)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleToc(true); }"></div>
       </div>
@@ -1183,7 +1196,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.248</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.249</div>
   </div>
 </div>
 
@@ -1324,7 +1337,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.248'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.249'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4171,6 +4184,7 @@ function displaySafe(target) {
   });
   return Promise.race([rendition.display(target), failed]).finally(() => { try { rendition.off('displayerror', off); } catch (e) {} });
 }
+function inFirstSection(cfi) { try { const f = book.spine.first(), sec = book.spine.get(cfi); return !!(f && sec && sec.index === f.index); } catch (e) { return false; } }
 function chapterHrefOf(cfi) { try { const sec = book.spine.get(cfi); return sec ? sec.href : null; } catch (e) { return null; } }
 async function openBook(id, newRec, opts) {
   opts = opts || {}; // { fallback: 'chapter' | 'start', startAt } — повторное открытие, когда сохранённое место не показалось
@@ -4203,12 +4217,10 @@ async function openBook(id, newRec, opts) {
   if (rendition) { try { rendition.destroy(); } catch (e) {} }
   if (book) { try { book.destroy(); } catch (e) {} }
   rendition = null; book = null;
-  // Десктоп: панель справа ставим сразу и без выезда — заставка и титул раскладываются уже на оставшуюся ширину,
-  // а не на весь экран (иначе панель выезжала после первой страницы и фон титула сжимало).
-  document.body.classList.add('panel-resizing'); // выключает переходы ширины колонки и панели
-  syncSplit();
-  void $('reading-col').offsetWidth;
-  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('panel-resizing')));
+  // Десктоп: пока не знаем, есть ли сохранённое место, панели нет (книга без места откроется на обложке во весь экран;
+  // панель выедет, когда перелистнут обложку). Место есть — панель встаёт ниже, до первой отрисовки (coverHoldSet).
+  $('viewer-wrap').classList.remove('at-title');
+  coverHoldSet(true);
   $('viewer').innerHTML = '<div class="viewer-loading"><span class="spinner"></span></div>';
   showLoadingOrnament(rec.title, rec.author); // заставка: прорастает буквица названия
   loadStep(curated && curated.opf ? 'Loading the book from the library…' : 'Opening the book file…');
@@ -4271,6 +4283,9 @@ async function openBook(id, newRec, opts) {
   // Сохранённое место должно находиться в тексте главы: иначе epub.js шлёт displayerror, а промис display() не завершается
   // никогда — очередь отрисовки встаёт, книга висит до таймаута (так было на iPad: место из другого файла той же книги).
   // Проверяем на самой главе; не нашлось — открываем начало этой главы.
+  // читали дальше первого раздела (обложки) — сразу с панелью: она встаёт до первой отрисовки, лист не перекраивается.
+  // Место на обложке — как новая книга: обложка во весь экран (оказалось не на титуле — панель выедет в relocated).
+  if (savedCfi && !inFirstSection(savedCfi)) coverHoldSet(false);
   const wantedCfi = savedCfi;
   if (savedCfi && !opts.fallback) { loadStep('Checking your place in the chapter…'); savedCfi = await placeInBook(savedCfi); }
   // Место, записанное раньше с учётом вставок (cfi «грязный»), на чистом тексте не находится — тогда открылось начало главы.
@@ -4286,6 +4301,8 @@ async function openBook(id, newRec, opts) {
   rendition.on('relocated', rawLoc => {
     const loc = normLoc(rawLoc); // место без вставок: так же, как у локаций и сохранённых мест
     titleBgUpdate(isTitleLoc(loc)); // фон титула во весь лист — только на титуле
+    $('viewer-wrap').classList.toggle('at-title', isTitleLoc(loc)); // уголок «перелистни» — на обложке
+    if (coverHold && !isTitleLoc(loc)) coverHold = false; // обложку перелистнули — дальше с панелью (syncSplit ниже)
     insTapsSoon(); // кнопки-двойники иконок вставок — на новой странице
     logPosition(persistPos ? 'relocated' : 'relocated (restoring — not saved)', loc);
     updateProgress(loc);
@@ -6412,10 +6429,20 @@ function updateRail() { clearTimeout(railTimer); railTimer = setTimeout(renderRa
 /* Десктоп: экран всегда поделён на текст и панель. Режим зависит от устройства (мышь, окно ≥ 1000px), а не от входа. */
 const splitMq = window.matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)');
 function isSplit() { return splitMq.matches && $('reader').classList.contains('open') && !!currentBookId; }
+/* Новая книга (места ещё нет) открывается на обложке во весь экран, без панели; панель — после перелистывания обложки. */
+let coverHold = false;
+function coverHoldSet(hold) { // сразу, без анимации — лист раскладывается уже на итоговую ширину
+  coverHold = hold;
+  document.body.classList.add('panel-resizing'); // выключает переходы ширины колонки и панели
+  if (hold && $('panel').classList.contains('open')) closePanel('force');
+  syncSplit();
+  void $('reading-col').offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('panel-resizing')));
+}
 function syncSplit() {
   const on = isSplit(), was = document.body.classList.contains('split');
   document.body.classList.toggle('split', on);
-  if (on && !$('panel').classList.contains('open') && !panelCollapsed) { panelHome(); vzTiles(); }
+  if (on && !$('panel').classList.contains('open') && !panelCollapsed && !coverHold) { panelHome(); vzTiles(); }
   if (!on && was) closePanel('force');
   if (on !== was) setTimeout(() => safeResize(), 60);
 }
