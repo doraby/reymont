@@ -1183,7 +1183,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.247</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.248</div>
   </div>
 </div>
 
@@ -1324,7 +1324,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.247'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.248'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2016,7 +2016,6 @@ const STYLES = {
     initialis: { font: 'abril-fatface-400', inkA: '#B3261E', inkB: '#1F1E1B', paper: '#FFFFFF' },
     initialisPalette: ['#1F1E1B', '#B3261E', '#5E6B45'],
     iniModeDefault: 'varied', // как в остальных темах — стили подборки, у каждой книги свой; краски — набор книги (inkSets)
-    vineBooks: ['curated-chlopi'], // а эти — цветочная лоза в красках своего набора (Chłopi — красная), см. bookModeDefault
     vigInk: '#2C4A6B',      // виньетки в Paper — синие (подобрано в панели)
     // краски лозы по умолчанию — у каждой книги своя тройка [A — поле, B, C] (bookInks): обложки на полке разные
     // и одинаковые на всех устройствах; краски, выбранные в панели, или общие умолчания админа важнее
@@ -2159,10 +2158,12 @@ function iniModeLoad(id) {
   } catch (e) { return null; }
 }
 let iniModePick = null; // режим из панели для открытой книги (setBookTune)
-// режим книги без явного выбора в панели: книги из STYLES.*.vineBooks (в Paper — Chłopi) — лоза, остальные — умолчание темы
+// режим книги без явного выбора в панели: книги из VINE_BOOKS (Chłopi) — цветочная лоза во всех темах
+// (в Paper — в красках набора книги, Chłopi красная), остальные — умолчание темы
+const VINE_BOOKS = ['curated-chlopi'];
 function bookModeDefault(styleId, id) {
   const st = STYLES[styleId] || {};
-  if (id && st.vineBooks && st.vineBooks.includes(id)) return 'vine';
+  if (id && VINE_BOOKS.includes(id)) return 'vine';
   return st.iniModeDefault || 'varied';
 }
 const modeOf = styleId => iniModePick || bookModeDefault(styleId, typeof currentBookId !== 'undefined' ? currentBookId : null);
