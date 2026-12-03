@@ -126,19 +126,18 @@
   #title-bg.on { opacity: 1; }
   #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } /* лист сменил размер (выехала панель) — узор обрезается, не сжимается, потом перерисовывается */
   #viewer-wrap.on-title #page-corner { visibility: hidden; }
-  /* Обложка: отогнутый уголок листа — зовёт перелистнуть. Верх-лево — оборот загнутого угла (с тенью на лист),
-     низ-право — следующая страница (цвет бумаги темы) со стрелкой. Дышит, на наведение отгибается сильнее. */
-  #page-curl { display: none; position: absolute; right: 0; bottom: 0; z-index: 6; width: 60px; height: 60px; padding: 0; border: 0; cursor: pointer;
-    color: var(--accent); --sheet: var(--bg);
-    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 44%, color-mix(in srgb, var(--surface-2) 70%, #000) 49.5%, var(--sheet) 50.5%);
-    filter: drop-shadow(-4px -4px 6px rgba(0,0,0,.3)); animation: curl-breathe 2.8s ease-in-out infinite;
-    transition: width .25s ease, height .25s ease; -webkit-tap-highlight-color: transparent; }
+  /* Обложка: отогнутый уголок листа — зовёт перелистнуть. Сгиб — длинная гипотенуза: снизу короткий катет (90px),
+     по правому краю длинный (260px). Под сгибом — следующая страница (цвет бумаги темы) со стрелкой; загнутый угол
+     (оборот листа) лежит на обложке, его отражение через сгиб, с тенью. Без анимации. Кликается только сам уголок. */
+  #page-curl { display: none; position: absolute; right: 0; bottom: 0; z-index: 6; width: 166px; height: 260px; padding: 0; border: 0;
+    background: none; pointer-events: none; color: var(--accent); --sheet: var(--bg); -webkit-tap-highlight-color: transparent; }
   :root[data-theme="paper"] #page-curl { --sheet: #FFFFFF; }
   #viewer-wrap.at-title #page-curl { display: block; }
-  #page-curl svg { position: absolute; right: 9%; bottom: 9%; width: 30%; height: 30%; }
-  #page-curl:hover { animation: none; width: 112px; height: 112px; }
-  @keyframes curl-breathe { 0%, 100% { width: 64px; height: 64px; } 50% { width: 88px; height: 88px; } }
-  @media (prefers-reduced-motion: reduce) { #page-curl { animation: none; width: 68px; height: 68px; } }
+  #page-curl svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #page-curl .pc-under { fill: var(--sheet); }
+  #page-curl .pc-flap { filter: drop-shadow(-5px 4px 7px rgba(0,0,0,.32)); }
+  #page-curl .pc-under, #page-curl .pc-flap { pointer-events: auto; cursor: pointer; }
+  #page-curl .pc-g0 { stop-color: var(--surface-2); } #page-curl .pc-g1 { stop-color: var(--surface); }
   /* Выбор стиля в настройках */
   .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
   .style-card { border: 2px solid var(--border); border-radius: 14px; background: var(--surface); padding: 0; cursor: pointer; overflow: hidden; text-align: left; transition: border-color .15s, transform .08s; }
@@ -992,7 +991,12 @@
         <div id="viewer"></div>
         <button id="nav-prev" class="nav-btn" aria-label="Previous page">‹</button>
         <button id="nav-next" class="nav-btn" aria-label="Next page">›</button>
-        <button id="page-curl" onclick="rendition && rendition.next()" title="Turn the page" aria-label="Turn the page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+        <button id="page-curl" onclick="rendition && rendition.next()" title="Turn the page" aria-label="Turn the page"><svg viewBox="0 0 166 260" aria-hidden="true">
+          <defs><linearGradient id="pc-grad" x1="166" y1="260" x2="5" y2="204" gradientUnits="userSpaceOnUse"><stop class="pc-g0" offset="0"/><stop class="pc-g1" offset="1"/></linearGradient></defs>
+          <polygon class="pc-under" points="166,0 166,260 76,260"/>
+          <polygon class="pc-flap" points="166,0 5.3,204.4 76,260" fill="url(#pc-grad)"/>
+          <path d="M122 240h32M144 230l10 10-10 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg></button>
         <div id="hint" class="hide">Select any phrase to get an illustrated explanation</div>
         <div id="page-corner" role="button" tabindex="0" title="Contents" aria-label="Contents" onclick="toggleToc(true)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleToc(true); }"></div>
       </div>
@@ -1196,7 +1200,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.250</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.251</div>
   </div>
 </div>
 
@@ -1339,7 +1343,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.250'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.251'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
