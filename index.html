@@ -836,10 +836,12 @@
   .auth-row .btn { flex: none; }
   .auth-box.busy { opacity: .6; pointer-events: none; }
   .auth-box [hidden] { display: none !important; }
-  .auth-msg, .auth-alt, .auth-fine { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-  .auth-alt a, .auth-fine a { color: inherit; text-decoration: underline; cursor: pointer; }
+  .auth-msg, .auth-alt { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .auth-lead { font-size: 14px; line-height: 1.5; color: var(--text); }
+  .auth-alt a, .auth-lead a { color: inherit; text-decoration: underline; cursor: pointer; }
   .signup-promo .auth-box { max-width: 320px; }
-  .signup-promo .auth-msg, .signup-promo .auth-alt, .signup-promo .auth-fine { color: rgba(255,255,255,.8); }
+  .signup-promo .auth-msg, .signup-promo .auth-alt { color: rgba(255,255,255,.8); }
+  .signup-promo .auth-lead { color: #fff; }
   .signup-promo .auth-row input { border-color: transparent; }
   .soft-nudge {
     margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 10px; background: var(--surface-2);
@@ -1432,9 +1434,9 @@ function updateAuthUi() {
    Для кода шаблоны писем Supabase («Magic Link» и «Change Email Address») должны содержать {{ .Token }}.
    Действие, ради которого просили войти (игра, диаграмма…), выполняется сразу после входа (authIntent). */
 const AUTH_CTX = {
-  io: ['Play this page as a game', 'One step — your email. We’ll send a 6-digit code, and the game appears right after. 3 free generations.'],
-  dg: ['Draw a diagram of this page', 'One step — your email. We’ll send a 6-digit code, and the diagram appears right after. 3 free generations.'],
-  il: ['Illustrate this page', 'One step — your email. We’ll send a 6-digit code, and the illustration is painted right after. 3 free generations.'],
+  io: ['Play this page as a game', 'One step — your email. We’ll send a 6-digit code, and the game appears right after.'],
+  dg: ['Draw a diagram of this page', 'One step — your email. We’ll send a 6-digit code, and the diagram appears right after.'],
+  il: ['Illustrate this page', 'One step — your email. We’ll send a 6-digit code, and the illustration is painted right after.'],
   chat: ['Keep the conversation going', 'One step — your email. We’ll send a 6-digit code. Your highlights stay with you.'],
   hl: ['Keep your highlights', 'Sign in to keep translating and explaining — free, and synced across your devices.'],
   generic: ['Sign in', 'Your books and highlights sync across devices. No password — we email you a 6-digit code.'],
@@ -1442,6 +1444,7 @@ const AUTH_CTX = {
 let authIntent = null;
 function authBoxHtml(cta) {
   return `<form class="auth-box" data-step="email" onsubmit="authSubmit(event, this)" novalidate>
+    <div class="auth-lead auth-step-email">Sign in to create ${FREE_GENERATIONS} free diagrams, games, and illustrations. Read our <a href="/terms.html" target="_blank">terms</a> and <a href="/privacy.html" target="_blank">policy</a>.</div>
     <div class="auth-row auth-step-email"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" aria-label="Email">
       <button class="btn primary" type="submit">${esc(cta || 'Continue')}</button></div>
     <div class="auth-step-code" hidden>
@@ -1450,7 +1453,6 @@ function authBoxHtml(cta) {
         <button class="btn primary" type="submit">Sign in</button></div>
       <div class="auth-alt"><a onclick="authBack(this)">Use another email</a> · <a onclick="authResend(this)">Send again</a></div>
     </div>
-    <div class="auth-fine auth-step-email">No password. By continuing you agree to the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.</div>
   </form>`;
 }
 function authStep(form, step) {
@@ -1538,7 +1540,7 @@ function renderAccount() {
   if (!isRealUser()) {
     if (f.dataset.mode === 'guest') return; // не сбивать ввод
     f.dataset.mode = 'guest';
-    f.innerHTML = `<label>Account</label><div class="note" style="margin:0 0 var(--space-2)">Sign in to sync books and highlights across devices and create games, diagrams and illustrations.</div>${authBoxHtml('Sign in')}`;
+    f.innerHTML = `<label>Account</label>${authBoxHtml('Sign in')}`;
     return;
   }
   f.dataset.mode = 'user';
@@ -5212,7 +5214,7 @@ async function requestIllustration(noteId) {
     }
     if (res.status === 402) {
       console.warn('requestIllustration: 402 — quota reached');
-      if (zone) zone.innerHTML = `<div class="ctx-pending">🎨 You’ve used all 3 free generations.
+      if (zone) zone.innerHTML = `<div class="ctx-pending">🎨 You’ve used all ${freeLimit} free generations.
         <button class="btn primary" style="margin-top:10px;display:block" onclick="showPaywall('generations')">Upgrade to Premium</button></div>`;
       showPaywall('generations');
       return;
@@ -5478,7 +5480,8 @@ const MERMAID_SRC = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.mi
 const MAX_DIAGRAMS_PER_BOOK = 20;
 let isPro = false, proCheckedAt = 0, diagramBusy = false, mermaidP = null;
 // Бесплатный лимит генераций — один общий счётчик на иллюстрации, диаграммы и интерактивы (сервер: image_quota).
-let freeUsed = 0, freeLimit = 3;
+const FREE_GENERATIONS = 10; // бесплатные визуализации за всё время (сервер: IMAGE_QUOTA_LIMIT в ai/index.ts)
+let freeUsed = 0, freeLimit = FREE_GENERATIONS;
 let hlUsed = 0, hlLimit = 5; // объяснения бесплатного аккаунта за сегодня (сервер: usage_quota, kind 'hl')
 const freeLeft = () => isPro ? Infinity : Math.max(0, freeLimit - freeUsed);
 // Gate before a request: only when the status is already known; otherwise the server decides (402).
@@ -6435,7 +6438,7 @@ function vzTilesHtml() {
   const tile = k => `<button class="rail-tile" id="rail-${k}" onclick="railClick('${k}')"></button>`;
   const signedIn = !!(sb && isRealUser());
   let note = '';
-  if (!signedIn && cloudConfigured()) note = `<div class="ph-auth"><div class="ph-note">Create diagrams, games and illustrations for any page — sign in, 3 free.</div>${authBoxHtml('Sign in')}</div>`;
+  if (!signedIn && cloudConfigured()) note = `<div class="ph-auth">${authBoxHtml('Sign in')}</div>`;
   else if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left · <a onclick="showPaywall('more')">Unlimited with Premium</a></div>`;
   return `<div class="ph-tiles">${tile('dg')}${tile('io')}${tile('il')}</div>${note}`;
 }

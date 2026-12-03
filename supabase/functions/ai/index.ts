@@ -12,7 +12,7 @@ const CURATED_BOOK_IDS = new Set(["curated-chlopi", "curated-propaganda", "curat
 // удаление хайлайтов или генераций лимит не возвращает. У Premium (pro_users) лимитов нет и счётчики не растут.
 // Генерации (иллюстрации, обложки, диаграммы, интерактивы) — один общий счётчик на всё время (period "all").
 // Куратор каталога — без лимита.
-const IMAGE_QUOTA_LIMIT = 3;
+const IMAGE_QUOTA_LIMIT = 10; // держим в синхроне с FREE_GENERATIONS в index.html
 // Текстовые объяснения (перевод/разбор хайлайта, чат) у бесплатного аккаунта — в день (UTC).
 const FREE_HIGHLIGHTS = 5;
 // Сколько объяснений можно получить без входа по e-mail (анонимная сессия, всего; держим в синхроне с index.html).
@@ -556,7 +556,7 @@ Deno.serve(async (req) => {
         return err("Illustrations for the built-in library are curated by the Reymont team only", 403, cors);
       }
     }
-    // Каждый образ стоит денег (gpt-image-2) — бесплатным 3 генерации на всё вместе, Premium без лимита.
+    // Каждый образ стоит денег (gpt-image-2) — бесплатным IMAGE_QUOTA_LIMIT генераций на всё вместе, Premium без лимита.
     const { data: proRow } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
     const countsToQuota = !isCurated && !proRow;
     if (countsToQuota && (await getQuotaUsed(user.id)) >= IMAGE_QUOTA_LIMIT) {
