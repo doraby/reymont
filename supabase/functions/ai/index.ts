@@ -516,7 +516,7 @@ Deno.serve(async (req) => {
       `Every id is unique, short ASCII, with no spaces; a subgraph never shares an id with a node. Every label is in double quotes, with no HTML, parentheses or quotes inside. No click, link or style directives. ` +
       `Language: each label is the original text of the passage, then " · ", then its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"}. ` +
       `Names of characters and places are not translated. If the passage is already in ${lang}, write each label once. ` +
-      `Use only what the passage says. Every node and arrow carries information: specific names, places and objects, no "Start", "End" or "Scene". +
+      `Use only what the passage says. Every node and arrow carries information: specific names, places and objects, no "Start", "End" or "Scene". ` +
       goalLine;
     // «Перерисовать» с уточнением читателя: пожелание важнее умолчаний (но формат и правила Mermaid выше — в силе).
     const dgFeedback = String(body.feedback ?? "").slice(0, 800).trim();
