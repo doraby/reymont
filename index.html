@@ -644,18 +644,16 @@
   .signup-promo .btn.primary:hover { background: #FBF5EC; }
   .signup-promo-note { font-size: 12.5px; color: rgba(255,255,255,.75); margin-top: var(--space-4); }
   /* Гостю — под подсказкой о выделении всегда блок входа (тот же вид, что промо), со скруглением */
-  .ph .promo-card { margin: var(--space-6) auto 0; }
   /* Гость выделил текст — панель заполняет орнамент книги (как обложка на полке, прорастает), поверх — карточка цвета бумаги */
-  #panel-body.promo:has(.orn-promo) { background: none; display: flex; flex-direction: column; } /* узор — во всю высоту панели */
-  .orn-promo { position: relative; flex: 1 0 auto; padding: 0 var(--panel-pad-x) var(--panel-pad-bottom); }
-  .orn-promo .ph { position: relative; } .orn-promo .ph-hint { visibility: hidden; } /* карточка — на том же месте, что в пустой панели */
+  /* Панель гостя: сверху подсказка на бумаге, ниже до самого низа — оранжевая часть с входом прямо на фоне;
+     после выделения под ней прорастает узор книги (promoOrnGrow) */
+  #panel-body.promo:has(.guest-panel) { background: none; display: flex; flex-direction: column; }
+  .guest-panel { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .guest-panel > .ph-hint { padding: var(--space-5) var(--panel-pad-x); }
+  .orn-promo { position: relative; flex: 1 0 auto; background: linear-gradient(160deg, var(--accent-soft), var(--accent) 70%); }
   .orn-promo .promo-orn { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
   .orn-promo .promo-orn canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .promo-card { position: relative; width: 100%; max-width: 360px; border-radius: 14px; text-align: center; color: #fff;
-    background: linear-gradient(160deg, var(--accent-soft), var(--accent) 70%); }
-  .promo-card.signup-promo { padding: var(--space-6) var(--space-5); }
-  .promo-card h2 { margin-bottom: var(--space-3); }
-  .promo-card p { margin-bottom: var(--space-3); }
+  .orn-promo .signup-promo { position: relative; }
 
 
   .illus-card {
@@ -4829,16 +4827,15 @@ function signupPromoHtml(reason) {
       <p>Add your own OpenAI key in settings to get an instant translation, interpretation, and illustration for anything you select.</p>
       <button class="btn primary" onclick="openSettings()">Open settings</button>
     </div>`;
-  // Орнамент книги во всю панель (как обложка на полке, прорастает — promoOrnGrow), поверх — карточка: заголовок и вход.
+  // Подсказка на бумаге, ниже до низа — оранжевая часть со входом прямо на фоне; после выделения под ней прорастает узор книги (promoOrnGrow).
   // Гостю, потратившему бесплатные объяснения, — одна строка об этом.
   return `
-    <div class="orn-promo"><div class="promo-orn"></div><div class="ph"><div class="ph-hint">${PANEL_HINT}</div>${promoCardHtml(reason)}</div></div>`;
-}
-/* Карточка «Make it yours» с входом — одна и та же в пустой панели гостя и поверх узора после выделения. */
-function promoCardHtml(reason) {
-  return `<div class="promo-card signup-promo"><div class="signup-promo-icon">${ICON_MANICULE}</div><h2>Make it yours</h2>
-    ${reason === 'usedFree' ? '<p>You’ve used your 3 free explanations.</p>' : ''}
-    ${authBoxHtml('Sign in')}</div>`;
+    <div class="guest-panel"><div class="ph-hint">${PANEL_HINT}</div>
+      <div class="orn-promo"><div class="promo-orn"></div>
+        <div class="signup-promo"><div class="signup-promo-icon">${ICON_MANICULE}</div><h2>Make it yours</h2>
+          ${reason === 'usedFree' ? '<p>You’ve used your 3 free explanations.</p>' : ''}
+          ${authBoxHtml('Sign in')}</div>
+      </div></div>`;
 }
 /* Промо в панели: показать и дать орнаменту прорасти (после того, как панель раскрылась и у неё есть размер). */
 function showSignupPromo(reason) {
@@ -6488,12 +6485,10 @@ function vzAfterDelete() { if (isSplit()) vzTiles(); else closePanel('force'); u
 const PANEL_HINT = 'Select a word or a passage in the text — its translation and explanation will open here.';
 function panelHomeHtml() {
   const guest = cloudConfigured() && !isRealUser();
-  return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div>`
-    + (guest ? promoCardHtml('') : '')
-    + `</div>`;
+  return guest ? signupPromoHtml('home') : `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`;
 }
 function panelHome() { // низ панели «по умолчанию» — подсказка про выделение
-  setPanelBody(panelHomeHtml(), false);
+  setPanelBody(panelHomeHtml(), cloudConfigured() && !isRealUser()); // гостю — та же панель, что после выделения, без узора
   $('panel-scroll').scrollTop = 0;
   panelOwner = 'home';
   $('panel').classList.add('home-view');
