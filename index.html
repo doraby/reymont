@@ -395,13 +395,6 @@
   #panel.home-view:has(#panel-visual:not(.tiles)) #panel-body .ph { display: none; }
   #panel.home-view #panel-visual:not(.tiles) { border-bottom: none; }
   .ph-hint { font-size: 15px; line-height: 1.55; color: var(--muted); padding: var(--space-4) 2px; }
-  .ph-focus { margin-top: var(--space-2); padding: var(--space-4) 2px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--space-2); }
-  .ph-focus label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
-  .ph-focus-sub { font-size: 14px; line-height: 1.5; color: var(--muted); }
-  .ph-focus textarea { width: 100%; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); }
-  .ph-focus textarea:focus { outline: none; border-color: var(--accent-soft); }
-  .ph-focus .btn { align-self: flex-start; }
   .ph-title { margin: var(--space-2) 0 var(--space-3); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .ph-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
   /* Компактные плитки: крупная иконка, подпись под ней */
@@ -1117,6 +1110,10 @@
       <textarea id="in-prompt" rows="4" aria-label="Reading focus" placeholder="E.g. Explain word etymology, list related words, and note whether usage is archaic, stylistic or modern."></textarea>
     </div>
     <div class="field">
+      <label for="in-lang-focus">Translate into</label>
+      <select id="in-lang-focus" onchange="setLangFromFocus(this.value)"></select>
+    </div>
+    <div class="field">
       <label>Text size</label>
       <div class="fs-row">
         <button class="font-btn" onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">−</button>
@@ -1209,7 +1206,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.263</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.264</div>
   </div>
 </div>
 
@@ -1352,7 +1349,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.263'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.264'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6532,25 +6529,8 @@ function vzClose() { // ✕ визуала: на десктопе — назад
 }
 function vzAfterDelete() { if (isSplit()) vzTiles(); else closePanel('force'); updateRail(); }
 const PANEL_HINT = 'Select a word or a passage in the text — its translation and explanation will open here.';
-/* Reading focus прямо в панели (проба): у книги нет цели — под подсказкой поле, чтобы задать её до первого хайлайта. */
-function focusInlineHtml() {
-  if (!currentBookId || currentPrompt) return '';
-  return `<div class="ph-focus">
-    <label for="ph-focus-in">Reading focus</label>
-    <div class="ph-focus-sub">What are you reading this book for? Every explanation, diagram, game and illustration will follow it.</div>
-    <textarea id="ph-focus-in" rows="3" placeholder="E.g. I’m learning Polish — explain archaic words and idioms."></textarea>
-    <button class="btn primary" onclick="saveFocusInline()">Save reading focus</button>
-  </div>`;
-}
-async function saveFocusInline() {
-  const v = ($('ph-focus-in') && $('ph-focus-in').value || '').trim().slice(0, 500);
-  if (!v) { $('ph-focus-in').focus(); return; }
-  currentPrompt = v;
-  await persistPrompt();
-  toast('Reading focus saved for this book');
-}
 function panelHomeHtml() {
-  return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div>${focusInlineHtml()}</div>`; // вход гостю — окном, при хайлайте или кнопке
+  return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`; // вход гостю — окном, при хайлайте или кнопке
 }
 function panelHome() { // низ панели «по умолчанию» — подсказка про выделение
   setPanelBody(panelHomeHtml(), false);
@@ -7010,7 +6990,6 @@ function renderNotesList() {
 function updatePromptBadge() {
   const btn = $('prompt-btn');
   if (btn) btn.classList.toggle('active', !!currentPrompt);
-  if (panelOwner === 'home') { const f = $('panel-body').querySelector('.ph-focus'); if (!!f === !!currentPrompt) $('panel-body').innerHTML = panelHomeHtml(); } // цель задана (или стёрта) — блок в панели прячется / появляется
 }
 /* Цель чтения до первого запроса: у книги нет Reading focus — перед хайлайтом и перед диаграммой / игрой / иллюстрацией
    сначала открываем Reading focus; запрос уходит только после Save (Cancel — запроса нет). Сохранили пустым — больше
@@ -7028,8 +7007,15 @@ function askGoal(intent) {
   $('prompt-save').textContent = 'Save reading focus';
   setTimeout(() => $('in-prompt').focus(), 50);
 }
+/* Язык перевода — и в окне Reading focus (в настройки мало кто заходит); тот же список и та же настройка, что в настройках. */
+function setLangFromFocus(v) {
+  try { localStorage.setItem(LS.lang, v); } catch (e) {}
+  if ($('in-lang')) $('in-lang').value = v;
+}
 function openPromptModal() {
   goalIntent = null;
+  const sel = $('in-lang-focus');
+  if (sel) { if (!sel.options.length) sel.innerHTML = $('in-lang').innerHTML; sel.value = settings.lang; }
   $('prompt-sub').textContent = 'Define your reading goal and the AI assistant will explain all highlights through the prism of your goal and interests.';
   $('prompt-save').textContent = 'Save';
   $('in-prompt').value = currentPrompt;
