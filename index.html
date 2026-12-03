@@ -659,15 +659,6 @@
   }
   .signup-promo .btn.primary:hover { background: #000; border-color: #000; }
   .signup-promo-note { font-size: 12.5px; color: rgba(255,255,255,.75); margin-top: var(--space-4); }
-  /* Панель гостя: сверху подсказка на бумаге, ниже до самого низа — оранжевая часть с входом прямо на фоне;
-     после выделения под ней прорастает узор книги (promoOrnGrow) */
-  #panel-body.promo:has(.guest-panel) { background: none; display: flex; flex-direction: column; }
-  .guest-panel { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .guest-panel > .ph-hint { padding: var(--space-5) var(--panel-pad-x); }
-  .orn-promo { position: relative; flex: 1 0 auto; background: linear-gradient(160deg, var(--accent-soft), var(--accent) 70%); }
-  .orn-promo .promo-orn { position: absolute; inset: 0; background: center / cover no-repeat; }
-  .orn-promo .promo-orn canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .orn-promo .signup-promo { position: relative; }
 
 
   .illus-card {
@@ -832,6 +823,11 @@
     display: none; align-items: center; justify-content: center; z-index: 410;
   }
   #auth-overlay.open { display: flex; }
+  /* окно входа — то же оранжевое промо (манικула, заголовок, вход прямо на фоне) */
+  #auth-overlay .auth-modal { background: linear-gradient(160deg, var(--accent-soft), var(--accent) 70%); color: #fff; padding: var(--space-7) var(--space-6) var(--space-5); }
+  #auth-overlay .auth-modal h2 { margin-bottom: var(--space-4); }
+  #auth-overlay .auth-modal p { margin-bottom: var(--space-4); }
+  .auth-later { margin-top: var(--space-4); background: none; border: 0; padding: var(--space-2); color: rgba(255,255,255,.85); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 
   #pay-overlay {
     position: fixed; inset: 0; background: rgba(61,57,41,.35); backdrop-filter: blur(2px);
@@ -1064,11 +1060,12 @@
 
 <!-- ════════ Auth modal ════════ -->
 <div id="auth-overlay">
-  <div class="modal">
-    <h2 id="auth-title">Sign in</h2>
-    <div class="m-sub" id="auth-sub"></div>
+  <div class="modal signup-promo auth-modal">
+    <div class="signup-promo-icon" id="auth-icon"></div>
+    <h2 id="auth-title">Get your version of the book</h2>
+    <p id="auth-sub" hidden></p>
     <div id="auth-modal-box"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeAuth()">Not now</button></div>
+    <button class="auth-later" onclick="closeAuth()">Not now</button>
   </div>
 </div>
 
@@ -1193,7 +1190,9 @@
       <label>Illustration style</label>
       <div id="illus-style-picker"></div>
     </div>
-    <div class="field">
+    <!-- Свой ключ OpenAI пока спрятан (OWN_KEY_ON = false): часть запросов идёт к Claude, с ключом OpenAI они не работают.
+         Вернуть — убрать hidden и включить OWN_KEY_ON. -->
+    <div class="field" hidden>
       <label for="in-key">OpenAI API key (optional)</label>
       <div class="key-row">
         <input type="password" id="in-key" placeholder="sk-..." autocomplete="off" oninput="saveSettingsField()" onchange="saveSettingsField()">
@@ -1203,7 +1202,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.260</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.261</div>
   </div>
 </div>
 
@@ -1346,7 +1345,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.260'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.261'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1466,14 +1465,6 @@ function updateAuthUi() {
    auth.uid() тот же, хайлайты и счётчик остаются; если такой e-mail уже есть — обычный вход по коду.
    Для кода шаблоны писем Supabase («Magic Link» и «Change Email Address») должны содержать {{ .Token }}.
    Действие, ради которого просили войти (игра, диаграмма…), выполняется сразу после входа (authIntent). */
-const AUTH_CTX = {
-  io: ['Play this page as a game', 'One step — your email. We’ll send a 6-digit code, and the game appears right after.'],
-  dg: ['Draw a diagram of this page', 'One step — your email. We’ll send a 6-digit code, and the diagram appears right after.'],
-  il: ['Illustrate this page', 'One step — your email. We’ll send a 6-digit code, and the illustration is painted right after.'],
-  chat: ['Keep the conversation going', 'One step — your email. We’ll send a 6-digit code. Your highlights stay with you.'],
-  hl: ['Keep your highlights', 'Sign in to keep translating and explaining — free, and synced across your devices.'],
-  generic: ['Sign in', 'Your books and highlights sync across devices. No password — we email you a 6-digit code.'],
-};
 let authIntent = null;
 function authBoxHtml(cta) {
   return `<form class="auth-box" data-step="email" onsubmit="authSubmit(event, this)" novalidate>
@@ -1535,13 +1526,13 @@ async function authVerify(form) {
 }
 function authBack(a) { authStep(a.closest('form'), 'email'); }
 function authResend(a) { authSend(a.closest('form')); }
-function openAuth(ctx, intent) {
+// ctx — откуда позвали (хайлайт, игра, диаграмма…) — пока один вид окна для всех; note — строка под заголовком (необязательно)
+function openAuth(ctx, intent, note) {
   if (isRealUser()) { if (intent) intent(); return; }
-  const c = AUTH_CTX[ctx] || AUTH_CTX.generic;
   authIntent = intent || null;
-  $('auth-title').textContent = c[0];
-  $('auth-sub').textContent = c[1];
-  $('auth-modal-box').innerHTML = authBoxHtml();
+  $('auth-icon').innerHTML = ICON_MANICULE;
+  $('auth-sub').textContent = note || ''; $('auth-sub').hidden = !note;
+  $('auth-modal-box').innerHTML = authBoxHtml('Sign in');
   $('auth-overlay').classList.add('open');
   authStep($('auth-modal-box').querySelector('form'), 'email');
 }
@@ -1617,6 +1608,7 @@ async function aiProxy(payload, signal, timeoutMs) {
     clearTimeout(to);
   }
 }
+const OWN_KEY_ON = false; // свой ключ OpenAI: поле в настройках спрятано, сохранённый ключ не используется — всё через встроенный AI
 function aiAvailable() { return !!settings.key || !!(sb && sbUser); }
 /* Мягкие подсказки: карточка внизу (после генерации) и строка под ответом (хайлайты на исходе). */
 function nudge(text, btnLabel) {
@@ -3362,7 +3354,7 @@ function renderStylePicker() {
 })();
 
 const settings = {
-  get key() { return localStorage.getItem(LS.key) || ''; },
+  get key() { return OWN_KEY_ON ? (localStorage.getItem(LS.key) || '') : ''; }, // свой ключ OpenAI пока выключен (OWN_KEY_ON)
   get lang() { return localStorage.getItem(LS.lang) || 'Russian'; },
 };
 
@@ -4874,45 +4866,13 @@ function closePanel(mode) {
 }
 
 /* 'new' — ещё не пробовал; 'usedFree' — потратил бесплатные анонимные запросы (лимит ANON_FREE_HIGHLIGHTS в ai/index.ts). */
-function signupPromoHtml(reason) {
-  if (!cloudConfigured()) return `
+function signupPromoHtml() { // без облака (локальный запуск) — объяснять нечем
+  return `
     <div class="signup-promo">
       <div class="signup-promo-icon">${ICON_MANICULE}</div>
       <h2>Get your version of the book</h2>
-      <p>Add your own OpenAI key in settings to get an instant translation, interpretation, and illustration for anything you select.</p>
-      <button class="btn primary" onclick="openSettings()">Open settings</button>
+      <p>AI explanations need the Reymont cloud, which isn’t configured here.</p>
     </div>`;
-  // Подсказка на бумаге, ниже до низа — оранжевая часть со входом прямо на фоне; после выделения под ней прорастает узор книги (promoOrnGrow).
-  // Гостю, потратившему бесплатные объяснения, — одна строка об этом.
-  return `
-    <div class="guest-panel"><div class="ph-hint">${PANEL_HINT}</div>
-      <div class="orn-promo"><div class="promo-orn"></div>
-        <div class="signup-promo"><div class="signup-promo-icon">${ICON_MANICULE}</div><h2>Get your version of the book</h2>
-          ${reason === 'usedFree' ? '<p>You’ve used your 3 free explanations.</p>' : ''}
-          ${authBoxHtml('Sign in')}</div>
-      </div></div>`;
-}
-/* Промо в панели: показать и дать орнаменту прорасти (после того, как панель раскрылась и у неё есть размер). */
-function showSignupPromo(reason) {
-  setPanelBody(signupPromoHtml(reason), true);
-  openPanel();
-  setTimeout(() => promoOrnGrow($('panel-body').querySelector('.promo-orn')), 350);
-}
-/* Узор обложки открытой книги (coverLook — та же буквица, краски и правки) на весь блок: сначала прорастает кадрами, потом готовая картинка. */
-async function promoOrnGrow(el) {
-  try {
-    if (!el || !currentBookId || !ornOn()) return;
-    const styleId = currentStyleId();
-    if (!STYLES[styleId].initialis || typeof OffscreenCanvas === 'undefined') return;
-    const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-    const spec = Object.assign(titleBgSpec(w, h), { key: 'promo' });
-    const mine = () => el.isConnected;
-    if (!iniReduced()) await titleBgGrow(el, styleId, spec, mine);
-    const url = await vigImage(styleId, 0, spec);
-    if (!url || !mine()) return;
-    await iniDecodeIn(document, url);
-    requestAnimationFrame(() => { if (!mine()) return; el.style.backgroundImage = `url("${url}")`; el.querySelectorAll('canvas').forEach(c => c.remove()); });
-  } catch (e) { console.warn('promo ornament:', e.message || e); }
 }
 
 async function startLookup(text, para, cfiRange) {
@@ -4955,7 +4915,8 @@ async function startLookup(text, para, cfiRange) {
     if (note && sbUser) cloudUpsertNote(note); // сохранённый выше хайлайт ушёл, пока сессии ещё не было
   }
   if (!aiAvailable()) {
-    showSignupPromo('new');
+    if (!cloudConfigured()) { setPanelBody(signupPromoHtml(), true); openPanel(); return; }
+    openAuth('hl', () => startLookup(text, para, cfiRange)); // после входа — сразу объяснение этого места
     return;
   }
 
@@ -5162,7 +5123,8 @@ async function translate(text, gen, words, para, note) {
       // 403 от анонимной сессии — использован единственный бесплатный запрос. Полный
       // промо-экран продаёт sign up вместо мелкой ошибки внутри уже нарисованного скелета.
       if (res.status === 403 && sbUser && sbUser.is_anonymous) {
-        showSignupPromo('usedFree');
+        $('trans-out').classList.remove('pending'); $('trans-out').textContent = 'Sign in to keep translating and explaining.';
+        openAuth('hl', () => { const n = chatCtx && chatCtx.note; if (n && n.cfiRange) startLookup(n.text, n.para, n.cfiRange); }, 'You’ve used your 3 free explanations.');
         return;
       }
     }
@@ -6564,11 +6526,10 @@ function vzClose() { // ✕ визуала: на десктопе — назад
 function vzAfterDelete() { if (isSplit()) vzTiles(); else closePanel('force'); updateRail(); }
 const PANEL_HINT = 'Select a word or a passage in the text — its translation and explanation will open here.';
 function panelHomeHtml() {
-  const guest = cloudConfigured() && !isRealUser();
-  return guest ? signupPromoHtml('home') : `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`;
+  return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`; // вход гостю — окном, при хайлайте или кнопке
 }
 function panelHome() { // низ панели «по умолчанию» — подсказка про выделение
-  setPanelBody(panelHomeHtml(), cloudConfigured() && !isRealUser()); // гостю — та же панель, что после выделения, без узора
+  setPanelBody(panelHomeHtml(), false);
   $('panel-scroll').scrollTop = 0;
   panelOwner = 'home';
   $('panel').classList.add('home-view');
@@ -7103,7 +7064,7 @@ function closeSettings() {
 // без кнопки Save: ключ и язык сохраняются сразу при изменении
 function saveSettingsField() {
   try {
-    localStorage.setItem(LS.key, $('in-key').value.trim());
+    if (OWN_KEY_ON) localStorage.setItem(LS.key, $('in-key').value.trim());
     localStorage.setItem(LS.lang, $('in-lang').value);
   } catch (e) { console.warn('settings:', e); }
 }
