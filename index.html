@@ -122,9 +122,9 @@
     pointer-events: none;
   }
   /* Фон титула (titleBgUpdate) — под книгой, на всё поле книги, от края до края */
-  #title-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: center / 100% 100% no-repeat; }
+  #title-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: center / cover no-repeat; }
   #title-bg.on { opacity: 1; }
-  #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } /* лист сменил размер (выехала панель) — узор обрезается, не сжимается, потом перерисовывается */
   #viewer-wrap.on-title #page-corner { visibility: hidden; }
   /* Выбор стиля в настройках */
   .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
@@ -649,8 +649,8 @@
   .guest-panel { flex: 1 0 auto; display: flex; flex-direction: column; }
   .guest-panel > .ph-hint { padding: var(--space-5) var(--panel-pad-x); }
   .orn-promo { position: relative; flex: 1 0 auto; background: linear-gradient(160deg, var(--accent-soft), var(--accent) 70%); }
-  .orn-promo .promo-orn { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
-  .orn-promo .promo-orn canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .orn-promo .promo-orn { position: absolute; inset: 0; background: center / cover no-repeat; }
+  .orn-promo .promo-orn canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .orn-promo .signup-promo { position: relative; }
 
 
@@ -1183,7 +1183,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.246</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.247</div>
   </div>
 </div>
 
@@ -1324,7 +1324,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.246'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.247'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2821,6 +2821,9 @@ async function titleBgGrow(el, styleId, spec, mine) {
   } catch (e) { console.warn('title background grow:', e); return false; }
 }
 let titleBgResizeT = 0;
+// Лист меняет размер не только с окном: выехала/уехала панель, потянули её край — перерисовываем фон под новый размер.
+if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition && rendition.manager) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); })
+  .observe(document.getElementById('title-bg') || document.body);
 addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); });
 /* Заставка открытия книги: пока книга грузится и раскладывается, на листе прорастает буквица названия (та же, что потом
    на титуле), под ней — название и автор. Как только страница на экране — заставка тает. Рисуем прямо на холсте
@@ -4198,6 +4201,13 @@ async function openBook(id, newRec, opts) {
 
   if (rendition) { try { rendition.destroy(); } catch (e) {} }
   if (book) { try { book.destroy(); } catch (e) {} }
+  rendition = null; book = null;
+  // Десктоп: панель справа ставим сразу и без выезда — заставка и титул раскладываются уже на оставшуюся ширину,
+  // а не на весь экран (иначе панель выезжала после первой страницы и фон титула сжимало).
+  document.body.classList.add('panel-resizing'); // выключает переходы ширины колонки и панели
+  syncSplit();
+  void $('reading-col').offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('panel-resizing')));
   $('viewer').innerHTML = '<div class="viewer-loading"><span class="spinner"></span></div>';
   showLoadingOrnament(rec.title, rec.author); // заставка: прорастает буквица названия
   loadStep(curated && curated.opf ? 'Loading the book from the library…' : 'Opening the book file…');
