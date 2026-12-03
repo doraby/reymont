@@ -22,12 +22,6 @@
       </navLabel>
       <content src="nav.xhtml"/>
     </navPoint>
-    <navPoint id="part1">
-      <navLabel>
-        <text>Początek utworu</text>
-      </navLabel>
-      <content src="part1.xhtml"/>
-    </navPoint>
     <navPoint id="part2">
       <navLabel>
         <text>Rozdział I</text>
