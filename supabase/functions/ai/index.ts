@@ -8,19 +8,40 @@ const CORS_ORIGINS = ["https://reymont.app", "https://www.reymont.app", "https:/
 const ILLUSTRATIONS_BUCKET = "illustrations";
 // Держим в синхроне со списком CURATED_BOOKS в index.html.
 const CURATED_BOOK_IDS = new Set(["curated-chlopi", "curated-propaganda", "curated-crystallizing"]);
-// Бесплатный лимит генераций: иллюстрации, обложки, диаграммы и интерактивы — один общий счётчик
-// (таблица image_quota). У Premium (pro_users) лимита нет и счётчик не растёт. Куратор каталога — тоже без лимита.
+// Бесплатные лимиты — счётчики в таблице usage_quota (supabase/usage_quota.sql), не число строк:
+// удаление хайлайтов или генераций лимит не возвращает. У Premium (pro_users) лимитов нет и счётчики не растут.
+// Генерации (иллюстрации, обложки, диаграммы, интерактивы) — один общий счётчик на календарный месяц (UTC).
+// Куратор каталога — без лимита.
 const IMAGE_QUOTA_LIMIT = 3;
-async function getQuotaUsed(userId: string): Promise<number> {
-  const { data } = await storageAdmin().from("image_quota").select("count").eq("user_id", userId).maybeSingle();
+// Хайлайты с AI (перевод/разбор) у бесплатного аккаунта — в месяц.
+const FREE_HIGHLIGHTS = 10;
+// Сколько хайлайтов с AI можно сделать без входа по e-mail (анонимная сессия, всего; держим в синхроне с index.html).
+const ANON_FREE_HIGHLIGHTS = 5;
+// Новая анонимная сессия (очистили хранилище) снова дала бы 5 — поэтому ещё и общий дневной лимит на IP.
+const ANON_IP_DAILY = 20;
+const monthKey = () => new Date().toISOString().slice(0, 7); // 2026-12
+const dayKey = () => new Date().toISOString().slice(0, 10);
+async function getUsage(subject: string, kind: string, period: string): Promise<number> {
+  const { data, error } = await storageAdmin().from("usage_quota").select("count")
+    .eq("subject", subject).eq("kind", kind).eq("period", period).maybeSingle();
+  if (error) console.error("usage_quota read failed:", error.message);
   return data?.count ?? 0;
 }
+async function bumpUsage(subject: string, kind: string, period: string) {
+  const used = await getUsage(subject, kind, period);
+  const { error } = await storageAdmin().from("usage_quota")
+    .upsert({ subject, kind, period, count: used + 1, updated_at: new Date().toISOString() });
+  if (error) console.error("usage_quota upsert failed:", error.message);
+}
+const getQuotaUsed = (userId: string) => getUsage(userId, "gen", monthKey());
 // Счётчик растёт только после успешной генерации — деньги уже потрачены.
-async function bumpQuota(userId: string) {
-  const used = await getQuotaUsed(userId);
-  const { error } = await storageAdmin().from("image_quota")
-    .upsert({ user_id: userId, count: used + 1, updated_at: new Date().toISOString() });
-  if (error) console.error("image_quota upsert failed:", error.message);
+const bumpQuota = (userId: string) => bumpUsage(userId, "gen", monthKey());
+// IP анонимного читателя — только хешем (сам адрес не храним).
+async function ipSubject(req: Request): Promise<string> {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "";
+  if (!ip) return "";
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("reymont:" + ip));
+  return "ip:" + [...new Uint8Array(h)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // Модель для перевода, веб-поиска и схем Mermaid (секрет TEXT_MODEL в Supabase перекрывает). Линейка gpt-5:
 // без temperature, лимит ответа — max_completion_tokens (в него входят и токены рассуждений).
@@ -35,8 +56,6 @@ async function logOpenAIFailure(label: string, model: string, res: Response) {
   try { body = (await res.clone().text()).slice(0, 500); } catch (_) { /* тело недоступно */ }
   console.error(`[openai] ${label} FAILED: status=${res.status} model=${model} key=…${OPENAI_API_KEY.slice(-4)} body=${body}`);
 }
-// Сколько хайлайтов с AI можно сделать без входа по e-mail (держим в синхроне с текстом в index.html).
-const ANON_FREE_HIGHLIGHTS = 5;
 
 // Отдельный клиент с service-role ключом — только для загрузки картинок в Storage,
 // в обход RLS/Storage policies (доступ к этому action и так ограничен одним email).
@@ -71,6 +90,7 @@ function corsHeaders(req: Request) {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "x-rm-hl-used, x-rm-hl-limit",
   };
 }
 function json(obj: unknown, status: number, cors: Record<string, string>) {
@@ -338,10 +358,15 @@ Deno.serve(async (req) => {
   if (body.action === "me" || body.action === "diagram" || body.action === "diagram_html" || body.action === "diagram_html_improve") {
     const { data: pro } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
     const used = await getQuotaUsed(user.id);
-    if (body.action === "me") return json({ pro: !!pro, used, limit: IMAGE_QUOTA_LIMIT }, 200, cors);
+    if (body.action === "me") {
+      const anon = !!user.is_anonymous;
+      const hlUsed = pro ? 0 : await getUsage(user.id, "hl", anon ? "anon" : monthKey());
+      return json({ pro: !!pro, anon, used, limit: IMAGE_QUOTA_LIMIT, period: monthKey(),
+        hlUsed, hlLimit: anon ? ANON_FREE_HIGHLIGHTS : FREE_HIGHLIGHTS }, 200, cors);
+    }
     if (!pro) {
       if (user.is_anonymous) return err("Sign in with email to generate diagrams", 403, cors);
-      if (used >= IMAGE_QUOTA_LIMIT) return err(`You’ve used all ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
+      if (used >= IMAGE_QUOTA_LIMIT) return err(`You’ve used this month’s ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
     }
     const countIt = async () => { if (!pro) await bumpQuota(user.id); };
 
@@ -532,7 +557,7 @@ Deno.serve(async (req) => {
     const { data: proRow } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
     const countsToQuota = !isCurated && !proRow;
     if (countsToQuota && (await getQuotaUsed(user.id)) >= IMAGE_QUOTA_LIMIT) {
-      return err(`You’ve used all ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
+      return err(`You’ve used this month’s ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
     }
     const title = String(body.title ?? "").slice(0, 200);
     const author = String(body.author ?? "").slice(0, 200);
@@ -604,25 +629,22 @@ Deno.serve(async (req) => {
     return json({ url: upload.url }, 200, cors);
   }
 
-  // Анонимная Supabase-сессия (Authentication → Sign In / Providers → Allow anonymous
-  // sign-ins) — ANON_FREE_HIGHLIGHTS бесплатных переводов/поисков без e-mail, дальше sign up.
-  // Хайлайт клиент сохраняет ДО этого вызова, поэтому > (не >=) — иначе блокировали бы и
-  // последнюю разрешённую попытку.
-  if (user.is_anonymous) {
-    // .eq("user_id", ...) обязателен: без него запрос считает ВСЕ строки, видимые по
-    // RLS — а после публичной read-policy для демо-хайлайтов на страницах каталога это
-    // ещё и хайлайты владельца, так что аноним упирался бы в лимит на первой же попытке.
-    const { count, error: cntErr } = await supa.from("highlights").select("*", { count: "exact", head: true }).eq("user_id", user.id);
-    if (!cntErr && (count ?? 0) > ANON_FREE_HIGHLIGHTS) {
-      return err("You've used your free highlights — sign in with email to keep translating", 403, cors);
-    }
-  } else {
-    // Pro-подписчики (оплата через Stripe) без лимита; бесплатный тариф — 10 хайлайтов
-    const { data: pro } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
-    if (!pro) {
-      const { count, error: cntErr } = await supa.from("highlights").select("*", { count: "exact", head: true }).eq("user_id", user.id);
-      if (!cntErr && (count ?? 0) > 10) return err("Free limit reached", 402, cors);
-    }
+  // Лимит хайлайтов с AI (перевод и чат о хайлайте). Анонимная Supabase-сессия (Authentication → Sign In /
+  // Providers → Allow anonymous sign-ins) — ANON_FREE_HIGHLIGHTS переводов всего, плюс ANON_IP_DAILY в день на IP;
+  // бесплатный аккаунт — FREE_HIGHLIGHTS в месяц (402 → пейволл). После входа по e-mail тот же auth.uid(),
+  // но другой период ("anon" → месяц), так что месячный лимит начинается заново.
+  const anon = !!user.is_anonymous;
+  const { data: hlPro } = anon ? { data: null } : await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
+  const hlPeriod = anon ? "anon" : monthKey();
+  const hlLimit = anon ? ANON_FREE_HIGHLIGHTS : FREE_HIGHLIGHTS;
+  const hlUsed = hlPro ? 0 : await getUsage(user.id, "hl", hlPeriod);
+  const ipKey = anon ? await ipSubject(req) : "";
+  if (!hlPro && hlUsed >= hlLimit) {
+    if (anon) return err("You've used your free highlights — sign in with email to keep translating", 403, cors);
+    return err("You’ve used this month’s free highlights", 402, cors);
+  }
+  if (ipKey && (await getUsage(ipKey, "hl", dayKey())) >= ANON_IP_DAILY) {
+    return err("You've used your free highlights — sign in with email to keep translating", 403, cors);
   }
 
   const text = String(body.text ?? "").slice(0, 3000);
@@ -691,7 +713,15 @@ Deno.serve(async (req) => {
     });
     // пробрасываем поток SSE как есть — клиент уже умеет его читать
     await logOpenAIFailure("translate", TEXT_MODEL, r);
-    return new Response(r.body, { status: r.status, headers: { ...cors, "Content-Type": "text/event-stream" } });
+    // Счётчик — когда модель ответила; клиент получает остаток в заголовках (мягкие подсказки до стены).
+    const quota: Record<string, string> = {};
+    if (r.ok && !hlPro) {
+      await bumpUsage(user.id, "hl", hlPeriod);
+      if (ipKey) await bumpUsage(ipKey, "hl", dayKey());
+      quota["x-rm-hl-used"] = String(hlUsed + 1);
+      quota["x-rm-hl-limit"] = String(hlLimit);
+    }
+    return new Response(r.body, { status: r.status, headers: { ...cors, ...quota, "Content-Type": "text/event-stream" } });
   }
 
   return err("Unknown action", 400, cors);

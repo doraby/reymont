@@ -823,6 +823,47 @@
   .pay-fine { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin: 14px 0 2px; }
   .pay-fine a { color: var(--muted); text-decoration: underline; }
 
+  /* Вход по e-mail: поле сразу, без кнопки «Sign in»; второй шаг — код из письма (ссылка в письме тоже работает). */
+  .auth-box { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; text-align: left; }
+  .auth-row { display: flex; gap: var(--space-2); }
+  .auth-row input {
+    flex: 1; min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); font-family: var(--serif); font-size: 15px; color: var(--text); outline: none;
+  }
+  .auth-row input:focus { border-color: var(--accent-soft); }
+  .auth-row input[name=code] { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+  .auth-row .btn { flex: none; }
+  .auth-box.busy { opacity: .6; pointer-events: none; }
+  .auth-box [hidden] { display: none !important; }
+  .auth-msg, .auth-alt, .auth-fine { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .auth-alt a, .auth-fine a { color: inherit; text-decoration: underline; cursor: pointer; }
+  .signup-promo .auth-box { max-width: 320px; }
+  .signup-promo .auth-msg, .signup-promo .auth-alt, .signup-promo .auth-fine { color: rgba(255,255,255,.8); }
+  .signup-promo .auth-row input { border-color: transparent; }
+  .soft-nudge {
+    margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 10px; background: var(--surface-2);
+    font-size: 13.5px; line-height: 1.5; color: var(--text);
+  }
+  .soft-nudge > div:first-child { margin-bottom: var(--space-2); }
+  .soft-nudge a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .chat-msg.signin { background: var(--surface-2); }
+  .chat-msg.signin > div:first-child { margin-bottom: var(--space-2); }
+  .ph-auth { margin-top: var(--space-4); }
+  .ph-auth .ph-note { margin: 0 0 var(--space-2); }
+  .acct-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: 14.5px; }
+  .acct-row span { overflow: hidden; text-overflow: ellipsis; }
+  /* Мягкая подсказка после генерации: счётчик бесплатных и путь к Premium — карточка над нижним краем, сама гаснет */
+  #nudge {
+    position: fixed; left: 50%; bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(160%);
+    width: min(440px, calc(100vw - 2 * var(--space-4))); background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+    border: 1px solid var(--border); border-radius: 14px; padding: var(--space-3) var(--space-4);
+    display: flex; align-items: center; gap: var(--space-3); font-size: 14px; line-height: 1.45; z-index: 300; transition: transform .3s;
+  }
+  #nudge.show { transform: translateX(-50%); }
+  #nudge .nudge-text { flex: 1; }
+  #nudge .btn { flex: none; }
+  #nudge .nudge-x { flex: none; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: var(--space-1); }
+
   #toast {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
     background: var(--text); color: var(--bg); padding: 10px 22px; border-radius: 100px;
@@ -991,24 +1032,10 @@
 <!-- ════════ Auth modal ════════ -->
 <div id="auth-overlay">
   <div class="modal">
-    <h2>Sign in</h2>
-    <div class="m-sub">Your highlights will sync across devices. No password — we email you a magic link.</div>
-    <div id="auth-form">
-      <div class="field">
-        <label for="in-email">Email</label>
-        <input type="email" id="in-email" placeholder="you@example.com" autocomplete="email">
-      </div>
-      <div class="pay-fine">By continuing you agree to the <a href="/terms.html" target="_blank">Terms</a>
-        and <a href="/privacy.html" target="_blank">Privacy Policy</a>.</div>
-      <div class="modal-actions">
-        <button class="btn" onclick="closeAuth()">Cancel</button>
-        <button class="btn primary" onclick="sendMagicLink()">Send magic link</button>
-      </div>
-    </div>
-    <div id="auth-sent" style="display:none">
-      <div class="banner warn" style="margin:0">📬 Check your inbox and open the link on this device. You can close this window.</div>
-      <div class="modal-actions"><button class="btn" onclick="closeAuth()">Close</button></div>
-    </div>
+    <h2 id="auth-title">Sign in</h2>
+    <div class="m-sub" id="auth-sub"></div>
+    <div id="auth-modal-box"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeAuth()">Not now</button></div>
   </div>
 </div>
 
@@ -1016,14 +1043,13 @@
 <div id="pay-overlay">
   <div class="modal">
     <h2>Reymont Premium</h2>
-    <div class="m-sub" id="pay-sub">You’ve used all 10 free highlights. Keep going with Premium:</div>
+    <div class="m-sub" id="pay-sub">Read without limits:</div>
     <div id="pay-offer">
       <div class="pay-price">$10<span>/month</span></div>
       <ul class="pay-list">
-        <li>📚 3 hand-picked classic books, ready to read</li>
-        <li>🖍 Unlimited highlights with AI translation and web context</li>
-        <li>☁️ Sync across all your devices</li>
-        <li>🎨 Unlimited illustrations, diagrams and games</li>
+        <li>🖍 Unlimited translations, explanations and conversations about any passage</li>
+        <li>🎨 Unlimited illustrations, diagrams and games for every page</li>
+        <li>☁️ Everything in the free account: your books and highlights synced across devices</li>
       </ul>
       <div class="pay-fine" id="pay-manual">Payment isn’t automated yet: tap “Request Premium” and we’ll email you a payment link.</div>
       <div class="pay-fine">Cancel anytime. Refunds: one per customer, for the most recent
@@ -1108,6 +1134,7 @@
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
     <h2>Settings</h2>
+    <div class="field" id="acct-field"></div>
     <div class="field">
       <label for="in-lang">Translate into</label>
       <select id="in-lang" onchange="saveSettingsField()">
@@ -1148,6 +1175,7 @@
 </div>
 
 <div id="toast"></div>
+<div id="nudge" role="status"><div class="nudge-text"></div><button class="btn primary nudge-go" onclick="nudgeHide(); showPaywall('more')">Go unlimited</button><button class="nudge-x" onclick="nudgeHide()" aria-label="Dismiss">✕</button></div>
 
 <div id="sel-fab-group" class="sel-fab-group" hidden>
   <button id="sel-fab" class="sel-fab">Explain</button>
@@ -1326,14 +1354,18 @@ async function initCloud() {
   sbUser = data && data.session ? data.session.user : null;
   sbToken = data && data.session ? data.session.access_token : null;
   sb.auth.onAuthStateChange((_ev, session) => {
-    const was = sbUser && sbUser.id;
+    const was = sbUser && sbUser.id, wasReal = isRealUser();
     sbUser = session ? session.user : null;
     sbToken = session ? session.access_token : null; // для сохранения позиции при закрытии вкладки (fetch keepalive)
     if (!sbUser) { cloudBooksList = []; cloudPos = new Map(); } // не показывать чужие/прошлые «облачные» книги после выхода
+    // Гость (анонимная сессия) вошёл по e-mail через updateUser — id тот же, но это новый вход: статус, синк
+    // (первые хайлайты гостя, сделанные до анонимной сессии, лежат только на устройстве), продолжение действия.
+    const becameReal = !wasReal && isRealUser();
     updateAuthUi();
-    if ((sbUser && sbUser.id) !== was) proCheckedAt = 0; // токен-рефреш не должен перепроверять статус
+    if ((sbUser && sbUser.id) !== was || becameReal || (wasReal && !isRealUser())) proCheckedAt = 0; // токен-рефреш не должен перепроверять статус
     refreshPro();
-    if (sbUser && sbUser.id !== was) fullSync();
+    if (sbUser && (sbUser.id !== was || becameReal)) fullSync();
+    if (becameReal) authSucceeded();
   });
   updateAuthUi();
   if (sbUser) fullSync();
@@ -1383,27 +1415,132 @@ async function loadCuratedCoverOverrides() {
 }
 function updateAuthUi() {
   checkAppAdmin();
+  renderAccount();
   if ($('library').style.display !== 'none') renderLibrary(); // покажет/скроет кнопку обложки
 }
+/* ── Вход ──
+   Поле e-mail показывается сразу — в окне входа, в промо панели, под плитками, в чате и в настройках (authBoxHtml).
+   Письмо несёт и 6-значный код, и ссылку: код вводят тут же, не уходя из приложения (на телефоне ссылка часто
+   открывается в другом браузере); ссылка — запасной путь. Гость с анонимной сессией входит через updateUser —
+   auth.uid() тот же, хайлайты и счётчик остаются; если такой e-mail уже есть — обычный вход по коду.
+   Для кода шаблоны писем Supabase («Magic Link» и «Change Email Address») должны содержать {{ .Token }}.
+   Действие, ради которого просили войти (игра, диаграмма…), выполняется сразу после входа (authIntent). */
+const AUTH_CTX = {
+  io: ['Play this page as a game', 'One step — your email. We’ll send a 6-digit code, and the game appears right after. 3 free generations every month.'],
+  dg: ['Draw a diagram of this page', 'One step — your email. We’ll send a 6-digit code, and the diagram appears right after. 3 free generations every month.'],
+  il: ['Illustrate this page', 'One step — your email. We’ll send a 6-digit code, and the illustration is painted right after. 3 free generations every month.'],
+  chat: ['Keep the conversation going', 'One step — your email. We’ll send a 6-digit code. Your highlights stay with you.'],
+  hl: ['Keep your highlights', 'Sign in to keep translating and explaining — free, and synced across your devices.'],
+  generic: ['Sign in', 'Your books and highlights sync across devices. No password — we email you a 6-digit code.'],
+};
+let authIntent = null;
+function authBoxHtml(cta) {
+  return `<form class="auth-box" data-step="email" onsubmit="authSubmit(event, this)" novalidate>
+    <div class="auth-row auth-step-email"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" aria-label="Email">
+      <button class="btn primary" type="submit">${esc(cta || 'Continue')}</button></div>
+    <div class="auth-step-code" hidden>
+      <div class="auth-msg">We sent a code to <b class="auth-email"></b>. Enter it here — or tap the link in the email.</div>
+      <div class="auth-row"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" aria-label="Code from the email">
+        <button class="btn primary" type="submit">Sign in</button></div>
+      <div class="auth-alt"><a onclick="authBack(this)">Use another email</a> · <a onclick="authResend(this)">Send again</a></div>
+    </div>
+    <div class="auth-fine auth-step-email">No password. By continuing you agree to the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>.</div>
+  </form>`;
+}
+function authStep(form, step) {
+  form.dataset.step = step;
+  form.querySelectorAll('.auth-step-email').forEach(el => { el.hidden = step !== 'email'; });
+  form.querySelector('.auth-step-code').hidden = step !== 'code';
+  const inp = form.querySelector(step === 'code' ? '[name=code]' : '[name=email]');
+  if (inp) setTimeout(() => inp.focus(), 30);
+}
+function authSubmit(ev, form) {
+  ev.preventDefault();
+  if (form.dataset.step === 'code') authVerify(form); else authSend(form);
+}
+async function authSend(form) {
+  const email = form.querySelector('[name=email]').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Enter a valid email'); return; }
+  if (!sb) { toast('Sign-in is not available right now'); return; }
+  form.classList.add('busy');
+  try {
+    let type = 'email';
+    if (sbUser && sbUser.is_anonymous) {
+      const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: location.origin });
+      if (!error) type = 'email_change';
+      else if (!(error.code === 'email_exists' || /already|exists|registered/i.test(error.message || ''))) throw error;
+      // такой e-mail уже есть — обычный вход в тот аккаунт; хайлайты с устройства туда догрузит fullSync
+    }
+    if (type === 'email') {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+      if (error) throw error;
+    }
+    form.dataset.email = email; form.dataset.type = type;
+    form.querySelector('.auth-email').textContent = email;
+    authStep(form, 'code');
+  } catch (e) { toast('Could not send the code: ' + (e.message || e)); }
+  finally { form.classList.remove('busy'); }
+}
+async function authVerify(form) {
+  const token = form.querySelector('[name=code]').value.replace(/\D/g, '');
+  if (token.length < 6) { toast('Enter the code from the email'); return; }
+  form.classList.add('busy');
+  try {
+    const { error } = await sb.auth.verifyOtp({ email: form.dataset.email, token, type: form.dataset.type || 'email' });
+    if (error) throw error;
+    authSucceeded();
+  } catch (e) { toast('That code didn’t work: ' + (e.message || e)); }
+  finally { form.classList.remove('busy'); }
+}
+function authBack(a) { authStep(a.closest('form'), 'email'); }
+function authResend(a) { authSend(a.closest('form')); }
+function openAuth(ctx, intent) {
+  if (isRealUser()) { if (intent) intent(); return; }
+  const c = AUTH_CTX[ctx] || AUTH_CTX.generic;
+  authIntent = intent || null;
+  $('auth-title').textContent = c[0];
+  $('auth-sub').textContent = c[1];
+  $('auth-modal-box').innerHTML = authBoxHtml();
+  $('auth-overlay').classList.add('open');
+  authStep($('auth-modal-box').querySelector('form'), 'email');
+}
+let authDoneAt = 0;
+async function authSucceeded() { // и из verifyOtp, и из onAuthStateChange — второй вызов ничего не делает
+  if (!isRealUser() || Date.now() - authDoneAt < 3000) return;
+  authDoneAt = Date.now();
+  closeAuth();
+  toast('Signed in ✓');
+  dropDemoSide(); // витрина владельца — только гостям; теперь страницы свободны под свои генерации
+  if (chatCtx && chatCtx.note && !chatCtx.note.demo && $('panel').classList.contains('chat-on')) { const m = $('panel-body').querySelector('.chat-msg.signin'); if (m) m.remove(); }
+  if ($('panel-body').classList.contains('promo')) panelHome(); // промо «войдите» в панели больше не нужно
+  const intent = authIntent; authIntent = null;
+  proCheckedAt = 0; await refreshPro();
+  if (intent) intent();
+}
 function authClick() {
-  if (!isRealUser()) { $('auth-form').style.display = ''; $('auth-sent').style.display = 'none'; $('auth-overlay').classList.add('open'); return; }
+  if (!isRealUser()) { openAuth('generic'); return; }
+  signOut();
+}
+function signOut() {
   if (confirm('Sign out? Local highlights stay on this device.')) sb.auth.signOut();
 }
-function closeAuth() { $('auth-overlay').classList.remove('open'); }
-async function sendMagicLink() {
-  const email = $('in-email').value.trim();
-  if (!email || !email.includes('@')) { toast('Enter a valid email'); return; }
-  try {
-    // Апгрейд анонимной сессии (updateUser) сохраняет тот же auth.uid() — и с ним
-    // бесплатный хайлайт, который читатель уже получил анонимно. Обычный signInWithOtp
-    // завёл бы отдельного нового пользователя и потерял бы его.
-    const { error } = sbUser && sbUser.is_anonymous
-      ? await sb.auth.updateUser({ email }, { emailRedirectTo: location.origin })
-      : await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
-    if (error) throw error;
-    $('auth-form').style.display = 'none';
-    $('auth-sent').style.display = '';
-  } catch (e) { toast('Could not send the link: ' + (e.message || e)); }
+function closeAuth() { $('auth-overlay').classList.remove('open'); authIntent = null; }
+/* Аккаунт в настройках: вошедшему — e-mail, план, остаток бесплатного и «Sign out»; гостю — поле e-mail. */
+function renderAccount() {
+  const f = $('acct-field'); if (!f) return;
+  if (!cloudConfigured()) { f.innerHTML = ''; return; }
+  if (!isRealUser()) {
+    if (f.dataset.mode === 'guest') return; // не сбивать ввод
+    f.dataset.mode = 'guest';
+    f.innerHTML = `<label>Account</label><div class="note" style="margin:0 0 var(--space-2)">Sign in to sync books and highlights across devices and create games, diagrams and illustrations.</div>${authBoxHtml('Sign in')}`;
+    return;
+  }
+  f.dataset.mode = 'user';
+  const plan = isPro ? 'Premium — no limits'
+    : `Free plan · this month: ${freeLeft()} of ${freeLimit} generations and ${Math.max(0, hlLimit - hlUsed)} of ${hlLimit} highlights left · <a onclick="showPaywall('more')">Go unlimited</a>`;
+  f.innerHTML = `<label>Account</label>
+    <div class="acct-row"><span>${esc(sbUser.email || '')}</span><button class="btn" onclick="signOut()">Sign out</button></div>
+    <div class="note">${plan}</div>`;
 }
 
 /* AI через Edge Function — ключ OpenAI живёт на сервере, вход обязателен */
@@ -1439,14 +1576,49 @@ async function aiProxy(payload, signal, timeoutMs) {
   }
 }
 function aiAvailable() { return !!settings.key || !!(sb && sbUser); }
+/* Мягкие подсказки: карточка внизу (после генерации) и строка под ответом (хайлайты на исходе). */
+function nudge(text, btnLabel) {
+  const n = $('nudge'); if (!n) return;
+  n.querySelector('.nudge-text').textContent = text;
+  const b = n.querySelector('.nudge-go'); b.textContent = btnLabel || 'Go unlimited'; b.hidden = btnLabel === false;
+  n.classList.add('show');
+  clearTimeout(n._timer); n._timer = setTimeout(nudgeHide, 10000);
+}
+function nudgeHide() { const n = $('nudge'); if (n) n.classList.remove('show'); }
+function renewDate() { // бесплатные лимиты — на календарный месяц (UTC), обновляются первого числа
+  const d = new Date(); const n = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+  return n.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+/* После удачной генерации — момент удовольствия: показываем остаток бесплатного и путь к Premium. */
+function genNudge() {
+  if (isPro || !isRealUser() || !proCheckedAt) return;
+  const left = freeLeft();
+  if (left > 0) nudge(`${left} of ${freeLimit} free generations left this month. Premium makes them unlimited.`);
+  else nudge(`That was this month’s last free generation — more on ${renewDate()}. Premium makes them unlimited.`, 'See Premium');
+}
+/* Под переводом хайлайта: гостю на 3-м и 4-м из 5 — строка и поле e-mail; бесплатному аккаунту — остаток за месяц. */
+function hlNudgeHtml(used, limit) {
+  const left = limit - used;
+  if (!isRealUser()) {
+    if (used < 3) return '';
+    const t = left > 0 ? `${left} free explanation${left === 1 ? '' : 's'} left. Sign in to keep going — free, and your highlights stay with you.`
+      : `That was your last free explanation. Sign in to keep going — free, and your highlights stay with you.`;
+    return `<div class="soft-nudge"><div>${t}</div>${authBoxHtml('Sign in')}</div>`;
+  }
+  if (isPro || left > 3) return '';
+  return `<div class="soft-nudge"><div>${left > 0 ? `${left} of ${limit} free highlights left this month.` : `That was this month’s last free highlight — more on ${renewDate()}.`}
+    <a onclick="showPaywall('more')">Unlimited with Premium</a></div></div>`;
+}
 
-/* Пейволл: сервер вернул 402 — бесплатные 10 хайлайтов закончились */
+/* Пейволл: сервер вернул 402 — бесплатные хайлайты или генерации этого месяца закончились; 'more' — сам открыл */
 const PAYWALL_REASONS = {
-  highlights: 'You’ve used all 10 free highlights. Keep going with Premium:',
-  generations: 'You’ve used all 3 free generations (illustrations, diagrams, games). Keep going with Premium:',
+  highlights: () => `You’ve used this month’s ${hlLimit} free highlights. More on ${renewDate()} — or keep reading without limits:`,
+  generations: () => `You’ve used this month’s ${freeLimit} free generations (illustrations, diagrams, games). More on ${renewDate()} — or keep going now:`,
+  more: () => 'Read without limits:',
 };
 function showPaywall(reason) {
-  $('pay-sub').textContent = PAYWALL_REASONS[reason] || PAYWALL_REASONS.highlights;
+  nudgeHide();
+  $('pay-sub').textContent = (PAYWALL_REASONS[reason] || PAYWALL_REASONS.highlights)();
   $('pay-offer').style.display = '';
   $('pay-sent').style.display = 'none';
   $('pay-paid').style.display = 'none';
@@ -1476,8 +1648,8 @@ async function requestUpgrade() {
 }
 function limitReachedNote(elId) {
   const el = $(elId);
-  if (el) el.outerHTML = `<div class="p-error">Free plan limit reached — 10 highlights.
-    <button class="btn primary" style="margin-top:10px;display:block" onclick="showPaywall()">See Reymont Premium</button></div>`;
+  if (el) el.outerHTML = `<div class="soft-nudge"><div>You’ve used this month’s ${hlLimit} free highlights — more on ${renewDate()}.</div>
+    <button class="btn primary" onclick="showPaywall('highlights')">See Reymont Premium</button></div>`;
 }
 
 function noteToRow(n, withChat) {
@@ -1709,7 +1881,8 @@ async function fullSync() {
   if (!sb || !sbUser) return;
   let remoteAll = null;
   try {
-    const { data: remoteRows, error } = await sb.from('highlights').select('*');
+    // Только свои строки: публичная витрина владельца (demo_highlights_policy.sql) тоже видна по RLS.
+    const { data: remoteRows, error } = await sb.from('highlights').select('*').eq('user_id', sbUser.id);
     if (error) throw error;
     remoteAll = remoteRows || [];
     const remote = remoteAll.filter(r => !isSideRow(r)); // интерактивы и диаграммы лежат в той же таблице, но это не хайлайты
@@ -3975,8 +4148,9 @@ async function openBook(id, newRec) {
   currentBookId = id;
   setBookTune(id); // режим буквиц и вид виньетки — этой книги
   cloudLoadPrefs(id); // и то же из облака, если там свежее (другое устройство)
-  // Демо-хайлайты тянем параллельно с открытием книги, а не после него.
-  const demoP = curated ? loadDemoHighlights(id) : null;
+  // Витрину (хайлайты и генерации владельца) тянем параллельно с открытием книги, а не после него.
+  demoSide = null;
+  const demoP = loadDemoHighlights(id);
   currentMeta = { title: rec.title, author: rec.author };
   currentPrompt = rec.customPrompt || '';
   updatePromptBadge();
@@ -4612,8 +4786,7 @@ function signupPromoHtml(reason) {
       <div class="signup-promo-icon">${ICON_SPARKLE}</div>
       <h2>Make it yours</h2>
       <p>${p}</p>
-      <button class="btn primary" onclick="authClick()">Sign in — it's free</button>
-      <div class="signup-promo-note">No password. We'll email you a one-tap link.</div>
+      ${authBoxHtml('Sign in')}
     </div>`;
 }
 
@@ -4653,6 +4826,7 @@ async function startLookup(text, para, cfiRange) {
   // анонимный вход недоступен/выключен в проекте — как и раньше, сразу sign up.
   if (!aiAvailable() && cloudConfigured()) {
     await ensureAnonSession();
+    if (note && sbUser) cloudUpsertNote(note); // сохранённый выше хайлайт ушёл, пока сессии ещё не было
   }
   if (!aiAvailable()) {
     setPanelBody(signupPromoHtml('new'), true);
@@ -4752,7 +4926,7 @@ async function sendChat(e) {
       res = await aiProxy({ action: 'chat', text, para, wide: info.wide, chapter: info.chapter, translation, messages: history,
         lang: settings.lang, title: currentMeta.title || '', author: currentMeta.author || '', extra: currentPrompt }, null, 90000);
       if (res.status === 402) { showPaywall('highlights'); throw new Error('Free limit reached'); }
-      if (res.status === 403 && sbUser && sbUser.is_anonymous) throw new Error('Sign in with email to continue the conversation.');
+      if (res.status === 403 && sbUser && sbUser.is_anonymous) throw Object.assign(new Error('Sign in with email to continue the conversation.'), { signin: true });
     }
     if (!res.ok) { let m = 'HTTP ' + res.status; try { m = (await res.json()).error.message; } catch (er) {} console.error('[chat] failed:', m); throw new Error(m); }
     let acc = '', buf = '';
@@ -4788,7 +4962,8 @@ async function sendChat(e) {
     if (note.id) saveNotePart(note, 'chat', note.chat.slice(-MAX_CHAT_STORED));
     if (shown()) {
       const live = $('chat-live');
-      if (live) { live.id = ''; live.className = 'chat-msg err'; live.textContent = 'Could not get an answer: ' + (err.message || err); }
+      if (live && err.signin) { live.id = ''; live.className = 'chat-msg signin'; live.innerHTML = `<div>Sign in to keep the conversation going — free, one step.</div>${authBoxHtml('Sign in')}`; }
+      else if (live) { live.id = ''; live.className = 'chat-msg err'; live.textContent = 'Could not get an answer: ' + (err.message || err); }
       if ($('chat-in')) $('chat-in').value = q; // вернём вопрос в поле, чтобы не набирать заново
     }
   } finally { chatBusy = false; const b = $('chat-send'); if (b) b.disabled = false; }
@@ -4820,7 +4995,7 @@ async function translate(text, gen, words, para, note) {
   console.log('translate: text =', JSON.stringify(text), '| para =', JSON.stringify((para || '').slice(0, 80)),
     '| lang =', settings.lang, '| readingFocus =', JSON.stringify(currentPrompt), '| ownKey =', !!settings.key);
   try {
-    let res;
+    let res, hlQuota = null;
     if (settings.key) {
       const sys = `You are an expert literary translator. Translate the text inside <text> tags into ${settings.lang}. Output ONLY the translation, no comments, tags or quotes.` + (isShort
         ? ` Since the text is a single word or short phrase: first line — the best translation as used in this context; then a new line in parentheses with the part of speech and 2–4 alternative meanings in ${settings.lang}, comma-separated.`
@@ -4842,6 +5017,8 @@ async function translate(text, gen, words, para, note) {
       });
     } else {
       res = await aiProxy({ action: 'translate', text, para, lang: settings.lang, short: isShort, extra: currentPrompt }, translateAbort.signal, 45000);
+      const hu = Number(res.headers.get('x-rm-hl-used')), hlim = Number(res.headers.get('x-rm-hl-limit'));
+      if (hu && hlim) { hlQuota = { used: hu, limit: hlim }; if (isRealUser()) { hlUsed = hu; hlLimit = hlim; } }
       if (res.status === 402) { limitReachedNote('trans-out'); showPaywall(); return; }
       // 403 от анонимной сессии — использован единственный бесплатный запрос. Полный
       // промо-экран продаёт sign up вместо мелкой ошибки внутри уже нарисованного скелета.
@@ -4885,6 +5062,7 @@ async function translate(text, gen, words, para, note) {
     const clean = stripEchoedInstruction(acc, currentPrompt);
     if (clean !== acc) { console.warn('translate: stripped echoed reader_instruction from output'); out.textContent = clean; }
     if (gen === selGeneration) saveNotePart(note, 'translation', clean);
+    if (hlQuota && gen === selGeneration) { const h = hlNudgeHtml(hlQuota.used, hlQuota.limit); if (h) out.insertAdjacentHTML('afterend', h); }
   } catch (err) {
     if (err.name === 'AbortError' || gen !== selGeneration) return;
     console.error('translate: failed —', err.name + ':', err.message);
@@ -4977,7 +5155,7 @@ async function requestIllustration(noteId) {
   console.log('requestIllustration: start, noteId =', noteId);
   const note = bookNotes.find(n => n.id === noteId);
   if (!note) { console.warn('requestIllustration: note not found in bookNotes'); return; }
-  if (!isRealUser()) { console.warn('requestIllustration: not signed in'); toast('Sign in with email to generate illustrations'); return; }
+  if (!isRealUser()) { console.warn('requestIllustration: not signed in'); openAuth('il', () => requestIllustration(noteId)); return; }
   const zone = $('illus-zone');
   if (!zone) console.warn('requestIllustration: #illus-zone not in DOM (panel closed/replaced?)');
   if (zone) zone.innerHTML = `<div class="ctx-pending"><span class="spinner"></span>Painting the scene… this can take up to a minute.</div>`;
@@ -5062,18 +5240,47 @@ async function generateCover(bookId, btn, customPrompt) {
 /* ════════════════════════ Highlights (сохранённые выделения) ════════════════════════ */
 let bookNotes = []; // заметки открытой книги, новые сверху
 
-/* Демо-хайлайты — обычные строки в облачной таблице highlights, оставленные владельцем
-   (ILLUSTRATOR_EMAIL) на книгах из каталога, но читаемые публично отдельной RLS-policy
-   (см. supabase/demo_highlights_policy.sql) — незалогиненный посетитель видит готовый
-   перевод/разбор/иллюстрацию без единого AI-вызова, это и есть "аха-момент" до sign up. */
+/* Витрина — обычные строки в облачной таблице highlights, оставленные аккаунтом владельца (doraby1@gmail.com) на
+   любой книге (каталог или тот же файл), но читаемые публично отдельной RLS-policy (см. supabase/demo_highlights_policy.sql).
+   Хайлайты видят все («Preview»), а генерации — иллюстрации, диаграммы, игры — только гости: это и есть
+   «аха-момент» до sign up, без единого AI-вызова. Вошедшему страница остаётся под свои генерации. */
+let demoSide = null; // { bookId, io: [], dg: [], il: [] } — генерации витрины открытой книги (в localStorage не пишутся)
 async function loadDemoHighlights(bookId) {
-  if (!sb || !isCuratedId(bookId)) return [];
+  if (!sb) return { notes: [], side: null };
   try {
     const { data, error } = await withTimeout(sb.from('highlights').select('*').eq('book_id', bookId), 8000, 'loading demo highlights');
     if (error) throw error;
-    const me = isRealUser() ? sbUser.id : null; // свои строки и так лежат в bookNotes
-    return (data || []).filter(r => !isSideRow(r) && (!me || r.user_id !== me)).map(r => Object.assign(rowToNote(r), { demo: true }));
-  } catch (e) { console.warn('loadDemoHighlights:', e.message || e); return []; }
+    const me = sbUser ? sbUser.id : null; // свои строки и так лежат в bookNotes и в списках вставок
+    const rows = (data || []).filter(r => !me || r.user_id !== me);
+    const notes = rows.filter(r => !isSideRow(r)).map(r => Object.assign(rowToNote(r), { demo: true }));
+    let side = null;
+    if (!isRealUser()) {
+      side = { bookId, io: [], dg: [], il: [] };
+      for (const key of ['io', 'dg', 'il']) {
+        const k = SIDE[key];
+        side[key] = rows.filter(r => r.lang === k.lang && r.web_html).map(r => Object.assign({ cfi: r.cfi_range, text: r.text || '', title: r.translation || '',
+          c: Number(r.created) || undefined, t: Number(r.updated || r.created), synced: true, demo: true }, k.fromRow(r)));
+      }
+    }
+    return { notes, side };
+  } catch (e) { console.warn('loadDemoHighlights:', e.message || e); return { notes: [], side: null }; }
+}
+function withDemoSide(key, bookId, list) {
+  if (!demoSide || demoSide.bookId !== bookId || !demoSide[key].length) return list;
+  const have = new Set(list.map(x => x.cfi));
+  return list.concat(demoSide[key].filter(x => !have.has(x.cfi)));
+}
+function dropDemoSide() { // гость вошёл — убираем генерации витрины со страниц открытой книги
+  const d = demoSide; demoSide = null;
+  if (!d || !rendition) return;
+  try {
+    for (const key of ['io', 'dg', 'il']) for (const rec of d[key]) for (const c of rendition.getContents()) {
+      const el = c.document && c.document.querySelector(`[${RAIL[key].attr}="${CSS.escape(rec.cfi)}"]`); if (el) el.remove();
+    }
+    refreshAllHighlights();
+  } catch (e) { console.warn('dropDemoSide:', e.message || e); }
+  if (MEDIA_VIEWS.includes(vzOwner)) { const cur = vzOwner === 'io-view' ? currentInteractive : panelMediaRec; if (cur && cur.demo) vzAfterDelete(); }
+  renderNotesList(); updateRail();
 }
 async function loadNotes(bookId) {
   bookNotes = (await dbAll('notes')).filter(n => n.bookId === bookId).sort((a, b) => b.created - a.created);
@@ -5083,12 +5290,17 @@ async function loadNotes(bookId) {
    пока rendition.display() всё ещё ждал загрузки notes). Подтягиваем и подсвечиваем
    демо-хайлайты уже post-factum, когда книга и так на экране. */
 async function applyDemoHighlights(bookId, demoP) {
-  const demo = await demoP;
-  if (currentBookId !== bookId || !demo.length) return; // книгу успели закрыть/сменить
+  const { notes: demo, side } = await demoP;
+  if (currentBookId !== bookId) return; // книгу успели закрыть/сменить
   const ownIds = new Set(bookNotes.map(n => n.id));
   let added = false;
   for (const d of demo) {
     if (!ownIds.has(d.id)) { bookNotes.push(d); addHighlight(d); added = true; }
+  }
+  if (side && !isRealUser() && (side.io.length || side.dg.length || side.il.length)) {
+    demoSide = side;
+    try { rendition.getContents().forEach(c => { injectInteractives(c); injectDiagrams(c); injectPageIllustrations(c); }); refreshAllHighlights(); } catch (e) {}
+    added = true; updateRail(); autoOpenPageMedia();
   }
   if (added) renderNotesList();
 }
@@ -5229,21 +5441,23 @@ const MAX_DIAGRAMS_PER_BOOK = 20;
 let isPro = false, proCheckedAt = 0, diagramBusy = false, mermaidP = null;
 // Бесплатный лимит генераций — один общий счётчик на иллюстрации, диаграммы и интерактивы (сервер: image_quota).
 let freeUsed = 0, freeLimit = 3;
+let hlUsed = 0, hlLimit = 10; // хайлайты с AI бесплатного аккаунта за месяц (сервер: usage_quota, kind 'hl')
 const freeLeft = () => isPro ? Infinity : Math.max(0, freeLimit - freeUsed);
 // Gate before a request: only when the status is already known; otherwise the server decides (402).
 function generationBlocked() { return !isPro && proCheckedAt && freeLeft() <= 0; }
 // After a successful generation — re-read the counter from the server (and print it to the console).
-function afterGeneration() { proCheckedAt = 0; refreshPro(); }
+function afterGeneration() { proCheckedAt = 0; refreshPro().then(genNudge); }
 
 let toolStripShown = false;
 function syncToolStrip() { // полоса инструментов над текстом занимает место → при появлении/исчезновении пересчитываем страницы
-  const signedIn = !!(sb && isRealUser());
-  $('illustrate-btn').classList.toggle('show', signedIn);
-  for (const id of ['diagram-btn', 'interactive-btn']) {
-    const b = $(id), locked = !!(signedIn && generationBlocked());
-    b.classList.toggle('show', signedIn);
-    b.classList.toggle('locked', locked);
-    b.title = (id === 'diagram-btn' ? 'Diagram of this page' : 'Game for this page') + (locked ? ' — Upgrade to Premium' : '');
+  // Видна всем (и гостю — чтобы знали, что есть игры, диаграммы и иллюстрации); гостю и без бесплатных — приглушена.
+  const signedIn = !!(sb && isRealUser()), avail = cloudConfigured();
+  const TOOL_TITLE = { 'diagram-btn': 'Diagram of this page', 'interactive-btn': 'Game for this page', 'illustrate-btn': 'Illustrate this page' };
+  for (const id of Object.keys(TOOL_TITLE)) {
+    const b = $(id), locked = !signedIn || generationBlocked();
+    b.classList.toggle('show', avail || signedIn);
+    b.classList.toggle('locked', locked && !b.classList.contains('has'));
+    b.title = TOOL_TITLE[id] + (!signedIn ? ' — sign in' : locked ? ' — Upgrade to Premium' : !isPro && proCheckedAt ? ` — ${freeLeft()} of ${freeLimit} free this month` : '');
   }
   const shown = !!document.querySelector('#page-tools .tool-btn.pro, #page-tools .tool-btn.show');
   if (shown !== toolStripShown) { toolStripShown = shown; setTimeout(() => safeResize(), 60); }
@@ -5252,7 +5466,7 @@ function syncToolStrip() { // полоса инструментов над те�
 }
 async function refreshPro() {
   const btn = $('diagram-btn');
-  if (!sb || !isRealUser()) { isPro = false; btn.classList.remove('pro'); $('interactive-btn').classList.remove('pro'); syncToolStrip(); return; }
+  if (!sb || !isRealUser()) { isPro = false; btn.classList.remove('pro'); $('interactive-btn').classList.remove('pro'); syncToolStrip(); renderAccount(); return; }
   syncToolStrip();
   if (Date.now() - proCheckedAt < 5 * 60 * 1000) return; // не чаще раза в 5 минут
   proCheckedAt = Date.now();
@@ -5263,12 +5477,15 @@ async function refreshPro() {
     isPro = !!me.pro;
     if (typeof me.used === 'number') freeUsed = me.used;
     if (typeof me.limit === 'number') freeLimit = me.limit;
+    if (typeof me.hlUsed === 'number') hlUsed = me.hlUsed;
+    if (typeof me.hlLimit === 'number') hlLimit = me.hlLimit;
     console.log(`[Reymont] subscription: ${isPro ? 'Premium — no limits' : 'Free'} · generations used: ${freeUsed}` +
       (isPro ? '' : ` of ${freeLimit} (left ${freeLeft()})`) + ` · ${sbUser && sbUser.email || ''}`);
   } catch (e) { console.warn('refreshPro:', e.message || e); isPro = false; proCheckedAt = 0; }
   btn.classList.toggle('pro', isPro);
   $('interactive-btn').classList.toggle('pro', isPro);
   syncToolStrip();
+  renderAccount();
   if (isPro) showDbgFab(); // подписчикам (новые функции) кнопка отладки видна сразу
 }
 function loadMermaid() {
@@ -5481,7 +5698,8 @@ $('dfs-body').addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault
   window.addEventListener('pointerup', () => { drag = null; body.classList.remove('dragging'); });
 })();
 function loadDiagrams(bookId) {
-  try { return JSON.parse(localStorage.getItem(LS.diagrams(bookId))) || []; } catch (e) { return []; }
+  let l; try { l = JSON.parse(localStorage.getItem(LS.diagrams(bookId))) || []; } catch (e) { l = []; }
+  return withDemoSide('dg', bookId, l);
 }
 function injectDiagrams(contents) {
   if (!contents || !contents.document || !currentBookId) return;
@@ -5521,10 +5739,11 @@ function withCsp(html, lib) {
   return '<!doctype html><html><head>' + head + '<meta charset="utf-8"></head><body>' + html + '</body></html>';
 }
 function loadInteractives(bookId) {
-  try { return JSON.parse(localStorage.getItem(LS.interactives(bookId))) || []; } catch (e) { return []; }
+  let l; try { l = JSON.parse(localStorage.getItem(LS.interactives(bookId))) || []; } catch (e) { l = []; }
+  return withDemoSide('io', bookId, l);
 }
 function saveInteractive(bookId, rec) {
-  let list = loadInteractives(bookId).filter(x => x.cfi !== rec.cfi);
+  let list = loadInteractives(bookId).filter(x => x.cfi !== rec.cfi && !x.demo);
   list.push(rec);
   list = list.slice(-MAX_INTERACTIVES_PER_BOOK);
   for (;;) { // не влезло в localStorage — выкидываем самые старые, пока не поместится
@@ -5572,7 +5791,7 @@ function sideToRow(k, bookId, rec) {
     lang: k.lang, translation: (rec.title || '').slice(0, 120), wiki_html: '', web_html: k.data(rec), img_html: '', illustration: '', created: rec.c || t, updated: t }, k.toRow(rec));
 }
 function writeSide(k, bookId, list) {
-  list = list.slice(-k.max());
+  list = list.filter(x => !x.demo).slice(-k.max()); // витрина владельца не сохраняется как своя
   for (;;) {
     try { localStorage.setItem(k.lsKey(bookId), JSON.stringify(list)); return; }
     catch (e) { if (list.length <= 1) return; list.shift(); }
@@ -5613,7 +5832,7 @@ async function syncSide(k, remoteAll) { // remoteAll — все строки hig
     for (const bookId of books) {
       const rrows = byBook.get(bookId) || [];
       const rmap = new Map(rrows.map(r => [r.cfi_range, r]));
-      const list = k.load(bookId);
+      const list = k.load(bookId).filter(x => !x.demo);
       const lmap = new Map(list.map(x => [x.cfi, x]));
       const fromRow = r => Object.assign({ cfi: r.cfi_range, text: r.text || '', title: r.translation || '', c: Number(r.created) || undefined, t: Number(r.updated || r.created), synced: true }, k.fromRow(r));
       const next = [];
@@ -5805,7 +6024,7 @@ window.addEventListener('message', e => {
 function showInteractiveInPanel(rec, notice) {
   currentInteractive = rec;
   vzShow('io-view', `${notice ? `<div class="io-notice">${esc(notice)}</div>` : ''}<iframe id="interactive-frame" sandbox="allow-scripts" title="Game"></iframe>`
-    + vzBar(vzRedraw("openFeedback('io')") + vzFullscreen(), rec.title)); // как у диаграммы и иллюстрации: одна кнопка «перерисовать»
+    + vzBar((rec.demo ? '' : vzRedraw("openFeedback('io')")) + vzFullscreen(), rec.title, rec.demo)); // как у диаграммы и иллюстрации: одна кнопка «перерисовать»
   ensureVisualTitle('io', rec);
   const frame = $('interactive-frame');
   ioContentH = 0; requestAnimationFrame(ioFit);
@@ -5867,7 +6086,8 @@ function submitFeedback() {
 const MAX_ILLUSTRATIONS_PER_BOOK = 20;
 let illusBusy = false;
 function loadIllustrations(bookId) {
-  try { return JSON.parse(localStorage.getItem(LS.illustrations(bookId))) || []; } catch (e) { return []; }
+  let l; try { l = JSON.parse(localStorage.getItem(LS.illustrations(bookId))) || []; } catch (e) { l = []; }
+  return withDemoSide('il', bookId, l);
 }
 function placePageIllustration(contents, rec) {
   const doc = contents.document, attr = 'data-reymont-pgillus';
@@ -5900,7 +6120,7 @@ async function makeIllustration(feedback) {
   console.log(`[illustrate] click: style=${getIllusStyle()} busy=${illusBusy} book=${currentBookId || '—'}` + (redraw ? ` feedback=${JSON.stringify(feedback)}` : ''));
   if (illusBusy) { console.warn('[illustrate] stopped: previous illustration is still being painted'); toast('Still painting the previous illustration…'); return; }
   if (!rendition || !currentBookId) { console.warn('[illustrate] stopped: no book open'); return; }
-  if (!isRealUser()) { console.warn('[illustrate] stopped: not signed in with email'); toast('Sign in with email to generate illustrations'); return; }
+  if (!isRealUser()) { console.warn('[illustrate] stopped: not signed in with email'); openAuth('il', () => makeIllustration(feedback)); return; }
   const contents = rendition.getContents()[0], loc = rendition.currentLocation();
   const text = currentPageText().slice(0, 3000);
   if (!contents || !loc || !loc.start || text.length < 80) { console.warn(`[illustrate] stopped: not enough text on this page (${text.length} chars)`); toast('Not enough text on this page'); return; }
@@ -6127,9 +6347,9 @@ function vzSet(html, owner) {
   updateRail();
 }
 function vzHide() { vzOwner = null; const z = $('panel-visual'); if (z) { z.innerHTML = ''; z.className = ''; } $('panel').classList.remove('vz-on'); }
-function vzBar(extra, title) { // под визуалом: слева короткое название, справа кнопки
-  return `<div class="vz-bar"><span class="vz-title" id="vz-title">${esc(title || '')}</span>${extra || ''}`
-    + `<button class="btn" onclick="deletePanelItem()" title="Delete" aria-label="Delete">${ICON_TRASH}</button></div>`;
+function vzBar(extra, title, demo) { // под визуалом: слева короткое название, справа кнопки; у витрины — метка вместо корзины
+  return `<div class="vz-bar"><span class="vz-title" id="vz-title">${demo ? '<span class="ni-demo-badge">Preview</span> ' : ''}${esc(title || '')}</span>${extra || ''}`
+    + (demo ? '' : `<button class="btn" onclick="deletePanelItem()" title="Delete" aria-label="Delete">${ICON_TRASH}</button>`) + `</div>`;
 }
 function vzShow(owner, html) { // показать визуал; на телефоне панель отдаётся ему целиком
   panelShowingList = false;
@@ -6176,10 +6396,17 @@ function vzFullscreenOpen() { // диаграмма и картинка — в �
 function vzTilesHtml() {
   const tile = k => `<button class="rail-tile" id="rail-${k}" onclick="railClick('${k}')"></button>`;
   const signedIn = !!(sb && isRealUser());
-  return `<div class="ph-tiles">${tile('dg')}${tile('io')}${tile('il')}</div>
-    ${signedIn ? '' : '<div class="ph-note"><a onclick="authClick()">Sign in</a> to create diagrams, games and illustrations.</div>'}`;
+  let note = '';
+  if (!signedIn && cloudConfigured()) note = `<div class="ph-auth"><div class="ph-note">Create diagrams, games and illustrations for any page — sign in, 3 free every month.</div>${authBoxHtml('Sign in')}</div>`;
+  else if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left this month · <a onclick="showPaywall('more')">Unlimited with Premium</a></div>`;
+  return `<div class="ph-tiles">${tile('dg')}${tile('io')}${tile('il')}</div>${note}`;
 }
-function vzTiles() { vzSet(vzTilesHtml(), 'tiles'); renderRail(); }
+let vzTilesLast = '';
+function vzTiles() { // перерисовываем, только если что-то поменялось — иначе синк/рефреш стёр бы набранный e-mail
+  const h = vzTilesHtml();
+  if (vzOwner === 'tiles' && h === vzTilesLast && $('panel-visual').innerHTML) { renderRail(); return; }
+  vzTilesLast = h; vzSet(h, 'tiles'); renderRail();
+}
 function vzClose() { // ✕ визуала: на десктопе — назад к плиткам (и сама эта вставка больше не откроется на странице)
   const k = shownMediaKey(); if (k) railDismissed = k;
   if (isSplit()) vzTiles();
@@ -6197,7 +6424,7 @@ function panelHome() { // низ панели «по умолчанию» — п
   openPanel(false);
 }
 function renderRail() {
-  const recs = pageInsertRecs(), locked = generationBlocked(), open = $('panel').classList.contains('open');
+  const recs = pageInsertRecs(), locked = generationBlocked() || !(sb && isRealUser()), open = $('panel').classList.contains('open');
   for (const k of Object.keys(RAIL)) {
     const r = RAIL[k], rec = recs[k], busy = r.busy(), tb = $(TOOL_BTN[k]);
     if (tb) tb.classList.toggle('has', !!rec); // иконка сверху (телефон): тоже открывает готовое
@@ -6215,7 +6442,7 @@ function renderRail() {
     el.classList.toggle('locked', !rec && !busy && locked);
     el.classList.toggle('active', !!shown);
     el.title = busy ? `${r.label}: working…` : rec ? `Open the ${r.label.toLowerCase()} of this page`
-      : `Create a ${r.label.toLowerCase()} for this page` + (!rec && locked ? ' — Upgrade to Premium' : '');
+      : `Create a ${r.label.toLowerCase()} for this page` + (!rec && locked ? (isRealUser() ? ' — Upgrade to Premium' : ' — sign in') : '');
   }
 }
 /* Десктоп: если у видимой страницы есть диаграмма, игра или иллюстрация — сразу показываем её в панели вместо плиток;
@@ -6245,13 +6472,15 @@ function autoOpenPageMedia() {
   openPageMedia(kinds[0], recs[kinds[0]]);
 }
 function deletePanelItem() { // корзина в полосе визуала — удаляет то, что сейчас показано
+  const cur = vzOwner === 'io-view' ? currentInteractive : panelMediaRec;
+  if (cur && cur.demo) return; // витрина — не своё
   if (vzOwner === 'dg-view') deleteDiagram(panelMediaRec);
   else if (vzOwner === 'il-view') deletePageIllustration(panelMediaRec);
   else deleteInteractive();
 }
 function railClick(k) {
   const rec = pageInsertRecs()[k];
-  if (!rec && !(sb && isRealUser())) { authClick(); return; }
+  if (!rec && !(sb && isRealUser())) { openAuth(k, () => railClick(k)); return; }
   if (rec) { openPageMedia(k, rec); return; }
   if (k === 'dg') makeDiagram();
   else if (k === 'io') makeInteractive();
@@ -6260,7 +6489,7 @@ function railClick(k) {
 function showDiagramInPanel(d) {
   panelMediaRec = d;
   vzShow('dg-view', `<div class="pv-media">${d.svg}</div>`
-    + vzBar(vzRedraw("openFeedback('dg')") + vzFullscreen(), d.title));
+    + vzBar((d.demo ? '' : vzRedraw("openFeedback('dg')")) + vzFullscreen(), d.title, d.demo));
   ensureVisualTitle('dg', d);
   const svg = $('panel-visual').querySelector('.pv-media svg'); // Mermaid задаёт естественную ширину — растягиваем на всю панель
   if (svg) { svg.style.maxWidth = '100%'; svg.setAttribute('width', '100%'); svg.removeAttribute('height'); }
@@ -6268,7 +6497,7 @@ function showDiagramInPanel(d) {
 function showIllustrationInPanel(rec) {
   panelMediaRec = rec;
   vzShow('il-view', `<div class="pv-media"><img src="${esc(rec.url)}" alt=""></div>`
-    + vzBar(vzRedraw("openFeedback('il')") + vzFullscreen(), rec.title));
+    + vzBar((rec.demo ? '' : vzRedraw("openFeedback('il')")) + vzFullscreen(), rec.title, rec.demo));
   ensureVisualTitle('il', rec);
 }
 function interactiveElapsed() { return Math.round((Date.now() - interactiveStartedAt) / 1000); }
@@ -6320,7 +6549,7 @@ async function buildInteractive(action, cfi, text, prevRec, feedback) {
     console.log(`[interactive] ${action} → page ${text.length} chars` + (improving ? `, current code ${prevRec.html.length} chars, feedback ${JSON.stringify(feedback)}` : ''));
     const res = await aiProxy(payload, null, 170000); // Claude с длинным ответом может думать дольше минуты
     if (res.status === 402) { freeUsed = freeLimit; syncToolStrip(); if (vzOwner === token) vzAfterDelete(); showPaywall('generations'); return; }
-    if (res.status === 403) { if (vzOwner === token) vzAfterDelete(); toast('Sign in with email to generate diagrams'); return; }
+    if (res.status === 403) { if (vzOwner === token) vzAfterDelete(); openAuth('io'); return; }
     if (!res.ok) {
       let m = 'HTTP ' + res.status; try { m = (await res.json()).error.message; } catch (e) {}
       console.error(`[interactive] ${action} failed: HTTP ${res.status} — ${m}`);
@@ -6419,7 +6648,7 @@ async function makeDiagram(feedback) {
     const res = await aiProxy({ action: 'diagram', text, lang: settings.lang, feedback,
       title: currentMeta.title || '', author: currentMeta.author || '', goal: currentPrompt }, null, 45000);
     if (res.status === 402) { freeUsed = freeLimit; syncToolStrip(); showPaywall('generations'); return; }
-    if (res.status === 403) { toast('Sign in with email to generate diagrams'); return; }
+    if (res.status === 403) { openAuth('dg'); return; }
     if (!res.ok) { let m = 'HTTP ' + res.status; try { m = (await res.json()).error.message; } catch (e) {} throw new Error(m); }
     const { code } = await res.json();
     afterGeneration();
@@ -6582,16 +6811,16 @@ function notesListHtml() {
   const items = [
     ...ios.map(r => ({ at: itemCreated(r), html: `
     <div class="note-item io-item" data-cfi="${esc(r.cfi)}" title="Open this game and go to its page">
-      <div class="ni-text ni-io"><span>✦ ${esc(r.title || 'Game')}</span>${pageTag(r.cfi)}</div>${snip(r.text, 90)}
+      <div class="ni-text ni-io"><span>${r.demo ? '<span class="ni-demo-badge">Preview</span> ' : ''}✦ ${esc(r.title || 'Game')}</span>${pageTag(r.cfi)}</div>${snip(r.text, 90)}
     </div>` })),
     ...dgs.map(d => ({ at: itemCreated(d), html: `
     <div class="note-item dg-item" data-cfi="${esc(d.cfi)}" title="Open this diagram and go to its page">
-      <div class="ni-text ni-io"><span>◇ ${esc(d.title || 'Diagram')}</span>${pageTag(d.cfi)}</div>${snip(d.text, 90)}
+      <div class="ni-text ni-io"><span>${d.demo ? '<span class="ni-demo-badge">Preview</span> ' : ''}◇ ${esc(d.title || 'Diagram')}</span>${pageTag(d.cfi)}</div>${snip(d.text, 90)}
     </div>` })),
     ...ils.map(d => ({ at: itemCreated(d), html: `
     <div class="note-item il-item" data-cfi="${esc(d.cfi)}" title="Go to this illustration">
       <img src="${esc(d.url)}" alt="" loading="lazy">
-      <div style="flex:1;min-width:0"><div class="ni-text ni-io"><span>▣ ${esc(d.title || 'Illustration')}</span>${pageTag(d.cfi)}</div>${snip(d.text, 80)}</div>
+      <div style="flex:1;min-width:0"><div class="ni-text ni-io"><span>${d.demo ? '<span class="ni-demo-badge">Preview</span> ' : ''}▣ ${esc(d.title || 'Illustration')}</span>${pageTag(d.cfi)}</div>${snip(d.text, 80)}</div>
     </div>` })),
     ...bookNotes.map(n => ({ at: Number(n.created || 0), html: `
     <div class="note-item" data-id="${n.id}">
@@ -6688,6 +6917,7 @@ function openSettings(openSignIn) {
   renderStylePicker();
   $('in-key').value = settings.key;
   $('in-lang').value = settings.lang;
+  renderAccount();
   $('overlay').classList.add('open');
   if (openSignIn) authClick();
 }

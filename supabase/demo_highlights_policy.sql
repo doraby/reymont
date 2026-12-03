@@ -1,9 +1,10 @@
--- Демо-хайлайты на книгах каталога (book_id 'curated-*'), оставленные аккаунтом владельца,
--- читаются всеми — и незалогиненными (роль anon), и анонимными/обычными сессиями.
--- Клиент (loadDemoHighlights в index.html) выбирает highlights по book_id и помечает
--- чужие строки как demo: «Preview», без чата и удаления.
+-- Витрина для гостей: ВСЕ хайлайты и генерации (иллюстрации, диаграммы, игры — «боковые» строки той же таблицы
+-- highlights, см. isSideRow в index.html) аккаунта владельца читаются всеми — и незалогиненными (роль anon),
+-- и анонимными/обычными сессиями, на любой книге с тем же id (каталог или тот же файл).
+-- Клиент (loadDemoHighlights в index.html) выбирает строки по book_id и помечает чужие как demo: хайлайты —
+-- «Preview», без чата и удаления; генерации показывает только гостям (у вошедших страница остаётся под свою).
 --
--- Чтобы показать хайлайты другого аккаунта, поменяйте e-mail ниже и выполните файл заново.
+-- Чтобы показать строки другого аккаунта, поменяйте e-mail ниже и выполните файл заново.
 
 create or replace function public.demo_highlights_owner()
 returns uuid
@@ -21,4 +22,4 @@ grant execute on function public.demo_highlights_owner() to anon, authenticated;
 drop policy if exists "demo highlights are public" on public.highlights;
 create policy "demo highlights are public" on public.highlights
   for select to anon, authenticated
-  using (book_id like 'curated-%' and user_id = public.demo_highlights_owner());
+  using (user_id = public.demo_highlights_owner());
