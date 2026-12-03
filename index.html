@@ -1201,7 +1201,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.254</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.255</div>
   </div>
 </div>
 
@@ -1344,7 +1344,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.254'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.255'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4192,7 +4192,7 @@ function displaySafe(target) {
   return Promise.race([rendition.display(target), failed]).finally(() => { try { rendition.off('displayerror', off); } catch (e) {} });
 }
 /* Уголок обложки: нижний катет PC_W, правый — PC_H листа; загнутый угол — отражение угла листа через сгиб. */
-const PC_W = 150, PC_H = 0.8;
+const PC_W = 110, PC_H = 0.8; // уже 100 — стрелка › выходит из-под сгиба
 function pageCurlLayout() {
   const btn = $('page-curl'), wrap = $('viewer-wrap'); if (!btn || !wrap || !wrap.clientHeight) return;
   const W = PC_W, H = Math.round(wrap.clientHeight * PC_H), k = 2 / (1 / (W * W) + 1 / (H * H));
