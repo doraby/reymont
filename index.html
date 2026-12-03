@@ -126,10 +126,10 @@
   #title-bg.on { opacity: 1; }
   #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } /* лист сменил размер (выехала панель) — узор обрезается, не сжимается, потом перерисовывается */
   #viewer-wrap.on-title #page-corner { visibility: hidden; }
-  /* Обложка: отогнутый уголок листа — зовёт перелистнуть. Сгиб — длинная гипотенуза: снизу короткий катет (90px),
-     по правому краю длинный (260px). Под сгибом — следующая страница (цвет бумаги темы); загнутый угол
+  /* Обложка: отогнутый уголок листа — зовёт перелистнуть. Сгиб — длинная гипотенуза: снизу короткий катет,
+     по правому краю длинный, выше середины — под сгибом открывается наша стрелка › (она поверх уголка). Размеры — pageCurlLayout(). Под сгибом — следующая страница (цвет бумаги темы); загнутый угол
      (оборот листа) лежит на обложке, его отражение через сгиб, с тенью. Без анимации. Кликается только сам уголок. */
-  #page-curl { display: none; position: absolute; right: 0; bottom: 0; z-index: 6; width: 166px; height: 260px; padding: 0; border: 0;
+  #page-curl { display: none; position: absolute; right: 0; bottom: 0; z-index: 4; padding: 0; border: 0;
     background: none; pointer-events: none; color: var(--accent); --sheet: var(--bg); -webkit-tap-highlight-color: transparent; }
   :root[data-theme="paper"] #page-curl { --sheet: #FFFFFF; }
   #viewer-wrap.at-title #page-curl { display: block; }
@@ -991,10 +991,9 @@
         <div id="viewer"></div>
         <button id="nav-prev" class="nav-btn" aria-label="Previous page">‹</button>
         <button id="nav-next" class="nav-btn" aria-label="Next page">›</button>
-        <button id="page-curl" onclick="rendition && rendition.next()" title="Turn the page" aria-label="Turn the page"><svg viewBox="0 0 166 260" aria-hidden="true">
-          <defs><linearGradient id="pc-grad" x1="166" y1="260" x2="5" y2="204" gradientUnits="userSpaceOnUse"><stop class="pc-g0" offset="0"/><stop class="pc-g1" offset="1"/></linearGradient></defs>
-          <polygon class="pc-under" points="166,0 166,260 76,260"/>
-          <polygon class="pc-flap" points="166,0 5.3,204.4 76,260" fill="url(#pc-grad)"/>
+        <button id="page-curl" onclick="rendition && rendition.next()" title="Turn the page" aria-label="Turn the page"><svg aria-hidden="true">
+          <defs><linearGradient id="pc-grad" gradientUnits="userSpaceOnUse"><stop class="pc-g0" offset="0"/><stop class="pc-g1" offset="1"/></linearGradient></defs>
+          <polygon class="pc-under"/><polygon class="pc-flap" fill="url(#pc-grad)"/>
         </svg></button>
         <div id="hint" class="hide">Select any phrase to get an illustrated explanation</div>
         <div id="page-corner" role="button" tabindex="0" title="Contents" aria-label="Contents" onclick="toggleToc(true)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleToc(true); }"></div>
@@ -1199,7 +1198,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.252</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.253</div>
   </div>
 </div>
 
@@ -1342,7 +1341,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.252'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.253'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2841,7 +2840,7 @@ async function titleBgGrow(el, styleId, spec, mine) {
 }
 let titleBgResizeT = 0;
 // Лист меняет размер не только с окном: выехала/уехала панель, потянули её край — перерисовываем фон под новый размер.
-if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition && rendition.manager) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); })
+if (window.ResizeObserver) new ResizeObserver(() => { pageCurlLayout(); clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition && rendition.manager) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); })
   .observe(document.getElementById('title-bg') || document.body);
 addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); });
 /* Заставка открытия книги: пока книга грузится и раскладывается, на листе прорастает буквица названия (та же, что потом
@@ -4189,6 +4188,20 @@ function displaySafe(target) {
   });
   return Promise.race([rendition.display(target), failed]).finally(() => { try { rendition.off('displayerror', off); } catch (e) {} });
 }
+/* Уголок обложки: нижний катет PC_W, правый — PC_H листа; загнутый угол — отражение угла листа через сгиб. */
+const PC_W = 150, PC_H = 0.8;
+function pageCurlLayout() {
+  const btn = $('page-curl'), wrap = $('viewer-wrap'); if (!btn || !wrap || !wrap.clientHeight) return;
+  const W = PC_W, H = Math.round(wrap.clientHeight * PC_H), k = 2 / (1 / (W * W) + 1 / (H * H));
+  const fx = W - k / W, fy = H - k / H, X = Math.ceil(-fx) + 8; // отражённый угол уходит влево за катет — запас под него
+  const svg = btn.querySelector('svg'), P = (x, y) => (x + X).toFixed(1) + ',' + y.toFixed(1);
+  btn.style.width = (W + X) + 'px'; btn.style.height = H + 'px';
+  svg.setAttribute('viewBox', `0 0 ${W + X} ${H}`);
+  btn.querySelector('.pc-under').setAttribute('points', [P(W, 0), P(W, H), P(0, H)].join(' '));
+  btn.querySelector('.pc-flap').setAttribute('points', [P(W, 0), P(fx, fy), P(0, H)].join(' '));
+  const g = btn.querySelector('linearGradient');
+  g.setAttribute('x1', W + X); g.setAttribute('y1', H); g.setAttribute('x2', fx + X); g.setAttribute('y2', fy);
+}
 function inFirstSection(cfi) { try { const f = book.spine.first(), sec = book.spine.get(cfi); return !!(f && sec && sec.index === f.index); } catch (e) { return false; } }
 function chapterHrefOf(cfi) { try { const sec = book.spine.get(cfi); return sec ? sec.href : null; } catch (e) { return null; } }
 async function openBook(id, newRec, opts) {
@@ -4307,6 +4320,7 @@ async function openBook(id, newRec, opts) {
     const loc = normLoc(rawLoc); // место без вставок: так же, как у локаций и сохранённых мест
     titleBgUpdate(isTitleLoc(loc)); // фон титула во весь лист — только на титуле
     $('viewer-wrap').classList.toggle('at-title', isTitleLoc(loc)); // уголок «перелистни» — на обложке
+    if (isTitleLoc(loc)) pageCurlLayout();
     if (coverHold && !isTitleLoc(loc)) coverHold = false; // обложку перелистнули — дальше с панелью (syncSplit ниже)
     insTapsSoon(); // кнопки-двойники иконок вставок — на новой странице
     logPosition(persistPos ? 'relocated' : 'relocated (restoring — not saved)', loc);
