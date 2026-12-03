@@ -10,17 +10,16 @@ const ILLUSTRATIONS_BUCKET = "illustrations";
 const CURATED_BOOK_IDS = new Set(["curated-chlopi", "curated-propaganda", "curated-crystallizing"]);
 // Бесплатные лимиты — счётчики в таблице usage_quota (supabase/usage_quota.sql), не число строк:
 // удаление хайлайтов или генераций лимит не возвращает. У Premium (pro_users) лимитов нет и счётчики не растут.
-// Генерации (иллюстрации, обложки, диаграммы, интерактивы) — один общий счётчик на календарный месяц (UTC).
+// Генерации (иллюстрации, обложки, диаграммы, интерактивы) — один общий счётчик на всё время (period "all").
 // Куратор каталога — без лимита.
 const IMAGE_QUOTA_LIMIT = 3;
-// Хайлайты с AI (перевод/разбор) у бесплатного аккаунта — в месяц.
-const FREE_HIGHLIGHTS = 10;
-// Сколько хайлайтов с AI можно сделать без входа по e-mail (анонимная сессия, всего; держим в синхроне с index.html).
-const ANON_FREE_HIGHLIGHTS = 5;
-// Новая анонимная сессия (очистили хранилище) снова дала бы 5 — поэтому ещё и общий дневной лимит на IP.
-const ANON_IP_DAILY = 20;
-const monthKey = () => new Date().toISOString().slice(0, 7); // 2026-12
-const dayKey = () => new Date().toISOString().slice(0, 10);
+// Текстовые объяснения (перевод/разбор хайлайта, чат) у бесплатного аккаунта — в день (UTC).
+const FREE_HIGHLIGHTS = 5;
+// Сколько объяснений можно получить без входа по e-mail (анонимная сессия, всего; держим в синхроне с index.html).
+const ANON_FREE_HIGHLIGHTS = 3;
+// Новая анонимная сессия (очистили хранилище) снова дала бы 3 — поэтому ещё и общий дневной лимит на IP.
+const ANON_IP_DAILY = 10;
+const dayKey = () => new Date().toISOString().slice(0, 10); // 2026-12-03
 async function getUsage(subject: string, kind: string, period: string): Promise<number> {
   const { data, error } = await storageAdmin().from("usage_quota").select("count")
     .eq("subject", subject).eq("kind", kind).eq("period", period).maybeSingle();
@@ -33,9 +32,13 @@ async function bumpUsage(subject: string, kind: string, period: string) {
     .upsert({ subject, kind, period, count: used + 1, updated_at: new Date().toISOString() });
   if (error) console.error("usage_quota upsert failed:", error.message);
 }
-const getQuotaUsed = (userId: string) => getUsage(userId, "gen", monthKey());
+// Генерации до usage_quota считала таблица image_quota (тоже за всё время) — они входят в общий счёт.
+async function getQuotaUsed(userId: string): Promise<number> {
+  const { data } = await storageAdmin().from("image_quota").select("count").eq("user_id", userId).maybeSingle();
+  return (data?.count ?? 0) + (await getUsage(userId, "gen", "all"));
+}
 // Счётчик растёт только после успешной генерации — деньги уже потрачены.
-const bumpQuota = (userId: string) => bumpUsage(userId, "gen", monthKey());
+const bumpQuota = (userId: string) => bumpUsage(userId, "gen", "all");
 // IP анонимного читателя — только хешем (сам адрес не храним).
 async function ipSubject(req: Request): Promise<string> {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "";
@@ -360,13 +363,13 @@ Deno.serve(async (req) => {
     const used = await getQuotaUsed(user.id);
     if (body.action === "me") {
       const anon = !!user.is_anonymous;
-      const hlUsed = pro ? 0 : await getUsage(user.id, "hl", anon ? "anon" : monthKey());
-      return json({ pro: !!pro, anon, used, limit: IMAGE_QUOTA_LIMIT, period: monthKey(),
+      const hlUsed = pro ? 0 : await getUsage(user.id, "hl", anon ? "anon" : dayKey());
+      return json({ pro: !!pro, anon, used, limit: IMAGE_QUOTA_LIMIT,
         hlUsed, hlLimit: anon ? ANON_FREE_HIGHLIGHTS : FREE_HIGHLIGHTS }, 200, cors);
     }
     if (!pro) {
       if (user.is_anonymous) return err("Sign in with email to generate diagrams", 403, cors);
-      if (used >= IMAGE_QUOTA_LIMIT) return err(`You’ve used this month’s ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
+      if (used >= IMAGE_QUOTA_LIMIT) return err(`You’ve used your ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
     }
     const countIt = async () => { if (!pro) await bumpQuota(user.id); };
 
@@ -557,7 +560,7 @@ Deno.serve(async (req) => {
     const { data: proRow } = await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
     const countsToQuota = !isCurated && !proRow;
     if (countsToQuota && (await getQuotaUsed(user.id)) >= IMAGE_QUOTA_LIMIT) {
-      return err(`You’ve used this month’s ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
+      return err(`You’ve used your ${IMAGE_QUOTA_LIMIT} free generations`, 402, cors);
     }
     const title = String(body.title ?? "").slice(0, 200);
     const author = String(body.author ?? "").slice(0, 200);
@@ -631,17 +634,17 @@ Deno.serve(async (req) => {
 
   // Лимит хайлайтов с AI (перевод и чат о хайлайте). Анонимная Supabase-сессия (Authentication → Sign In /
   // Providers → Allow anonymous sign-ins) — ANON_FREE_HIGHLIGHTS переводов всего, плюс ANON_IP_DAILY в день на IP;
-  // бесплатный аккаунт — FREE_HIGHLIGHTS в месяц (402 → пейволл). После входа по e-mail тот же auth.uid(),
-  // но другой период ("anon" → месяц), так что месячный лимит начинается заново.
+  // бесплатный аккаунт — FREE_HIGHLIGHTS в день (402 → пейволл). После входа по e-mail тот же auth.uid(),
+  // но другой период ("anon" → день), так что дневной лимит начинается сразу.
   const anon = !!user.is_anonymous;
   const { data: hlPro } = anon ? { data: null } : await supa.from("pro_users").select("user_id").eq("user_id", user.id).maybeSingle();
-  const hlPeriod = anon ? "anon" : monthKey();
+  const hlPeriod = anon ? "anon" : dayKey();
   const hlLimit = anon ? ANON_FREE_HIGHLIGHTS : FREE_HIGHLIGHTS;
   const hlUsed = hlPro ? 0 : await getUsage(user.id, "hl", hlPeriod);
   const ipKey = anon ? await ipSubject(req) : "";
   if (!hlPro && hlUsed >= hlLimit) {
     if (anon) return err("You've used your free highlights — sign in with email to keep translating", 403, cors);
-    return err("You’ve used this month’s free highlights", 402, cors);
+    return err("You’ve used today’s free explanations", 402, cors);
   }
   if (ipKey && (await getUsage(ipKey, "hl", dayKey())) >= ANON_IP_DAILY) {
     return err("You've used your free highlights — sign in with email to keep translating", 403, cors);

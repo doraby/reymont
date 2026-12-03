@@ -1426,9 +1426,9 @@ function updateAuthUi() {
    Для кода шаблоны писем Supabase («Magic Link» и «Change Email Address») должны содержать {{ .Token }}.
    Действие, ради которого просили войти (игра, диаграмма…), выполняется сразу после входа (authIntent). */
 const AUTH_CTX = {
-  io: ['Play this page as a game', 'One step — your email. We’ll send a 6-digit code, and the game appears right after. 3 free generations every month.'],
-  dg: ['Draw a diagram of this page', 'One step — your email. We’ll send a 6-digit code, and the diagram appears right after. 3 free generations every month.'],
-  il: ['Illustrate this page', 'One step — your email. We’ll send a 6-digit code, and the illustration is painted right after. 3 free generations every month.'],
+  io: ['Play this page as a game', 'One step — your email. We’ll send a 6-digit code, and the game appears right after. 3 free generations.'],
+  dg: ['Draw a diagram of this page', 'One step — your email. We’ll send a 6-digit code, and the diagram appears right after. 3 free generations.'],
+  il: ['Illustrate this page', 'One step — your email. We’ll send a 6-digit code, and the illustration is painted right after. 3 free generations.'],
   chat: ['Keep the conversation going', 'One step — your email. We’ll send a 6-digit code. Your highlights stay with you.'],
   hl: ['Keep your highlights', 'Sign in to keep translating and explaining — free, and synced across your devices.'],
   generic: ['Sign in', 'Your books and highlights sync across devices. No password — we email you a 6-digit code.'],
@@ -1537,7 +1537,7 @@ function renderAccount() {
   }
   f.dataset.mode = 'user';
   const plan = isPro ? 'Premium — no limits'
-    : `Free plan · this month: ${freeLeft()} of ${freeLimit} generations and ${Math.max(0, hlLimit - hlUsed)} of ${hlLimit} highlights left · <a onclick="showPaywall('more')">Go unlimited</a>`;
+    : `Free plan · ${freeLeft()} of ${freeLimit} free generations left · ${Math.max(0, hlLimit - hlUsed)} of ${hlLimit} explanations left today · <a onclick="showPaywall('more')">Go unlimited</a>`;
   f.innerHTML = `<label>Account</label>
     <div class="acct-row"><span>${esc(sbUser.email || '')}</span><button class="btn" onclick="signOut()">Sign out</button></div>
     <div class="note">${plan}</div>`;
@@ -1585,35 +1585,31 @@ function nudge(text, btnLabel) {
   clearTimeout(n._timer); n._timer = setTimeout(nudgeHide, 10000);
 }
 function nudgeHide() { const n = $('nudge'); if (n) n.classList.remove('show'); }
-function renewDate() { // бесплатные лимиты — на календарный месяц (UTC), обновляются первого числа
-  const d = new Date(); const n = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
-  return n.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-}
 /* После удачной генерации — момент удовольствия: показываем остаток бесплатного и путь к Premium. */
 function genNudge() {
   if (isPro || !isRealUser() || !proCheckedAt) return;
   const left = freeLeft();
-  if (left > 0) nudge(`${left} of ${freeLimit} free generations left this month. Premium makes them unlimited.`);
-  else nudge(`That was this month’s last free generation — more on ${renewDate()}. Premium makes them unlimited.`, 'See Premium');
+  if (left > 0) nudge(`${left} of ${freeLimit} free generations left. Premium makes them unlimited.`);
+  else nudge(`That was your last free generation. Premium makes them unlimited.`, 'See Premium');
 }
-/* Под переводом хайлайта: гостю на 3-м и 4-м из 5 — строка и поле e-mail; бесплатному аккаунту — остаток за месяц. */
+/* Под переводом хайлайта: гостю со 2-го из 3 — строка и поле e-mail; бесплатному аккаунту — остаток на сегодня. */
 function hlNudgeHtml(used, limit) {
   const left = limit - used;
   if (!isRealUser()) {
-    if (used < 3) return '';
+    if (used < limit - 1) return '';
     const t = left > 0 ? `${left} free explanation${left === 1 ? '' : 's'} left. Sign in to keep going — free, and your highlights stay with you.`
       : `That was your last free explanation. Sign in to keep going — free, and your highlights stay with you.`;
     return `<div class="soft-nudge"><div>${t}</div>${authBoxHtml('Sign in')}</div>`;
   }
-  if (isPro || left > 3) return '';
-  return `<div class="soft-nudge"><div>${left > 0 ? `${left} of ${limit} free highlights left this month.` : `That was this month’s last free highlight — more on ${renewDate()}.`}
+  if (isPro || left > 2) return '';
+  return `<div class="soft-nudge"><div>${left > 0 ? `${left} of ${limit} free explanations left today.` : `That was today’s last free explanation — more tomorrow.`}
     <a onclick="showPaywall('more')">Unlimited with Premium</a></div></div>`;
 }
 
 /* Пейволл: сервер вернул 402 — бесплатные хайлайты или генерации этого месяца закончились; 'more' — сам открыл */
 const PAYWALL_REASONS = {
-  highlights: () => `You’ve used this month’s ${hlLimit} free highlights. More on ${renewDate()} — or keep reading without limits:`,
-  generations: () => `You’ve used this month’s ${freeLimit} free generations (illustrations, diagrams, games). More on ${renewDate()} — or keep going now:`,
+  highlights: () => `You’ve used today’s ${hlLimit} free explanations. More tomorrow — or keep reading without limits:`,
+  generations: () => `You’ve used your ${freeLimit} free generations (illustrations, diagrams, games). Keep going with Premium:`,
   more: () => 'Read without limits:',
 };
 function showPaywall(reason) {
@@ -1648,7 +1644,7 @@ async function requestUpgrade() {
 }
 function limitReachedNote(elId) {
   const el = $(elId);
-  if (el) el.outerHTML = `<div class="soft-nudge"><div>You’ve used this month’s ${hlLimit} free highlights — more on ${renewDate()}.</div>
+  if (el) el.outerHTML = `<div class="soft-nudge"><div>You’ve used today’s ${hlLimit} free explanations — more tomorrow.</div>
     <button class="btn primary" onclick="showPaywall('highlights')">See Reymont Premium</button></div>`;
 }
 
@@ -4779,7 +4775,7 @@ function signupPromoHtml(reason) {
       <button class="btn primary" onclick="openSettings()">Open settings</button>
     </div>`;
   const p = reason === 'usedFree'
-    ? `You’ve used your 5 free highlights. Sign in to keep translating, interpreting and illustrating anything you select — free, and synced across your devices.`
+    ? `You’ve used your 3 free explanations. Sign in to keep translating, interpreting and illustrating anything you select — free, and synced across your devices.`
     : `Sign in to get an instant translation, interpretation, and illustration for anything you select — free, and synced across your devices.`;
   return `
     <div class="signup-promo">
@@ -5441,7 +5437,7 @@ const MAX_DIAGRAMS_PER_BOOK = 20;
 let isPro = false, proCheckedAt = 0, diagramBusy = false, mermaidP = null;
 // Бесплатный лимит генераций — один общий счётчик на иллюстрации, диаграммы и интерактивы (сервер: image_quota).
 let freeUsed = 0, freeLimit = 3;
-let hlUsed = 0, hlLimit = 10; // хайлайты с AI бесплатного аккаунта за месяц (сервер: usage_quota, kind 'hl')
+let hlUsed = 0, hlLimit = 5; // объяснения бесплатного аккаунта за сегодня (сервер: usage_quota, kind 'hl')
 const freeLeft = () => isPro ? Infinity : Math.max(0, freeLimit - freeUsed);
 // Gate before a request: only when the status is already known; otherwise the server decides (402).
 function generationBlocked() { return !isPro && proCheckedAt && freeLeft() <= 0; }
@@ -5457,7 +5453,7 @@ function syncToolStrip() { // полоса инструментов над те�
     const b = $(id), locked = !signedIn || generationBlocked();
     b.classList.toggle('show', avail || signedIn);
     b.classList.toggle('locked', locked && !b.classList.contains('has'));
-    b.title = TOOL_TITLE[id] + (!signedIn ? ' — sign in' : locked ? ' — Upgrade to Premium' : !isPro && proCheckedAt ? ` — ${freeLeft()} of ${freeLimit} free this month` : '');
+    b.title = TOOL_TITLE[id] + (!signedIn ? ' — sign in' : locked ? ' — Upgrade to Premium' : !isPro && proCheckedAt ? ` — ${freeLeft()} of ${freeLimit} free left` : '');
   }
   const shown = !!document.querySelector('#page-tools .tool-btn.pro, #page-tools .tool-btn.show');
   if (shown !== toolStripShown) { toolStripShown = shown; setTimeout(() => safeResize(), 60); }
@@ -6397,8 +6393,8 @@ function vzTilesHtml() {
   const tile = k => `<button class="rail-tile" id="rail-${k}" onclick="railClick('${k}')"></button>`;
   const signedIn = !!(sb && isRealUser());
   let note = '';
-  if (!signedIn && cloudConfigured()) note = `<div class="ph-auth"><div class="ph-note">Create diagrams, games and illustrations for any page — sign in, 3 free every month.</div>${authBoxHtml('Sign in')}</div>`;
-  else if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left this month · <a onclick="showPaywall('more')">Unlimited with Premium</a></div>`;
+  if (!signedIn && cloudConfigured()) note = `<div class="ph-auth"><div class="ph-note">Create diagrams, games and illustrations for any page — sign in, 3 free.</div>${authBoxHtml('Sign in')}</div>`;
+  else if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left · <a onclick="showPaywall('more')">Unlimited with Premium</a></div>`;
   return `<div class="ph-tiles">${tile('dg')}${tile('io')}${tile('il')}</div>${note}`;
 }
 let vzTilesLast = '';
