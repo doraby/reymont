@@ -688,6 +688,7 @@
   .viewer-loading .spinner { width: 22px; height: 22px; margin: 0; }
   .viewer-loading[data-step] { flex-direction: column; gap: var(--space-2); } /* импорт PDF: какой шаг разбора идёт */
   .viewer-loading[data-step]::after { content: attr(data-step); font-size: 12px; color: var(--muted); }
+  .viewer-loading.rm-load[data-step]::after { position: absolute; left: 0; right: 0; bottom: var(--space-8); text-align: center; font-style: italic; }
   /* заставка открытия книги (showLoadingOrnament): буквица названия прорастает, под ней название и автор; потом тает */
   .viewer-loading.rm-load { z-index: 6; transition: opacity .45s ease; }
   .viewer-loading.gone { opacity: 0; }
@@ -1183,11 +1184,10 @@
 </div>
 
 <!-- ════════ Debug console ════════ -->
-<!-- Кнопки bug (консоль отладки) и настроек буквиц/виньеток закомментированы — вернуть: раскомментировать.
-<button id="dbg-fab" style="display:none" onclick="toggleDbg()" title="Debug console">
+<!-- Кнопка bug (консоль отладки) — видна всегда. Кнопка настроек буквиц/виньеток ниже закомментирована. -->
+<button id="dbg-fab" style="display:flex" onclick="toggleDbg()" title="Debug console" aria-label="Debug console">
   <svg viewBox="0 0 24 24"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
 </button>
--->
 <!-- Панель узора книги (кнопка рядом с bug): видна после 5 тапов по версии в настройках и всегда — админу -->
 <!-- кнопка отключена (раскомментировать, чтобы вернуть; JS без неё работает)
 <button id="vig-fab" style="display:none" onclick="toggleVigTune()" title="Vignette pattern settings" aria-label="Vignette pattern settings">
@@ -1231,7 +1231,13 @@
 var dlog = [];
 function dbgFmt(a) {
   if (a instanceof Error) return a.name + ': ' + a.message + (a.stack ? '\n    ' + String(a.stack).split('\n').slice(1, 3).join('\n    ') : '');
-  if (typeof a === 'object' && a !== null) { try { return JSON.stringify(a); } catch (e) { return String(a); } }
+  if (typeof a === 'object' && a !== null) {
+    var j = ''; try { j = JSON.stringify(a); } catch (e) {}
+    if (j && j !== '{}') return j;
+    var name = (a.constructor && a.constructor.name) || Object.prototype.toString.call(a);
+    return name + (a.message ? ': ' + a.message : '') + (a.type ? ' type=' + a.type : '') + (a.target && a.target.tagName ? ' target=<' + a.target.tagName.toLowerCase() + (a.target.src ? ' ' + a.target.src : '') + '>' : '')
+      + (a.stack ? '\n    ' + String(a.stack).split('\n').slice(1, 3).join('\n    ') : '');
+  }
   return String(a);
 }
 function dbgPush(level, args) {
@@ -2806,7 +2812,14 @@ addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT 
 /* Заставка открытия книги: пока книга грузится и раскладывается, на листе прорастает буквица названия (та же, что потом
    на титуле), под ней — название и автор. Как только страница на экране — заставка тает. Рисуем прямо на холсте
    в окне приложения (не в книге), как <initialis-cap grow> у автора библиотеки. */
-let loadShownAt = 0;
+let loadShownAt = 0, loadT0 = 0;
+/* Шаг открытия книги — подписью под заставкой и строкой в логе отладки (со временем от начала открытия). */
+function loadStep(t) {
+  const ms = loadT0 ? Math.round(performance.now() - loadT0) : 0;
+  console.log(`[open] ${t} (+${ms} ms)`);
+  const box = document.querySelector('#viewer .viewer-loading:not(.gone)');
+  if (box) box.dataset.step = t;
+}
 async function showLoadingOrnament(title, author) {
   const box = document.querySelector('#viewer .viewer-loading'); if (!box) return;
   const styleId = currentStyleId(), st = STYLES[styleId];
@@ -4131,8 +4144,21 @@ async function placeInBook(cfi) {
    и кнопки-двойники иконок откладываются — пересборка хайлайтов посреди display() ломала epub.js (IndexSizeError)
    и первое открытие зависало (на iPad). */
 let openSeq = 0, pageShown = false, hlPending = false;
-async function openBook(id, newRec) {
+/* epub.js при ошибке показа (место не находится в главе и т.п.) шлёт displayerror, а промис display() не завершается
+   никогда — и очередь отрисовки встаёт. Ловим событие сразу, а не ждём таймаута. */
+function displaySafe(target) {
+  let off;
+  const failed = new Promise((_, rej) => {
+    off = e => rej(Object.assign(new Error('epub.js could not show this place' + (e && e.message ? ': ' + e.message : '')), { cause: e }));
+    rendition.on('displayerror', off);
+  });
+  return Promise.race([rendition.display(target), failed]).finally(() => { try { rendition.off('displayerror', off); } catch (e) {} });
+}
+function chapterHrefOf(cfi) { try { const sec = book.spine.get(cfi); return sec ? sec.href : null; } catch (e) { return null; } }
+async function openBook(id, newRec, opts) {
+  opts = opts || {}; // { fallback: 'chapter' | 'start', startAt } — повторное открытие, когда сохранённое место не показалось
   const mySeq = ++openSeq; pageShown = false;
+  loadT0 = performance.now();
   // Рост буквиц и виньеток — сразу, как только видна первая страница главы: раньше ждали конца восстановления позиции
   // (шрифты + паузы, 1–3 с), и анимация теряла смысл. Повтора не будет: тот же раздел epub.js не перерисовывает.
   iniReady = true;
@@ -4161,6 +4187,7 @@ async function openBook(id, newRec) {
   if (book) { try { book.destroy(); } catch (e) {} }
   $('viewer').innerHTML = '<div class="viewer-loading"><span class="spinner"></span></div>';
   showLoadingOrnament(rec.title, rec.author); // заставка: прорастает буквица названия
+  loadStep(curated && curated.opf ? 'Loading the book from the library…' : 'Opening the book file…');
   titleBgKey = ''; titleBgUpdate(false); // фон титула прошлой книги — прочь
 
   // Каталожные — из распакованной папки (ленивая загрузка по главам), свои — из IndexedDB.
@@ -4194,22 +4221,25 @@ async function openBook(id, newRec) {
   });
 
   refreshPro();
+  loadStep('Loading your highlights…');
   await loadNotes(id); // до display(), чтобы картинки уже были на месте при первом рендере
   // Обложка / титул / оглавление / лицензия не показываются: помечаем их linear=false (epub.js
   // пропускает такие секции в first()/next()/prev() и в locations), а книга открывается на тексте.
   let navToc = [];
   try {
-    await book.ready;
+    loadStep('Reading the table of contents…');
+    await withTimeout(book.ready, 20000, 'reading the book');
     navToc = (await book.loaded.navigation).toc || [];
     hideFrontMatter(navToc);
   } catch (e) { console.warn('front matter:', e); }
   await flushPosition(); // дописываем позицию прежней книги, если не успела уйти
   // Вход ещё мог не определиться: без него позиция читалась бы из пустого localStorage («начинаем заново»),
   // а потом первая же страница затёрла бы облачную. Ждём определения читателя (не дольше 5 с).
+  loadStep('Finding your place…');
   await Promise.race([cloudReady.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
   const posCloud = useCloudPos();
   const sp = await loadSavedPosition(id);
-  let savedCfi = sp.cfi;
+  let savedCfi = opts.fallback ? (opts.startAt || null) : sp.cfi;
   if (!sp.ok) toast('Couldn’t load your place from the server — position won’t be saved this time');
   if (savedCfi && hiddenFront.size) { // раньше позиция «на обложке» сохранялась — игнорируем её
     try { const sec = book.spine.get(savedCfi); if (sec && hiddenFront.has(sec.href)) savedCfi = null; } catch (e) {}
@@ -4218,7 +4248,7 @@ async function openBook(id, newRec) {
   // никогда — очередь отрисовки встаёт, книга висит до таймаута (так было на iPad: место из другого файла той же книги).
   // Проверяем на самой главе; не нашлось — открываем начало этой главы.
   const wantedCfi = savedCfi;
-  if (savedCfi) savedCfi = await placeInBook(savedCfi);
+  if (savedCfi && !opts.fallback) { loadStep('Checking your place in the chapter…'); savedCfi = await placeInBook(savedCfi); }
   // Место, записанное раньше с учётом вставок (cfi «грязный»), на чистом тексте не находится — тогда открылось начало главы.
   // Ниже, когда глава уже нарисована со вставками, переводим его в обычный cfi и открываем точно.
   const dirtyCfi = wantedCfi && savedCfi && savedCfi !== wantedCfi ? wantedCfi : null;
@@ -4249,10 +4279,22 @@ async function openBook(id, newRec) {
     setTimeout(autoOpenPageMedia, 60);
   });
   // Перевёрстка (ширина колонки/шрифт) тоже даёт relocated — это не перелистывание, автооткрытие на неё не реагирует.
-  try { await withTimeout(rendition.display(savedCfi || undefined), 30000, 'rendering the page'); }
-  catch (e) { if (mySeq !== openSeq) { e.superseded = true; console.warn('openBook: an earlier opening was replaced by a newer one —', e.message); } throw e; }
+  loadStep(savedCfi ? 'Laying out the page at your place…' : 'Laying out the first page…');
+  try { await withTimeout(displaySafe(savedCfi || undefined), 30000, 'rendering the page'); }
+  catch (e) {
+    if (mySeq !== openSeq) { e.superseded = true; console.warn('openBook: an earlier opening was replaced by a newer one —', e.message); throw e; }
+    // Очередь отрисовки этой книги встала — открываем книгу заново: сначала начало той главы, потом начало книги.
+    if (opts.fallback !== 'start') {
+      const next = savedCfi && opts.fallback !== 'chapter' ? chapterHrefOf(savedCfi) : null;
+      console.warn(`openBook: could not show ${savedCfi || 'the first page'} — ${e.message}; reopening at ${next || 'the book start'}`, e.cause || '');
+      toast(next ? 'Couldn’t open your saved place — opening the start of that chapter' : 'Couldn’t open that place — opening the start of the book');
+      return openBook(id, newRec, { fallback: next ? 'chapter' : 'start', startAt: next });
+    }
+    throw e;
+  }
   if (mySeq !== openSeq) { console.log('openBook: replaced by a newer opening'); return; }
   console.log('openBook: page on screen ✓');
+  loadStep('Page on screen ✓');
   pageShown = true;
   hideLoadingOrnament();
   if (hlPending) { hlPending = false; refreshAllHighlights(); } else insTapsSoon();
@@ -6291,7 +6333,7 @@ let panelMediaRec = null; // диаграмма/иллюстрация, откр
    совпадение CFI начала страницы. */
 function pageInsertRecs() {
   const out = { dg: null, io: null, il: null };
-  if (!rendition || !currentBookId) return out;
+  if (!rendition || !rendition.manager || !currentBookId) return out;
   try {
     const c = rendition.getContents()[0], loc = rendition.currentLocation();
     if (!c || !loc || !loc.start || !loc.end) return out;
