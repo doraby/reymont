@@ -133,7 +133,10 @@
     background: none; pointer-events: none; color: var(--accent); --sheet: var(--bg); -webkit-tap-highlight-color: transparent; }
   :root[data-theme="paper"] #page-curl { --sheet: #FFFFFF; }
   #viewer-wrap.at-title #page-curl { display: block; }
-  #page-curl svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #page-curl svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 100% 100%; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  /* наведение на уголок или на стрелку › — лист отгибается сильнее */
+  #page-curl:hover svg, #nav-next:hover + #page-curl svg { transform: scale(1.12); }
+  @media (prefers-reduced-motion: reduce) { #page-curl svg { transition: none; } }
   #page-curl .pc-under { fill: var(--sheet); }
   #page-curl .pc-flap { filter: drop-shadow(-5px 4px 7px rgba(0,0,0,.32)); }
   #page-curl .pc-under, #page-curl .pc-flap { pointer-events: auto; cursor: pointer; }
@@ -1198,7 +1201,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.253</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.254</div>
   </div>
 </div>
 
@@ -1341,7 +1344,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.253'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.254'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
