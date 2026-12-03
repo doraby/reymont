@@ -638,13 +638,11 @@
   .signup-promo h2 { font-size: 25px; font-weight: 700; margin-bottom: var(--space-4); color: #fff; }
   .signup-promo p { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,.92); max-width: 300px; margin-bottom: var(--space-6); }
   .signup-promo .btn.primary {
-    background: #fff; color: var(--accent); border-color: #fff; font-size: 15px;
+    background: #1A1A1A; color: #fff; border-color: #1A1A1A; font-size: 15px;
     padding: var(--space-3) var(--space-6); font-weight: 700;
   }
-  .signup-promo .btn.primary:hover { background: #FBF5EC; }
+  .signup-promo .btn.primary:hover { background: #000; border-color: #000; }
   .signup-promo-note { font-size: 12.5px; color: rgba(255,255,255,.75); margin-top: var(--space-4); }
-  /* Гостю — под подсказкой о выделении всегда блок входа (тот же вид, что промо), со скруглением */
-  /* Гость выделил текст — панель заполняет орнамент книги (как обложка на полке, прорастает), поверх — карточка цвета бумаги */
   /* Панель гостя: сверху подсказка на бумаге, ниже до самого низа — оранжевая часть с входом прямо на фоне;
      после выделения под ней прорастает узор книги (promoOrnGrow) */
   #panel-body.promo:has(.guest-panel) { background: none; display: flex; flex-direction: column; }
