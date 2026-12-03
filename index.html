@@ -613,6 +613,8 @@
   /* Поле ввода — как в чате Claude: закреплено внизу панели, без рамок, мягкая «таблетка» с круглой кнопкой */
   #chat-dock { flex: none; display: none; padding: var(--space-2) var(--panel-pad-x) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--surface); }
   #panel.chat-on #chat-dock { display: block; }
+  #panel.chat-locked .chat-box { opacity: .55; cursor: pointer; } /* гость: видно, но выключено — тап открывает вход */
+  #panel.chat-locked .chat-box textarea, #panel.chat-locked .chat-box button { cursor: pointer; }
   .chat-box { display: flex; align-items: flex-end; gap: var(--space-2); background: var(--surface-2); border-radius: 24px; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); }
   .chat-box textarea {
     flex: 1; resize: none; max-height: 140px; min-height: 28px; padding: var(--space-2) 0; border: 0; outline: none; background: transparent;
@@ -1039,7 +1041,7 @@
     <div id="panel-visual"></div>
     <div id="panel-body"></div>
   </div>
-  <div id="chat-dock">
+  <div id="chat-dock" onclick="chatDockClick(event)">
     <form class="chat-box" onsubmit="return sendChat(event)">
       <textarea id="chat-in" rows="1" placeholder="Ask more about this passage…" onkeydown="chatKey(event)" oninput="chatGrow(this)"></textarea>
       <button type="submit" id="chat-send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
@@ -1201,7 +1203,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.255</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.257</div>
   </div>
 </div>
 
@@ -1344,7 +1346,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.255'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.257'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1551,6 +1553,7 @@ async function authSucceeded() { // и из verifyOtp, и из onAuthStateChange
   toast('Signed in ✓');
   dropDemoSide(); // витрина владельца — только гостям; теперь страницы свободны под свои генерации
   if (chatCtx && chatCtx.note && !chatCtx.note.demo && $('panel').classList.contains('chat-on')) { const m = $('panel-body').querySelector('.chat-msg.signin'); if (m) m.remove(); }
+  if (chatCtx) chatLockSync(); // поле «Ask more» больше не выключено
   if ($('panel-body').classList.contains('promo') || panelOwner === 'home') panelHome(); // промо и блок «войдите» больше не нужны
   const intent = authIntent; authIntent = null;
   proCheckedAt = 0; await refreshPro();
@@ -4192,7 +4195,7 @@ function displaySafe(target) {
   return Promise.race([rendition.display(target), failed]).finally(() => { try { rendition.off('displayerror', off); } catch (e) {} });
 }
 /* Уголок обложки: нижний катет PC_W, правый — PC_H листа; загнутый угол — отражение угла листа через сгиб. */
-const PC_W = 110, PC_H = 0.8; // уже 100 — стрелка › выходит из-под сгиба
+const PC_W = 80, PC_H = 0.8; // уже — стрелка › уходит под загнутый лист
 function pageCurlLayout() {
   const btn = $('page-curl'), wrap = $('viewer-wrap'); if (!btn || !wrap || !wrap.clientHeight) return;
   const W = PC_W, H = Math.round(wrap.clientHeight * PC_H), k = 2 / (1 / (W * W) + 1 / (H * H));
@@ -4988,7 +4991,20 @@ const MAX_CHAT_STORED = 60, MAX_CHAT_SENT = 24;
 function setChatContext(note, text, para) {
   chatCtx = { note, text, para };
   $('panel').classList.toggle('note-view', !!(note && note.id && !note.demo)); // показывает «удалить» под переводом
-  $('panel').classList.toggle('chat-on', !(note && note.demo)); // поле «Ask more» внизу панели
+  $('panel').classList.add('chat-on'); // поле «Ask more» внизу панели — видно всем
+  chatLockSync();
+}
+/* Гостю (и на хайлайтах витрины) поле «Ask more» видно, но выключено: тап — вход, после входа — сразу к вопросу. */
+function chatLocked() { return !(sb && isRealUser()) || !!(chatCtx && chatCtx.note && chatCtx.note.demo); }
+function chatLockSync() {
+  const locked = chatLocked(), inp = $('chat-in');
+  $('panel').classList.toggle('chat-locked', locked);
+  if (inp) { inp.readOnly = locked; inp.placeholder = locked ? 'Sign in to ask more about this passage' : 'Ask more about this passage…'; }
+}
+function chatDockClick(e) {
+  if (!chatLocked()) return;
+  e.preventDefault();
+  openAuth('chat', () => { chatLockSync(); const i = $('chat-in'); if (i && !chatLocked()) i.focus(); });
 }
 function deleteCurrentNote() {
   const n = chatCtx && chatCtx.note;
@@ -5016,6 +5032,7 @@ function chatSystemPrompt(ctx, translation) { // для своего ключа;
 async function sendChat(e) {
   if (e && e.preventDefault) e.preventDefault();
   if (chatBusy || !chatCtx) return false;
+  if (chatLocked()) { chatDockClick(e || { preventDefault() {} }); return false; }
   const input = $('chat-in');
   const q = input && input.value.trim();
   if (!q) return false;
