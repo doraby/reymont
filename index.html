@@ -1203,7 +1203,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.259</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.260</div>
   </div>
 </div>
 
@@ -1346,7 +1346,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.259'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.260'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4878,7 +4878,7 @@ function signupPromoHtml(reason) {
   if (!cloudConfigured()) return `
     <div class="signup-promo">
       <div class="signup-promo-icon">${ICON_MANICULE}</div>
-      <h2>Make it yours</h2>
+      <h2>Get your version of the book</h2>
       <p>Add your own OpenAI key in settings to get an instant translation, interpretation, and illustration for anything you select.</p>
       <button class="btn primary" onclick="openSettings()">Open settings</button>
     </div>`;
@@ -4887,7 +4887,7 @@ function signupPromoHtml(reason) {
   return `
     <div class="guest-panel"><div class="ph-hint">${PANEL_HINT}</div>
       <div class="orn-promo"><div class="promo-orn"></div>
-        <div class="signup-promo"><div class="signup-promo-icon">${ICON_MANICULE}</div><h2>Make it yours</h2>
+        <div class="signup-promo"><div class="signup-promo-icon">${ICON_MANICULE}</div><h2>Get your version of the book</h2>
           ${reason === 'usedFree' ? '<p>You’ve used your 3 free explanations.</p>' : ''}
           ${authBoxHtml('Sign in')}</div>
       </div></div>`;
