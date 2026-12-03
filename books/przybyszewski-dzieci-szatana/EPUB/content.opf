@@ -19,7 +19,6 @@
     <item href="logo_wolnelektury.png" id="logo_wolnelektury" media-type="image/png"/>
     <item href="nav.xhtml" id="nav" media-type="application/xhtml+xml" properties="nav"/>
     <item href="toc.ncx" id="ncx" media-type="application/x-dtbncx+xml"/>
-    <item href="part1.xhtml" id="part1" media-type="application/xhtml+xml"/>
     <item href="part2.xhtml" id="part2" media-type="application/xhtml+xml"/>
     <item href="part3.xhtml" id="part3" media-type="application/xhtml+xml"/>
     <item href="part4.xhtml" id="part4" media-type="application/xhtml+xml"/>
@@ -29,12 +28,6 @@
     <item href="jedenprocent.png" id="jedenprocent" media-type="image/png"/>
     <item href="style.css" id="style" media-type="text/css"/>
     <item href="last.xhtml" id="last" media-type="application/xhtml+xml"/>
-    <item href="fund0.xhtml" id="fund0" media-type="application/xhtml+xml"/>
-    <item href="fund1.xhtml" id="fund1" media-type="application/xhtml+xml"/>
-    <item href="fund2.xhtml" id="fund2" media-type="application/xhtml+xml"/>
-    <item href="fund3.xhtml" id="fund3" media-type="application/xhtml+xml"/>
-    <item href="fund4.xhtml" id="fund4" media-type="application/xhtml+xml"/>
-    <item href="fund5.xhtml" id="fund5" media-type="application/xhtml+xml"/>
     <item href="DejaVuSerif.ttf" id="DejaVuSerif" media-type="font/ttf"/>
     <item href="DejaVuSerif-Bold.ttf" id="DejaVuSerif-Bold" media-type="font/ttf"/>
     <item href="DejaVuSerif-Italic.ttf" id="DejaVuSerif-Italic" media-type="font/ttf"/>
@@ -44,23 +37,16 @@
     <itemref idref="cover" linear="no"/>
     <itemref idref="title"/>
     <itemref idref="nav"/>
-    <itemref idref="part1"/>
-    <itemref idref="fund0"/>
-    <itemref idref="fund1"/>
     <itemref idref="part2"/>
-    <itemref idref="fund2"/>
     <itemref idref="part3"/>
-    <itemref idref="fund3"/>
     <itemref idref="part4"/>
-    <itemref idref="fund4"/>
     <itemref idref="part5"/>
-    <itemref idref="fund5"/>
     <itemref idref="annotations"/>
     <itemref idref="support"/>
     <itemref idref="last"/>
   </spine>
   <guide>
     <reference type="cover" title="Okładka" href="cover.xhtml"/>
-    <reference type="text" title="Początek" href="part1.xhtml"/>
+    <reference type="text" title="Początek" href="part2.xhtml"/>
   </guide>
 </package>

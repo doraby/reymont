@@ -50,13 +50,6 @@
     <item href="jedenprocent.png" id="jedenprocent" media-type="image/png"/>
     <item href="style.css" id="style" media-type="text/css"/>
     <item href="last.xhtml" id="last" media-type="application/xhtml+xml"/>
-    <item href="fund0.xhtml" id="fund0" media-type="application/xhtml+xml"/>
-    <item href="fund1.xhtml" id="fund1" media-type="application/xhtml+xml"/>
-    <item href="fund2.xhtml" id="fund2" media-type="application/xhtml+xml"/>
-    <item href="fund3.xhtml" id="fund3" media-type="application/xhtml+xml"/>
-    <item href="fund4.xhtml" id="fund4" media-type="application/xhtml+xml"/>
-    <item href="fund5.xhtml" id="fund5" media-type="application/xhtml+xml"/>
-    <item href="fund6.xhtml" id="fund6" media-type="application/xhtml+xml"/>
     <item href="DejaVuSerif.ttf" id="DejaVuSerif" media-type="font/ttf"/>
     <item href="DejaVuSerif-Bold.ttf" id="DejaVuSerif-Bold" media-type="font/ttf"/>
     <item href="DejaVuSerif-Italic.ttf" id="DejaVuSerif-Italic" media-type="font/ttf"/>
@@ -67,35 +60,28 @@
     <itemref idref="title"/>
     <itemref idref="nav"/>
     <itemref idref="part1"/>
-    <itemref idref="fund0"/>
     <itemref idref="part2"/>
     <itemref idref="part3"/>
     <itemref idref="part4"/>
-    <itemref idref="fund1"/>
     <itemref idref="part5"/>
     <itemref idref="part6"/>
     <itemref idref="part7"/>
     <itemref idref="part8"/>
-    <itemref idref="fund2"/>
     <itemref idref="part9"/>
     <itemref idref="part10"/>
     <itemref idref="part11"/>
     <itemref idref="part12"/>
-    <itemref idref="fund3"/>
     <itemref idref="part13"/>
     <itemref idref="part14"/>
     <itemref idref="part15"/>
-    <itemref idref="fund4"/>
     <itemref idref="part16"/>
     <itemref idref="part17"/>
     <itemref idref="part18"/>
     <itemref idref="part19"/>
-    <itemref idref="fund5"/>
     <itemref idref="part20"/>
     <itemref idref="part21"/>
     <itemref idref="part22"/>
     <itemref idref="part23"/>
-    <itemref idref="fund6"/>
     <itemref idref="part24"/>
     <itemref idref="part25"/>
     <itemref idref="part26"/>
