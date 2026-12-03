@@ -1108,7 +1108,7 @@
 <div id="prompt-overlay">
   <div class="modal">
     <h2>Reading focus</h2>
-    <div class="m-sub">Define your reading goal and the AI assistant will explain all highlights through the prism of your goal and interests.</div>
+    <div class="m-sub" id="prompt-sub">Define your reading goal and the AI assistant will explain all highlights through the prism of your goal and interests.</div>
     <div class="field">
       <textarea id="in-prompt" rows="4" aria-label="Reading focus" placeholder="E.g. Explain word etymology, list related words, and note whether usage is archaic, stylistic or modern."></textarea>
     </div>
@@ -1123,7 +1123,7 @@
     <div class="modal-actions">
       <button class="btn" style="margin-right:auto" onclick="clearPrompt()">Clear</button>
       <button class="btn" onclick="closePromptModal()">Cancel</button>
-      <button class="btn primary" onclick="savePrompt()">Save</button>
+      <button class="btn primary" id="prompt-save" onclick="savePrompt()">Save</button>
     </div>
   </div>
 </div>
@@ -1203,7 +1203,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.257</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.259</div>
   </div>
 </div>
 
@@ -1346,7 +1346,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.257'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.259'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4916,6 +4916,7 @@ async function promoOrnGrow(el) {
 }
 
 async function startLookup(text, para, cfiRange) {
+  if (needGoal()) { askGoal(() => startLookup(text, para, cfiRange)); return; } // сначала цель чтения
   localStorage.setItem(LS.hintDone, '1');
   $('hint').classList.add('hide');
   para = para || '';
@@ -6630,6 +6631,7 @@ function deletePanelItem() { // корзина в полосе визуала �
 }
 function railClick(k) {
   const rec = pageInsertRecs()[k];
+  if (!rec && needGoal()) { askGoal(() => railClick(k)); return; } // новая генерация — сначала цель чтения
   if (!rec && !(sb && isRealUser())) { openAuth(k, () => railClick(k)); return; }
   if (rec) { openPageMedia(k, rec); return; }
   if (k === 'dg') makeDiagram();
@@ -7024,7 +7026,26 @@ function updatePromptBadge() {
   const btn = $('prompt-btn');
   if (btn) btn.classList.toggle('active', !!currentPrompt);
 }
+/* Цель чтения до первого запроса: у книги нет Reading focus — перед хайлайтом и перед диаграммой / игрой / иллюстрацией
+   сначала открываем Reading focus; запрос уходит только после Save (Cancel — запроса нет). Сохранили пустым — больше
+   у этой книги не спрашиваем (rm-goal-skip:<id>). */
+let goalIntent = null;
+const GOAL_SKIP = id => 'rm-goal-skip:' + id;
+function needGoal() {
+  if (!currentBookId || currentPrompt) return false;
+  try { return !localStorage.getItem(GOAL_SKIP(currentBookId)); } catch (e) { return true; }
+}
+function askGoal(intent) {
+  openPromptModal();
+  goalIntent = intent; // после openPromptModal — он сбрасывает отложенное
+  $('prompt-sub').textContent = 'Before we explain — what are you reading this book for? Every explanation, diagram, game and illustration will follow your focus.';
+  $('prompt-save').textContent = 'Save reading focus';
+  setTimeout(() => $('in-prompt').focus(), 50);
+}
 function openPromptModal() {
+  goalIntent = null;
+  $('prompt-sub').textContent = 'Define your reading goal and the AI assistant will explain all highlights through the prism of your goal and interests.';
+  $('prompt-save').textContent = 'Save';
   $('in-prompt').value = currentPrompt;
   $('fs-val').textContent = fontSize + ' px';
   $('prompt-overlay').classList.add('open');
@@ -7039,12 +7060,15 @@ async function maybeOnboardReadingFocus() {
     if (all.length === 1) openPromptModal();
   } catch (e) { console.warn('maybeOnboardReadingFocus:', e); }
 }
-function closePromptModal() { $('prompt-overlay').classList.remove('open'); }
+function closePromptModal() { $('prompt-overlay').classList.remove('open'); goalIntent = null; }
 async function savePrompt() {
+  const intent = goalIntent;
   currentPrompt = $('in-prompt').value.trim().slice(0, 500);
+  if (intent && !currentPrompt && currentBookId) { try { localStorage.setItem(GOAL_SKIP(currentBookId), '1'); } catch (e) {} }
   await persistPrompt();
   closePromptModal();
   toast(currentPrompt ? 'Reading focus saved for this book' : 'Reading focus cleared');
+  if (intent) intent(); // отложенный хайлайт или генерация — уже с целью
 }
 function clearPrompt() {
   $('in-prompt').value = '';
