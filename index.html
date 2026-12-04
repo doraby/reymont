@@ -1206,7 +1206,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.264</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.265</div>
   </div>
 </div>
 
@@ -1349,7 +1349,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.264'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.265'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1623,10 +1623,11 @@ function nudge(text, btnLabel) {
   clearTimeout(n._timer); n._timer = setTimeout(nudgeHide, 10000);
 }
 function nudgeHide() { const n = $('nudge'); if (n) n.classList.remove('show'); }
-/* После удачной генерации — момент удовольствия: показываем остаток бесплатного и путь к Premium. */
+/* После удачной генерации, когда бесплатных осталось 3 и меньше, — тостер с остатком и путь к Premium. */
 function genNudge() {
   if (isPro || !isRealUser() || !proCheckedAt) return;
   const left = freeLeft();
+  if (left > 3) return; // тостер — только на последних трёх, иначе раздражает
   if (left > 0) nudge(`${left} of ${freeLimit} free generations left. Premium makes them unlimited.`);
   else nudge(`That was your last free generation. Premium makes them unlimited.`, 'See Premium');
 }
