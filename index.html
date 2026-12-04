@@ -1206,7 +1206,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.265</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.266</div>
   </div>
 </div>
 
@@ -1349,7 +1349,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.265'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.266'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6609,9 +6609,27 @@ function showDiagramInPanel(d) {
   vzShow('dg-view', `<div class="pv-media">${d.svg}</div>`
     + vzBar((d.demo ? '' : vzRedraw("openFeedback('dg')")) + vzFullscreen(), d.title, d.demo));
   ensureVisualTitle('dg', d);
-  const svg = $('panel-visual').querySelector('.pv-media svg'); // Mermaid задаёт естественную ширину — растягиваем на всю панель
-  if (svg) { svg.style.maxWidth = '100%'; svg.setAttribute('width', '100%'); svg.removeAttribute('height'); }
+  const svg = $('panel-visual').querySelector('.pv-media svg');
+  if (svg) {
+    // не крупнее естественного размера Mermaid и целиком по высоте панели (вместе с полосой кнопок) — dgFit
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    svg.dataset.natW = vb && vb.width ? vb.width : '';
+    svg.setAttribute('width', '100%'); svg.removeAttribute('height');
+    svg.style.display = 'block'; svg.style.margin = '0 auto'; svg.style.boxSizing = 'border-box';
+    requestAnimationFrame(dgFit);
+  }
 }
+/* Диаграмма в панели: ширина — до естественной (без раздувания узкой схемы), высота — сколько видно в панели. */
+function dgFit() {
+  const svg = document.querySelector('#panel-visual.dg-view .pv-media svg'); if (!svg) return;
+  const panel = $('panel'), bar = $('panel-visual').querySelector('.vz-bar');
+  const nat = +svg.dataset.natW;
+  svg.style.maxWidth = nat ? Math.ceil(nat * 1.15 + 32) + 'px' : '100%';
+  const pr = panel.getBoundingClientRect(), top = svg.getBoundingClientRect().top;
+  const avail = Math.min(pr.bottom, window.innerHeight) - top - (bar ? bar.offsetHeight : 0) - 16;
+  svg.style.maxHeight = Math.max(200, avail) + 'px';
+}
+window.addEventListener('resize', () => requestAnimationFrame(dgFit));
 function showIllustrationInPanel(rec) {
   panelMediaRec = rec;
   vzShow('il-view', `<div class="pv-media"><img src="${esc(rec.url)}" alt=""></div>`
