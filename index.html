@@ -90,12 +90,21 @@
      Классика — переменные выше. Остальные переопределяют их через :root[data-theme]. Книгу внутри iframe
      стилизует epub.js (см. bookRules в JS), здесь — оболочка приложения. */
   /* Tufte: тёплая слоновая кость, чёрные чернила, ничего лишнего — по мотивам книг Эдварда Тафти */
+  /* как tufte-css: бумага #FFFFF8, чернила #111, один красный акцент; заголовки — курсивом обычного веса;
+     кнопки и служебные подписи — без засечек (Gill Sans, как .sans в tufte-css). Текст — Cardo, а не ET Book:
+     в ET Book нет польских ą ć ę ł ń ś ź ż и кириллицы. */
   :root[data-theme="tufte"] {
-    --bg: #FFFFF8; --surface: #FFFFFC; --surface-2: #F4F3E7; --border: #E1E0D0; --text: #111111; --muted: #77746B;
-    --accent: #2C4A6B; --accent-soft: #3F6A94; --accent-bg: rgba(44, 74, 107, 0.08); --visual-bg: #FFFFF8;
+    --bg: #FFFFF8; --surface: #FFFFFC; --surface-2: #F4F3E7; --border: #E1E0D0; --text: #111111; --muted: #6B6B6B;
+    --accent: #A00000; --accent-soft: #B8403A; --accent-bg: rgba(160, 0, 0, 0.07); --visual-bg: #FFFFF8;
     --shadow: 0 10px 36px rgba(40, 38, 20, 0.12); --serif: 'Cardo', 'Gentium Book Plus', Palatino, 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+    --sans: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Seravek, Calibri, 'Trebuchet MS', sans-serif;
   }
   :root[data-theme="tufte"] body { background: var(--bg); font-size: 16.5px; }
+  :root[data-theme="tufte"] :is(h1, h2, h3) { font-style: italic; font-weight: 400; letter-spacing: 0; }
+  :root[data-theme="tufte"] :is(button, .btn, input, select, textarea, label, .p-section-title, .ph-title, #books .shelf-sub, .ni-page, .settings-version) {
+    font-family: var(--sans); letter-spacing: .03em; }
+  :root[data-theme="tufte"] :is(.p-section-title, .ph-title, #books .shelf-sub) { font-weight: 400; }
+  :root[data-theme="tufte"] ::selection { background: rgba(160, 0, 0, 0.14); }
   /* Dusk: тёмный, спокойный и ровный — без градиента и узора, приглушённый тёплый графит вместо синего */
   :root[data-theme="dusk"] {
     --bg: #232528; --surface: #2B2D31; --surface-2: #34363B; --border: #42454B; --text: #E7E3DA; --muted: #9C9CA2;
@@ -1221,7 +1230,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.269</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.270</div>
   </div>
 </div>
 
@@ -1364,7 +1373,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.269'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.270'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2018,23 +2027,23 @@ const STYLES = {
     // ET Book (шрифт Тафти) не содержит польских букв и кириллицы, поэтому — Cardo (родственный Бембо, польские буквы есть),
     // а кириллица подхватывается из Gentium Book Plus.
     fonts: 'family=Cardo:ital,wght@0,400;0,700;1,400&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400',
-    book: { font: "'Cardo', 'Gentium Book Plus', Palatino, Georgia, serif", ink: '#111111', head: '#111111', headWeight: '400', link: '#111111', sel: 'rgba(44,74,107,0.18)', lh: '1.58', scale: '1.12em', align: 'left', hyphens: 'manual' },
+    book: { font: "'Cardo', 'Gentium Book Plus', Palatino, Georgia, serif", ink: '#111111', head: '#111111', headWeight: '400', link: '#A00000', sel: 'rgba(160,0,0,0.14)', lh: '1.58', scale: '1.12em', align: 'left', hyphens: 'manual' },
     paraRules: { 'p, li, blockquote': { 'text-align': 'left !important', 'hyphens': 'manual !important' }, 'p': { 'text-indent': '0 !important', 'margin': '0 0 0.9em !important' } }, // Тафти — рваный правый край, без переносов
     headRules: {
       'h1, h2, h3': { 'text-align': 'left', 'letter-spacing': '0', 'line-height': '1.15' },
       'h1': { 'font-size': '1.9em !important', 'font-weight': '400 !important', 'margin': '1.6em 0 0.7em !important' },
       'h2': { 'font-style': 'italic !important', 'font-weight': '400 !important', 'font-size': '1.45em !important', 'margin': '1.4em 0 0.6em !important' },
       'h3': { 'font-style': 'italic !important', 'font-weight': '400 !important', 'font-size': '1.2em !important' },
-      'a': { 'text-decoration': 'none !important', 'border-bottom': '1px solid rgba(17,17,17,0.35)' },
+      'a': { 'text-decoration': 'none !important', 'color': 'inherit !important', 'border-bottom': '1px solid #A00000' }, // как ссылки tufte-css: чернила, тонкое красное подчёркивание
     },
     // «newthought»: начало главы набирается капителью с разрядкой (вместо буквицы)
     firstLine: { 'font-variant': 'small-caps', 'letter-spacing': '0.06em', 'font-size': '1.06em' },
     cap: {},
-    initialis: { font: 'abril-fatface-400', inkA: '#2C4A6B', inkB: '#111111', paper: '#FFFFFF' },
-    initialisPalette: ['#111111', '#2C4A6B', '#A00000'],
+    initialis: { font: 'abril-fatface-400', inkA: '#A00000', inkB: '#111111', paper: '#FFFFFF' },
+    initialisPalette: ['#111111', '#A00000', '#6B6B6B'],
     initialisVary: { oLeaf: ['acanthus', 'ivy', 'oak', 'trefoil', 'fern', 'willow', 'ovate'],
       oFlower: ['rosette', 'daisy', 'rose', 'tulip', 'pomegranate', 'quatre', 'bell', 'thistle'] },
-    hl: { fill: '#2C4A6B', opacity: '0.14', blend: 'multiply' }, // бледный оттенок акцентного синего
+    hl: { fill: '#A00000', opacity: '0.12', blend: 'multiply' }, // бледный оттенок красного акцента
     preview: { bg: '#FFFFF8', ink: '#111111', lead: { text: 'The first', css: 'font-variant:small-caps;letter-spacing:.06em;font-size:1.3em;line-height:1' } },
   },
   paper: {
