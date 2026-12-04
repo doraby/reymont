@@ -1242,7 +1242,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.283</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.284</div>
   </div>
 </div>
 
@@ -1385,7 +1385,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.283'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.284'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1719,7 +1719,7 @@ async function requestUpgrade() {
 function limitReachedNote(elId) {
   const el = $(elId);
   if (el) el.outerHTML = `<div class="soft-nudge"><div>You’ve used today’s ${hlLimit} free explanations — more tomorrow.</div>
-    <button class="btn primary" onclick="showPaywall('highlights')">See Reymont Premium</button></div>`;
+    <button class="btn primary" onclick="showPaywall('highlights')">Upgrade</button></div>`;
 }
 
 function noteToRow(n, withChat) {
