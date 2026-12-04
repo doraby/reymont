@@ -186,7 +186,7 @@ async function getStyleRef(): Promise<string | null> {
    Игре — мотив и узоры орнамента и буквица образцом (игра рисует их сама, картинок не вставляет; краски клиент
    перекрашивает при показе), иллюстрациям — краски и мотив.
    Всё проверяем: краски — только #rrggbb, мотивы — короткие слова, картинка — небольшой data-URL. */
-type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; look: string; ref?: string; refType?: string; elements?: string; elementNotes?: string[] };
+type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; look: string; ref?: string; refType?: string; ref2?: string; ref2Type?: string };
 function parseArt(a: unknown): Art | null {
   if (!a || typeof a !== "object") return null;
   const o = a as Record<string, unknown>;
@@ -198,12 +198,8 @@ function parseArt(a: unknown): Art | null {
   if (!art.ink || !art.accent) return null;
   const m = typeof o.ref === "string" ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]{100,600000})$/.exec(o.ref) : null;
   if (m) { art.refType = m[1]; art.ref = m[2]; }
-  // элементы орнамента буквицы — SVG-формы (лист, цветок, ягода, стебель, завиток): только безопасные теги, без скриптов и ссылок
-  if (typeof o.elements === "string" && o.elements.length <= 40000 && /^<svg[\s>]/.test(o.elements) &&
-      !/<(?!\/?(?:svg|defs|symbol|path|circle|g)[\s>\/])|\bon\w+\s*=|href|url\(|javascript:/i.test(o.elements)) {
-    art.elements = o.elements;
-    art.elementNotes = Array.isArray(o.elementNotes) ? o.elementNotes.filter((n: unknown) => typeof n === "string").map((n: string) => n.slice(0, 80)).slice(0, 8) : [];
-  }
+  const m2 = typeof o.ref2 === "string" ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]{100,600000})$/.exec(o.ref2) : null;
+  if (m2) { art.ref2Type = m2[1]; art.ref2 = m2[2]; } // вторая картинка: буквица (первая — виньетка)
   return art;
 }
 /* Вид орнамента сета словами — из настроек, по которым рисуются виньетки (густота, завиток, стебель, ягоды, цветы, текстура):
@@ -352,28 +348,19 @@ Deno.serve(async (req) => {
       const sysHtml =
         `Turn the passage from a book into ONE small self-contained interactive HTML piece about THIS passage — something the reader explores or plays with, not reads. ` +
         `Invent its form from the passage itself: ask what is most alive in it and what would make the reader see it anew, and build that — every passage should get a different idea, never a stock quiz. ` +
-        `You may use what you know about the whole book (its places, people, map of where things are, earlier and later events) to give context, but what happens in this passage comes only from the passage. ` +
+        `You may use what you know about the whole book to give context, but what happens in this passage comes only from the passage. ` +
         `It has a one-line prompt at the top, a real action for the reader, immediate quiet feedback, and somewhere it shows the line from the passage it is about. ` +
         `The page fills the whole panel height: html and body height 100%, a column — the prompt (and its translation) on top, the main SVG field filling the remaining height (flex: 1), below it only what is needed; no page scroll at heights from 600px up. ` +
         `Frame: a single thin rule in var(--orn) inset about 7px inside the main field; no other border. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the field or full-size wrappers; only small elements may have their own fill. ` +
-        `Drawing stays schematic: never draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. No gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
+        `Drawing stays schematic: never draw anything realistically, no faces, anatomy, perspective, clip-art or emoji. No gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
         `Colours come from the book's ornament set and the reader's theme, and change with them: write every colour ONLY as these CSS variables, never as hex, rgb or colour names — ` +
         `var(--ink) text and lines, var(--quiet) secondary text, var(--accent) the highlight, var(--deep) darker accent, var(--tint) pale accent fill, var(--band) pale area fill, var(--axis) thin guides, var(--leaf) and var(--leaf-fill) ornament greens, var(--orn) ornament, var(--paper) page colour for small fills. ` +
         (art ? `Right now they are: ink ${art.ink}, accent ${art.accent}, ornament ${art.orn}${art.leafInk ? `, leaf ${art.leafInk}` : ""}. ` : "") +
         `The app defines these variables — do not define them yourself. ` +
         `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
-        (art?.elements
-          ? `Decoration: below are the elements of this book's ornament, cut from its initials — each a separate SVG <symbol>. ` +
-            `They are ONLY decoration — never the content: never use them as tokens, buttons, markers, places or anything the reader taps, and never let them cover the game or its text. ` +
-            `${art.ref ? "The attached image is this book's initial: it shows how these elements are composed — their sizes against each other, spacing and rhythm. Compose them the same way. " : ""}` +
-            `Copy the <svg> with the symbols into your page as is and place them with <use href="#…">, rotated, mirrored, many of them. ` +
-            `Limits: every decorative element at most 28px in its largest dimension; all decoration stays inside a band at most 36px wide along the field edge (outside or on the frame) or in some minor area of the field. ` +
-            `Inside the symbols class "f" is a filled shape, "d" a detail line, "s" a stroked line: style them with CSS, e.g. .f{fill:var(--orn)} .d{fill:none;stroke:var(--paper)} .s{stroke:var(--orn)}. ` +
-            `\n<ornament_elements>\n${art.elements}\n</ornament_elements>\n`
-          : `Decoration: draw an ornament of your own in SVG — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
-            (art?.look ? `The book's ornament: ${art.look}. ` : art && artMotif ? `The book's ornament: ${artMotif}. ` : "")) +
-        `No <img>. ` +
+        `Decoration: ${art?.ref ? (art.ref2 ? "the two attached images (PNG) are this book's ornament — its vignette and its initial, in the current set and colours. " : "the attached image (PNG) is this book's ornament — its vignette or initial in the current set and colours. ") + "Take from them the motifs, their rhythm and density; " : ""}draw an ornament of your own in SVG in that manner — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
+        (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
         `Technical: inline SVG + CSS + vanilla JS; no external resources. The d3 library (v7) is already loaded as the global "d3" — do not import or load it. ` +
         `No drag and drop of any kind (it does not work on phones): no dragging, no d3.drag, no HTML5 drag-and-drop, no pointermove-follow; taps and clicks only. ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels at least 16px. ` +
@@ -398,8 +385,7 @@ Deno.serve(async (req) => {
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
         : userMsgHtml;
       // образец стиля: буквица книги из запроса (её сет и краски), иначе — общий лист буквиц (или null)
-      // орнамент: формы (ornament_elements в промпте) + буквица картинкой — как они складываются в узор
-      const styleRef: string | null = art?.ref ?? null; // буквица книги образцом — вместе с элементами-формами
+      const styleRef = art?.ref ?? (await getStyleRef());
       const refType = (art?.refType ?? "image/jpeg") as "image/jpeg" | "image/png" | "image/webp";
       const clean = (t: string) => t.trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim().slice(0, 80000);
 
@@ -427,7 +413,9 @@ Deno.serve(async (req) => {
             output_config: { effort: "medium" },
             system: sysFinal,
             messages: [{ role: "user", content: styleRef
-              ? [{ type: "image" as const, source: { type: "base64" as const, media_type: refType, data: styleRef } }, { type: "text" as const, text: inputFinal }]
+              ? [{ type: "image" as const, source: { type: "base64" as const, media_type: refType, data: styleRef } },
+                 ...(art?.ref2 ? [{ type: "image" as const, source: { type: "base64" as const, media_type: art.ref2Type as "image/png", data: art.ref2 } }] : []),
+                 { type: "text" as const, text: inputFinal }]
               : inputFinal }],
             ...(useFallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
           });
@@ -454,7 +442,8 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           model: htmlModel, instructions: sysFinal, max_output_tokens: 12000,
           input: styleRef
-            ? [{ role: "user", content: [{ type: "input_image", image_url: `data:${refType};base64,${styleRef}` }, { type: "input_text", text: inputFinal }] }]
+            ? [{ role: "user", content: [{ type: "input_image", image_url: `data:${refType};base64,${styleRef}` },
+                ...(art?.ref2 ? [{ type: "input_image", image_url: `data:${art.ref2Type};base64,${art.ref2}` }] : []), { type: "input_text", text: inputFinal }] }]
             : inputFinal,
           ...(/^(gpt-5|o\d)/.test(htmlModel) ? { reasoning: { effort: "low" } } : {}),
         }),
