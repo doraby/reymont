@@ -418,6 +418,7 @@
   #panel.home-view:has(#panel-visual:not(.tiles)) #panel-body .ph { display: none; }
   #panel.home-view #panel-visual:not(.tiles) { border-bottom: none; }
   .ph-hint { font-size: 15px; line-height: 1.55; color: var(--muted); padding: var(--space-4) 2px; }
+  .ph-hint { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 18px; line-height: 1.35; } /* шрифтом логотипа */
   .ph-title { margin: var(--space-2) 0 var(--space-3); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .ph-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
   /* Компактные плитки: крупная иконка, подпись под ней */
@@ -1231,7 +1232,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.273</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.274</div>
   </div>
 </div>
 
@@ -1374,7 +1375,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.273'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.274'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6596,7 +6597,7 @@ function vzClose() { // ✕ визуала: на десктопе — назад
   else closePanel('force');
 }
 function vzAfterDelete() { if (isSplit()) vzTiles(); else closePanel('force'); updateRail(); }
-const PANEL_HINT = 'Select a word or a passage in the text — its translation and explanation will open here.';
+const PANEL_HINT = 'Select a word or a paragraph to get a personal explanation, games, diagrams and an illustration.'; // как подзаголовок библиотеки, шрифтом логотипа
 function panelHomeHtml() {
   return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`; // вход гостю — окном, при хайлайте или кнопке
 }
