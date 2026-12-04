@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#F0EEE5">
-<script>try{var __s=localStorage.getItem('reader.style');if(__s==='taffeta')__s='dusk';if(__s&&/^(tufte|paper|dusk)$/.test(__s))document.documentElement.setAttribute('data-theme',__s)}catch(e){}</script>
+<script>try{var __s=localStorage.getItem('reader.style');if(__s==='taffeta')__s='dusk';if(!__s)__s='paper';if(__s&&/^(tufte|paper|dusk)$/.test(__s))document.documentElement.setAttribute('data-theme',__s)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=DM+Serif+Display:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500;1,700&display=swap" rel="stylesheet">
@@ -165,7 +165,7 @@
   #page-curl .pc-under, #page-curl .pc-flap { pointer-events: auto; cursor: pointer; }
   #page-curl .pc-g0 { stop-color: var(--surface-2); } #page-curl .pc-g1 { stop-color: var(--surface); }
   /* Выбор стиля в настройках */
-  .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
+  .style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-2); }
   .style-card { border: 2px solid var(--border); border-radius: 14px; background: var(--surface); padding: 0; cursor: pointer; overflow: hidden; text-align: left; transition: border-color .15s, transform .08s; }
   .style-card:hover { border-color: var(--accent-soft); }
   .style-card:active { transform: scale(0.985); }
@@ -175,7 +175,7 @@
   .sc-lines { flex: 1; padding-top: 6px; }
   .sc-lines i { display: block; height: 5px; border-radius: 3px; margin: 0 0 7px; opacity: .40; background: currentColor; }
   .sc-lines i:nth-child(1) { width: 92%; } .sc-lines i:nth-child(2) { width: 100%; } .sc-lines i:nth-child(3) { width: 78%; } .sc-lines i:nth-child(4) { width: 90%; }
-  .sc-name { padding: var(--space-2) var(--space-3) var(--space-3); font-size: 13.5px; font-weight: 600; color: var(--text); display: flex; justify-content: space-between; gap: var(--space-2); }
+  .sc-name { padding: var(--space-2) var(--space-3) var(--space-3); font-size: 13.5px; font-weight: 600; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
   .sc-name small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
   .field label.check-row { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font-size: 14.5px; font-weight: 400; cursor: pointer; }
   .field label.check-row input[type=checkbox] { width: 18px !important; height: 18px; padding: 0; margin: 0; flex: none; accent-color: var(--accent); }
@@ -499,7 +499,7 @@
   .fs-row { display: flex; align-items: center; gap: var(--space-3); }
   .fs-row .font-btn { background: var(--surface-2); }
   .fs-row .font-btn:hover { filter: brightness(0.96); }
-  #fs-val { min-width: 3em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fs-val { min-width: 3em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   #main { flex: 1; position: relative; display: flex; min-height: 0; }
   #reading-col { flex: 1; position: relative; min-width: 0; display: flex; flex-direction: column; transition: margin-right .3s cubic-bezier(.4,0,.2,1); }
@@ -753,6 +753,7 @@
     max-height: 90vh; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   }
   /* настройки сохраняются сразу при изменении — вместо Save/Cancel только крестик в углу */
+  .settings-modal { width: 560px; }
   .settings-modal .modal-close { position: sticky; top: 0; float: right; z-index: 1; margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 var(--space-2); background: var(--surface); }
   .modal h2 { font-size: 21px; font-weight: 600; margin-bottom: var(--space-1); }
   .modal .m-sub { color: var(--muted); font-size: 13.5px; font-style: italic; margin-bottom: var(--space-5); }
@@ -1143,7 +1144,7 @@
       <label>Text size</label>
       <div class="fs-row">
         <button class="font-btn" onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">−</button>
-        <span id="fs-val"></span>
+        <span id="fs-val" class="fs-val"></span>
         <button class="font-btn" onclick="changeFontSize(1)" title="Larger text" aria-label="Larger text">+</button>
       </div>
     </div>
@@ -1212,6 +1213,14 @@
       </select>
     </div>
     <div class="field">
+      <label>Text size</label>
+      <div class="fs-row">
+        <button class="font-btn" onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">−</button>
+        <span class="fs-val"></span>
+        <button class="font-btn" onclick="changeFontSize(1)" title="Larger text" aria-label="Larger text">+</button>
+      </div>
+    </div>
+    <div class="field">
       <label>Reading style</label>
       <div id="style-picker" class="style-grid"></div>
       <label class="check-row"><input type="checkbox" id="in-dropcaps" onchange="setDropcaps(this.checked)"> Drop caps — decorative first letters</label>
@@ -1232,7 +1241,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.277</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.278</div>
   </div>
 </div>
 
@@ -1375,7 +1384,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.277'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.278'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2103,10 +2112,11 @@ const STYLES = {
     preview: { bg: '#232528', ink: '#E7E3DA' },
   },
 };
+const STYLE_PICK = ['paper', 'tufte', 'dusk']; // темы в настройках; Classic спрятан (кто его выбрал — остаётся)
 function currentStyleId() {
   let v = localStorage.getItem(LS.style);
   if (v === 'taffeta') { v = 'dusk'; localStorage.setItem(LS.style, v); } // прежний тёмный стиль переименован и приглушён
-  return STYLES[v] ? v : 'classic';
+  return STYLES[v] ? v : 'paper';
 }
 function styleThemeName(id) { return id === 'classic' ? 'claude' : id; }
 function dropcapsOn() { const v = localStorage.getItem(LS.dropcaps); return v === '1' ? true : v === '0' ? false : STYLES[currentStyleId()].capsDefault; }
@@ -3384,12 +3394,13 @@ function setDropcaps(on) {
 }
 function renderStylePicker() {
   if (typeof renderIllusStylePicker === 'function') renderIllusStylePicker();
+  document.querySelectorAll('.fs-val').forEach(e => e.textContent = fontSize + ' px');
   const box = document.getElementById('style-picker');
   const cb = document.getElementById('in-dropcaps');
   if (cb) cb.checked = dropcapsOn();
   if (!box) return;
   const cur = currentStyleId();
-  box.innerHTML = Object.keys(STYLES).map(id => {
+  box.innerHTML = STYLE_PICK.map(id => {
     const st = STYLES[id], pv = st.preview;
     const cap = Object.entries(st.cap).map(([k, v]) => `${k}:${v}`).join(';') + ';font-size:2.5em;margin:0;line-height:.9';
     const lead = pv.lead ? `<span style="${pv.lead.css};white-space:nowrap">${pv.lead.text}</span>` : `<span style="${cap}">A</span>`;
@@ -3419,7 +3430,7 @@ function changeFontSize(delta) {
   fontSize = Math.max(14, Math.min(FONT_MAX, fontSize + delta));
   localStorage.setItem(LS.fontSize, fontSize);
   if (rendition) rendition.themes.fontSize(fontSize + 'px');
-  if ($('fs-val')) $('fs-val').textContent = fontSize + ' px';
+  document.querySelectorAll('.fs-val').forEach(e => e.textContent = fontSize + ' px');
   logAppearance('font size changed');
 }
 /* Внешний вид в консоли: как получился размер шрифта и что сейчас на экране. Вход в аккаунт на шрифт не влияет —
