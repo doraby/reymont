@@ -714,7 +714,8 @@
     border: 1px solid var(--border); background: var(--surface); }
   .illus-grid button.on .ip-img { border-color: var(--accent); }
   .illus-grid .ip-name { display: block; margin-top: var(--space-1); }
-  #illus-style-picker { max-width: 420px; }
+  #illus-style-picker .illus-grid { grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+  .acct-go { display: block; width: 100%; margin-top: var(--space-3); background: var(--accent); border-color: var(--accent); }
 
 
   #web-out { font-size: 14.5px; line-height: 1.62; }
@@ -1109,8 +1110,7 @@
         <li>☁️ Everything in the free account: your books and highlights synced across devices</li>
       </ul>
       <div class="pay-fine" id="pay-manual">Payment isn’t automated yet: tap “Request Premium” and we’ll email you a payment link.</div>
-      <div class="pay-fine">Cancel anytime. Refunds: one per customer, for the most recent
-        payment only — see <a href="/terms.html#refunds" target="_blank">Terms</a>.</div>
+      <div class="pay-fine">Cancel anytime.</div>
       <div class="modal-actions">
         <button class="btn" onclick="closePaywall()">Not now</button>
         <button class="btn primary" id="pay-request" onclick="requestUpgrade()">Request Premium</button>
@@ -1223,7 +1223,7 @@
     <div class="field">
       <label>Reading style</label>
       <div id="style-picker" class="style-grid"></div>
-      <label class="check-row"><input type="checkbox" id="in-dropcaps" onchange="setDropcaps(this.checked)"> Drop caps — decorative first letters</label>
+      <!-- <label class="check-row"><input type="checkbox" id="in-dropcaps" onchange="setDropcaps(this.checked)"> Drop caps — decorative first letters</label> -->
     </div>
     <div class="field">
       <label>Illustration style</label>
@@ -1241,7 +1241,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.281</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.282</div>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.281'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.282'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1604,15 +1604,14 @@ function renderAccount() {
   if (!isRealUser()) {
     if (f.dataset.mode === 'guest') return; // не сбивать ввод
     f.dataset.mode = 'guest';
-    f.innerHTML = `<label>Account</label>${authBoxHtml('Sign in')}`;
+    f.innerHTML = authBoxHtml('Sign in');
     return;
   }
   f.dataset.mode = 'user';
   const plan = isPro ? 'Premium — no limits'
-    : `Free plan · ${freeLeft()} of ${freeLimit} free generations left · ${Math.max(0, hlLimit - hlUsed)} of ${hlLimit} explanations left today · <a onclick="showPaywall('more')">Go unlimited</a>`;
-  f.innerHTML = `<label>Account</label>
-    <div class="acct-row"><span>${esc(sbUser.email || '')}</span><button class="btn" onclick="signOut()">Sign out</button></div>
-    <div class="note">${plan}</div>`;
+    : `Free plan · ${freeLeft()} of ${freeLimit} free generations left · ${Math.max(0, hlLimit - hlUsed)} of ${hlLimit} explanations left today`;
+  f.innerHTML = `<div class="acct-row"><span>${esc(sbUser.email || '')}</span><button class="btn" onclick="signOut()">Sign out</button></div>
+    <div class="note">${plan}</div>${isPro ? '' : `<button class="btn primary acct-go" onclick="showPaywall('more')">Go unlimited</button>`}`;
 }
 
 /* AI через Edge Function — ключ OpenAI живёт на сервере, вход обязателен */
