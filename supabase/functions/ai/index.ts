@@ -346,7 +346,7 @@ Deno.serve(async (req) => {
       const sysHtml =
         `Turn the passage from a book into ONE small self-contained interactive HTML piece about THIS passage — something the reader explores or plays with, not reads. ` +
         `Invent its form from the passage itself: ask what is most alive in it and what would make the reader see it anew, and build that — every passage should get a different idea, never a stock quiz. ` +
-        `You may use what you know about the whole book (its places, people, layout of the village or house, earlier and later events) to give context, but what happens in this passage comes only from the passage. ` +
+        `You may use what you know about the whole book (its places, people, earlier and later events) to give context, but what happens in this passage comes only from the passage. ` +
         `It has a one-line prompt at the top, a real action for the reader, immediate quiet feedback, and somewhere it shows the line from the passage it is about. ` +
         `NEVER a step-by-step story pager or slideshow: no numbered steps or pages, no "1 2 3 4" row, no ‹ › arrows, no "step N of M", no retelling in slides. ` +
         `The page fills the whole panel height: html and body height 100%, a column — the prompt (and its translation) on top, the main SVG field filling the remaining height (flex: 1), below it only what is needed; no page scroll at heights from 600px up. ` +
