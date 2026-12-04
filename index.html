@@ -1241,7 +1241,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.279</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.280</div>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.279'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.280'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6143,7 +6143,12 @@ async function artApply(html, key) {
   // игры, сделанные со вставными виньеткой и буквицей (метки rm:*): картинок в играх нет — виньетку убираем, буквица снова буква
   out = out.replace(/<img\b[^>]*\bsrc=["']rm:vignette["'][^>]*>/gi, '')
     .replace(/(<img\b[^>]*\bsrc=["']rm:initial["'][^>]*>)(\s*<p\b[^>]*>)?/gi, (t, img, p) => (p || '') + esc(((/\balt=["']([^"']*)["']/i.exec(img) || [])[1] || '').trim().charAt(0)));
-  const css = `<style>.frame::before{border-color:${a.orn}!important}</style>`;
+  // новые игры пишут краски и шрифт только переменными — задаём их из сета книги и темы (сменили тему — игра в новых красках)
+  const sid = currentStyleId(), st = STYLES[sid];
+  const paper = getComputedStyle(document.documentElement).getPropertyValue('--visual-bg').trim() || '#FFFFFF';
+  const vars = `--ink:${C.ink};--quiet:${C.quiet};--accent:${C.accent};--deep:${C.deep};--tint:${C.tint};--band:${C.band};--axis:${C.axis};--leaf:${C.leaf};--leaf-fill:${C.leafFill};--orn:${a.orn};--paper:${paper};--serif:${st.book.font}`;
+  const font = st.fonts ? `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${st.fonts}&display=swap">` : '';
+  const css = `${font}<style>:root{${vars}}.frame::before{border-color:${a.orn}!important}</style>`;
   return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, css + '</head>') : css + out;
 }
 /* Перетаскивание на телефоне — для всех игр, и уже созданных. (1) Палец, начав тянуть фишку, запускал прокрутку панели,

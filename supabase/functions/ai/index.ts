@@ -346,23 +346,25 @@ Deno.serve(async (req) => {
       const sysHtml =
         `Turn the passage from a book into ONE small self-contained interactive HTML piece about THIS passage — something the reader explores or plays with, not reads. ` +
         `Invent its form from the passage itself: ask what is most alive in it and what would make the reader see it anew, and build that — every passage should get a different idea, never a stock quiz. ` +
-        `You may use what you know about the whole book (its places, people, earlier and later events) to give context, but what happens in this passage comes only from the passage. ` +
+        `You may use what you know about the whole book (its places, people, map of where things are, earlier and later events) to give context, but what happens in this passage comes only from the passage. ` +
         `It has a one-line prompt at the top, a real action for the reader, immediate quiet feedback, and somewhere it shows the line from the passage it is about. ` +
-        `NEVER a step-by-step story pager or slideshow: no numbered steps or pages, no "1 2 3 4" row, no ‹ › arrows, no "step N of M", no retelling in slides. ` +
         `The page fills the whole panel height: html and body height 100%, a column — the prompt (and its translation) on top, the main SVG field filling the remaining height (flex: 1), below it only what is needed; no page scroll at heights from 600px up. ` +
-        `Frame: a single thin red (#A23B33, opacity .5) rule inset about 7px inside the main field; no other border. ` +
+        `Frame: a single thin rule in var(--orn) inset about 7px inside the main field; no other border. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the field or full-size wrappers; only small elements may have their own fill. ` +
         `Drawing stays schematic: never draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. No gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
-        `Colours — only these: ink #2B2623, quiet #6E655C, accent #A23B33, deep #7E2A24, tint #EBCFCA, band #F0E8DA, axis #B9A98F, leaf #6F7F5E, leaf-fill #8A9A78 (white #fff for small fills); the app repaints them into the book's colours. ` +
-        `Type: EB Garamond for text, Cormorant Garamond (italic) for labels, loaded from Google Fonts. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
-        `Decoration: draw an ornament of your own in SVG in the manner of the book's vignette${art?.ref ? " (the attached strip)" : ""} — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
+        `Colours come from the book's ornament set and the reader's theme, and change with them: write every colour ONLY as these CSS variables, never as hex, rgb or colour names — ` +
+        `var(--ink) text and lines, var(--quiet) secondary text, var(--accent) the highlight, var(--deep) darker accent, var(--tint) pale accent fill, var(--band) pale area fill, var(--axis) thin guides, var(--leaf) and var(--leaf-fill) ornament greens, var(--orn) ornament, var(--paper) page colour for small fills. ` +
+        (art ? `Right now they are: ink ${art.ink}, accent ${art.accent}, ornament ${art.orn}${art.leafInk ? `, leaf ${art.leafInk}` : ""}. ` : "") +
+        `The app defines these variables — do not define them yourself. ` +
+        `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
+        `Decoration: ${art?.ref ? "the attached image (PNG) is this book's ornament — its vignette or initial in the current set and colours. Take from it the motifs, their rhythm and density; " : ""}draw an ornament of your own in SVG in that manner — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
         (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
-        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet. The d3 library (v7) is already loaded as the global "d3" — do not import or load it. ` +
+        `Technical: inline SVG + CSS + vanilla JS; no external resources. The d3 library (v7) is already loaded as the global "d3" — do not import or load it. ` +
         `No drag and drop of any kind (it does not work on phones): no dragging, no d3.drag, no HTML5 drag-and-drop, no pointermove-follow; taps and clicks only. ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels at least 16px. ` +
         `No title or caption naming the book, author or passage. ` +
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +
-        `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, grey (#6E655C). ` +
+        `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, in var(--quiet). ` +
         `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. ` +
         `Up to about 400 lines, no JavaScript errors.` + goalLine;
       // Доработка по отзыву читателя (👎): модель получает текущий код и жалобу и возвращает улучшенный
@@ -375,7 +377,7 @@ Deno.serve(async (req) => {
         ? sysHtml + ` You are given the CURRENT version of the document and the reader's feedback on it. ` +
           `If the current document has a title, kicker, subtitle or any text naming the book or describing the passage, REMOVE it. ` +
           `Return an improved COMPLETE document that fixes what the reader disliked (if the feedback is empty, fix the most obvious weaknesses: ` +
-          `emptiness, unreadable text, broken interactions, weak layout). Also bring it in line with the rules above and make it something to explore or play, not a step-by-step pager. Keep what already works. The same hard rules apply.`
+          `emptiness, unreadable text, broken interactions, weak layout). Also bring it in line with the rules above (colours and font only through the variables). Keep what already works. The same hard rules apply.`
         : sysHtml;
       const inputFinal = improve
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
