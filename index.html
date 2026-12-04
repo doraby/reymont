@@ -1221,7 +1221,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.268</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.269</div>
   </div>
 </div>
 
@@ -1364,7 +1364,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.268'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.269'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4403,14 +4403,20 @@ async function openBook(id, newRec, opts) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     try { const c = rendition.getContents()[0]; if (c && c.document.fonts) await Promise.race([c.document.fonts.ready, sleep(1500)]); } catch (e) {}
     await sleep(400);
-    try { await withTimeout(rendition.display(savedCfi), 15000, 'restoring the position'); } catch (e) { console.warn('restore:', e.message || e); }
+    // сохранённое место — «чистый» CFI (без наших вставок); в главе со вставками (иконка диаграммы, виньетка) epub.js
+    // разобрал бы его со сдвигом и открыл не ту страницу, а она тут же записалась бы как место. Переводим в CFI живого DOM.
+    let liveCfi = savedCfi;
+    try { const sx = book.spine.get(savedCfi), c = sx && rendition.getContents().find(x => x.sectionIndex === sx.index);
+      const l = c && /!/.test(savedCfi) && liveCfiFromClean(c, savedCfi);
+      if (l) { liveCfi = l; if (l !== savedCfi) console.log('[pos] место с учётом вставок:', savedCfi, '→', l); } } catch (e) {}
+    try { await withTimeout(rendition.display(liveCfi), 15000, 'restoring the position'); } catch (e) { console.warn('restore:', e.message || e); }
     await sleep(300);
     // место посреди абзаца epub.js иногда ставит в конец ПРЕДЫДУЩЕЙ страницы (прямоугольник начала строки — в прошлой колонке):
     // показанная страница кончается раньше сохранённого места — листаем на одну вперёд
     try {
-      const lc = normLoc(rendition.currentLocation());
-      if (lc && lc.end && lc.end.cfi && new ePub.CFI().compare(savedCfi, lc.end.cfi) > 0) {
-        console.log('[pos] место — на следующей странице, листаем:', savedCfi, '>', lc.end.cfi);
+      const lc = rendition.currentLocation();
+      if (/!/.test(liveCfi) && lc && lc.end && lc.end.cfi && new ePub.CFI().compare(liveCfi, lc.end.cfi) > 0) {
+        console.log('[pos] место — на следующей странице, листаем:', liveCfi, '>', lc.end.cfi);
         await withTimeout(rendition.next(), 5000, 'restoring the position'); await sleep(200);
       }
     } catch (e) { console.warn('restore next:', e.message || e); }
