@@ -226,55 +226,6 @@ function artMotifText(a: Art): string {
 
 /* Набор вёрстки интерактива: рамка, веточки в углах и образцы элементов схемы (по макету panel-p26-scheme).
    Модель копирует его и строит игру внутри рамки. Меняя стиль интерактивов, правьте здесь. */
-const INTERACTIVE_KIT = `<!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
-<style>
-/* palette: ink #2B2623 · quiet #6E655C · accent #A23B33 · deep #7E2A24 · tint #EBCFCA · band #F0E8DA · axis #B9A98F · leaf #6F7F5E · leaf-fill #8A9A78 */
-html,body{height:100%;margin:0}
-html,body{background:transparent}
-body{color:#2B2623;font-family:'EB Garamond',Georgia,serif;display:flex;flex-direction:column;gap:16px;padding:16px;box-sizing:border-box}
-.frame{position:relative;flex:1;min-height:320px}
-.frame::before{content:'';position:absolute;inset:7px;border:1px solid #A23B33;opacity:.5;pointer-events:none}
-.frame>svg.scene{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.lbl{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:17px;fill:#2B2623;letter-spacing:.02em}
-.lbl.quiet{fill:#6E655C}
-.tok{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:19px;text-anchor:middle;dominant-baseline:central}
-.goal{font-size:22px;line-height:30px;text-align:center;text-wrap:balance;margin:0}
-.tr{font-style:italic;font-size:17px;line-height:24px;color:#6E655C;text-align:center;text-wrap:balance;margin:0}
-.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
-.choice{appearance:none;background:none;border:0;border-bottom:2px solid transparent;font:500 21px 'Cormorant Garamond',serif;color:#2B2623;padding:10px 6px;min-height:44px;cursor:pointer}
-.choice:hover,.choice[aria-pressed=true]{color:#A23B33;border-color:#A23B33}
-.choice:focus-visible{outline:1px solid #A23B33;outline-offset:2px}
-.tok-btn{cursor:pointer}.tok-btn.sel>*:first-child{stroke:#A23B33;stroke-width:2.5}
-.right{color:#A23B33}.wrong{color:#6E655C;text-decoration:line-through}
-</style></head><body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
- <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><line y2="9" stroke="#2B2623" stroke-opacity=".28"/></pattern>
- <marker id="arrow" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0L4 2 0 4Z" fill="#A23B33"/></marker>
-</defs></svg>
-<p class="goal">Kto stał na progu obory?</p><p class="tr">Кто стоял на пороге хлева?</p>
-<div class="frame">
- <svg class="scene" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid meet">
-  <!-- дорога: полоса с пунктирной осью; ограда: пунктир чернилами -->
-  <rect x="28" y="108" width="504" height="64" fill="#F0E8DA"/><line x1="28" y1="140" x2="532" y2="140" stroke="#B9A98F" stroke-dasharray="4 4"/>
-  <line x1="28" y1="204" x2="532" y2="204" stroke="#2B2623" stroke-width="1.5" stroke-dasharray="5 5"/>
-  <text class="lbl quiet" x="44" y="134">droga</text><text class="lbl" x="516" y="196" text-anchor="end">opłotki</text>
-  <!-- постройка: контур, крыша, штриховка внутри, красная черта — дверь -->
-  <path d="M270 270L370 236 470 270" fill="none" stroke="#2B2623" stroke-width="1.5"/><rect x="270" y="270" width="200" height="112" fill="none" stroke="#2B2623" stroke-width="1.5"/>
-  <rect x="292" y="292" width="64" height="64" fill="url(#hatch)"/><rect x="268" y="321" width="4" height="36" rx="2" fill="#A23B33"/><text class="lbl" x="370" y="306" text-anchor="middle">obora</text>
-  <!-- путь или взгляд: красный точечный пунктир со стрелкой -->
-  <path d="M270 317V178" fill="none" stroke="#A23B33" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 6" marker-end="url(#arrow)"/>
-  <!-- персонаж: кружок с инициалом или именем; главный — красный ромб; животное или предмет — розовый ромб -->
-  <g transform="translate(270 339)"><circle r="22" fill="#fff" stroke="#2B2623" stroke-width="1.4"/><text class="tok">M</text></g>
-  <g transform="translate(270 140)"><circle r="28" fill="#fff" stroke="#2B2623" stroke-width="1.4"/><text class="tok" font-size="17">Józia</text></g>
-  <g transform="translate(382 62)"><rect x="-16" y="-16" width="32" height="32" transform="rotate(45)" fill="#A23B33"/><text class="tok" fill="#fff">A</text></g>
-  <g transform="translate(150 335)"><rect x="-32" y="-32" width="64" height="64" transform="rotate(45)" fill="#EBCFCA"/><text class="tok" fill="#7E2A24" font-size="17">krowa</text></g>
- </svg>
-</div>
-<div class="choices"><button class="choice">Józia</button><button class="choice" aria-pressed="true">M</button><button class="choice">Ambroży</button></div>
-<p class="tr" aria-live="polite"><span class="right">Tak — M stała na progu.</span></p>
-</body></html>`;
 
 async function generateImage(prompt: string, size = "1024x1536"): Promise<ImageResult> {
   try {
@@ -391,31 +342,29 @@ Deno.serve(async (req) => {
       // Интерактивная версия: один самодостаточный HTML-документ. Клиент запускает его в
       // изолированной рамке (sandbox без allow-same-origin + CSP без сети), поэтому внешних
       // ресурсов в нём быть не должно.
+      // Ни шаблона, ни перечня механик: с примером или списком модель раз за разом делает первый вариант.
       const sysHtml =
-        `Turn the passage from a book into ONE small self-contained HTML GAME about THIS passage — something the reader plays, not reads. ` +
-        `Game: pick the ONE mechanic that fits this passage best and build it fully — vary it from passage to passage, for example: ` +
-        `place the characters where the text puts them (tap a token, then tap its place on the plan); trace a route or a gaze across the plan; put events in order; match lines of dialogue to who says them; find on the plan the places or things the text names; ` +
-        `predict what happens next, then reveal it; move a slider for time, distance or light and watch the scene change; solve a small puzzle built from facts in the passage (counts, distances, who is where). ` +
-        `It has a goal stated in one short line, a real action (tap on the plan, tap-to-select then tap-to-place, choose, order by tapping, trace by tapping points, slide), immediate quiet feedback on every move, and an ending that shows the line from the passage it was about. ` +
-        `NEVER a step-by-step story pager or slideshow: no numbered steps or pages, no "1 2 3 4" row, no ‹ › arrows to page through moments, no "step N of M", no retelling the passage in slides. ` +
-        `Layout and look: copy the template below — its fonts, colours, frame (a single thin red rule inside the paper field, no outer ink border), and its plan elements. Keep the frame; replace the example scene, goal and choices with this passage's game. ` +
-        `The page fills the whole panel height: html and body height 100%, a column — the goal line (and its translation) on top, the frame with the scene filling the remaining height (flex: 1), below it only what the game needs (choices, a feedback line); no page scroll at heights from 600px up. ` +
-        `Plan elements (use them, scaled and placed for this scene): people as white roundels with an initial or a name; the key character as a small red lozenge with a white initial; animals and important things as pale pink lozenges with a name; buildings as plain outlines with a roof line and hatching; ` +
-        `a road as a tinted band with a dashed axis; a fence as a dashed ink line; movement, a gaze or a route as a red dotted line with an arrowhead; names of places in italic. ` +
-        `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the frame or full-size wrappers; only small elements (tokens, bands, chips) may have their own fill. ` +
-        `Drawing stays schematic, like a plan: never try to draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. Only the template's colours; no gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
-        `Decoration: draw an ornament of your own in SVG in the manner of the book's vignette${art?.ref ? " (the attached strip)" : ""} — a continuous ornamental band running along the frame edge (along the top and bottom, or all round), or a fine pattern fill on a field, road or roof; rich and rhythmic like the vignette, not a few scattered motifs; different every time. ` +
+        `Turn the passage from a book into ONE small self-contained interactive HTML piece about THIS passage — something the reader explores or plays with, not reads. ` +
+        `Invent its form from the passage itself: ask what is most alive in it and what would make the reader see it anew, and build that — every passage should get a different idea, never a stock quiz. ` +
+        `You may use what you know about the whole book (its places, people, layout of the village or house, earlier and later events) to give context, but what happens in this passage comes only from the passage. ` +
+        `It has a one-line prompt at the top, a real action for the reader, immediate quiet feedback, and somewhere it shows the line from the passage it is about. ` +
+        `NEVER a step-by-step story pager or slideshow: no numbered steps or pages, no "1 2 3 4" row, no ‹ › arrows, no "step N of M", no retelling in slides. ` +
+        `The page fills the whole panel height: html and body height 100%, a column — the prompt (and its translation) on top, the main SVG field filling the remaining height (flex: 1), below it only what is needed; no page scroll at heights from 600px up. ` +
+        `Frame: a single thin red (#A23B33, opacity .5) rule inset about 7px inside the main field; no other border. ` +
+        `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the field or full-size wrappers; only small elements may have their own fill. ` +
+        `Drawing stays schematic: never draw people, animals or objects realistically, no faces, anatomy, perspective, clip-art or emoji. No gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
+        `Colours — only these: ink #2B2623, quiet #6E655C, accent #A23B33, deep #7E2A24, tint #EBCFCA, band #F0E8DA, axis #B9A98F, leaf #6F7F5E, leaf-fill #8A9A78 (white #fff for small fills); the app repaints them into the book's colours. ` +
+        `Type: EB Garamond for text, Cormorant Garamond (italic) for labels, loaded from Google Fonts. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
+        `Decoration: draw an ornament of your own in SVG in the manner of the book's vignette${art?.ref ? " (the attached strip)" : ""} — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
         (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
-        `Use only the palette colours from the template; the app repaints them into the book's colours. ` +
-        `Controls are typography like the template's .choice buttons (at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
-        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet from the template. The d3 library (v7) is already loaded as the global "d3" — do not import or load it; use it for a scale or layout when it helps. NO drag and drop of any kind — it does not work on phones: no dragging, no d3.drag, no HTML5 drag-and-drop (draggable, dragstart, drop), no pointermove-follow; every move is a tap or click — tap a token to select it (mark it with the template's .tok-btn.sel), then tap a place to put it; ordering is tapping items in turn or ↑ ↓ buttons. Click/tap handlers only (work with mouse and touch). ` +
-        `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels on the plan at least 16px. ` +
+        `Technical: inline SVG + CSS + vanilla JS; the only external resource allowed is the Google Fonts stylesheet. The d3 library (v7) is already loaded as the global "d3" — do not import or load it. ` +
+        `No drag and drop of any kind (it does not work on phones): no dragging, no d3.drag, no HTML5 drag-and-drop, no pointermove-follow; taps and clicks only. ` +
+        `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels at least 16px. ` +
         `No title or caption naming the book, author or passage. ` +
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +
-        `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, grey (like the template's .tr). ` +
+        `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, grey (#6E655C). ` +
         `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. ` +
-        `Use only facts from the passage. Up to about 400 lines, no JavaScript errors.` + goalLine + `\n\n` +
-        `TEMPLATE (frame, layout and example elements — the example scene, goal and choices are placeholders):\n` + INTERACTIVE_KIT;
+        `Up to about 400 lines, no JavaScript errors.` + goalLine;
       // Доработка по отзыву читателя (👎): модель получает текущий код и жалобу и возвращает улучшенный
       // документ целиком. Один запрос, без цепочек.
       const improve = body.action === "diagram_html_improve";
@@ -426,7 +375,7 @@ Deno.serve(async (req) => {
         ? sysHtml + ` You are given the CURRENT version of the document and the reader's feedback on it. ` +
           `If the current document has a title, kicker, subtitle or any text naming the book or describing the passage, REMOVE it. ` +
           `Return an improved COMPLETE document that fixes what the reader disliked (if the feedback is empty, fix the most obvious weaknesses: ` +
-          `emptiness, unreadable text, broken interactions, weak layout). Also bring the whole document in line with the template above (frame, layout, elements) and make it a real game, not a step-by-step pager. Keep what already works. The same hard rules apply.`
+          `emptiness, unreadable text, broken interactions, weak layout). Also bring it in line with the rules above and make it something to explore or play, not a step-by-step pager. Keep what already works. The same hard rules apply.`
         : sysHtml;
       const inputFinal = improve
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
