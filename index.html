@@ -1221,7 +1221,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.267</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.268</div>
   </div>
 </div>
 
@@ -1364,7 +1364,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.267'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.268'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5382,11 +5382,14 @@ let bookNotes = []; // заметки открытой книги, новые с
 
 /* Витрина — обычные строки в облачной таблице highlights, оставленные аккаунтом владельца (doraby1@gmail.com) на
    любой книге (каталог или тот же файл), но читаемые публично отдельной RLS-policy (см. supabase/demo_highlights_policy.sql).
-   Хайлайты видят все («Preview»), а генерации — иллюстрации, диаграммы, игры — только гости: это и есть
-   «аха-момент» до sign up, без единого AI-вызова. Вошедшему страница остаётся под свои генерации. */
+   Видят её только гости (и с анонимной сессией): хайлайты («Preview») и генерации — иллюстрации, диаграммы, игры —
+   «аха-момент» до sign up, без единого AI-вызова. Вошедшему — только своё; вошёл посреди чтения — витрину убирает dropDemoSide. */
 let demoSide = null; // { bookId, io: [], dg: [], il: [] } — генерации витрины открытой книги (в localStorage не пишутся)
 async function loadDemoHighlights(bookId) {
   if (!sb) return { notes: [], side: null };
+  // витрина — только гостям: сперва узнаём, вошёл ли читатель (не дольше 5 с), вошедшему — ничего
+  await Promise.race([cloudReady.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+  if (isRealUser()) return { notes: [], side: null };
   try {
     const { data, error } = await withTimeout(sb.from('highlights').select('*').eq('book_id', bookId), 8000, 'loading demo highlights');
     if (error) throw error;
@@ -5410,7 +5413,14 @@ function withDemoSide(key, bookId, list) {
   const have = new Set(list.map(x => x.cfi));
   return list.concat(demoSide[key].filter(x => !have.has(x.cfi)));
 }
-function dropDemoSide() { // гость вошёл — убираем генерации витрины со страниц открытой книги
+function dropDemoSide() { // гость вошёл — убираем витрину: чужие хайлайты и генерации со страниц открытой книги
+  const demoNotes = bookNotes.filter(n => n.demo);
+  if (demoNotes.length) {
+    demoNotes.forEach(removeHighlight);
+    bookNotes = bookNotes.filter(n => !n.demo);
+    if (chatCtx && chatCtx.note && chatCtx.note.demo) panelHome();
+    renderNotesList();
+  }
   const d = demoSide; demoSide = null;
   if (!d || !rendition) return;
   try {
@@ -5431,7 +5441,7 @@ async function loadNotes(bookId) {
    демо-хайлайты уже post-factum, когда книга и так на экране. */
 async function applyDemoHighlights(bookId, demoP) {
   const { notes: demo, side } = await demoP;
-  if (currentBookId !== bookId) return; // книгу успели закрыть/сменить
+  if (currentBookId !== bookId || isRealUser()) return; // книгу успели закрыть/сменить; вошедшему витрина не нужна
   const ownIds = new Set(bookNotes.map(n => n.id));
   let added = false;
   for (const d of demo) {

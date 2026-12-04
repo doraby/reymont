@@ -59,5 +59,5 @@
   Счётчики — таблица `usage_quota` (`supabase/usage_quota.sql`, `getUsage`/`bumpUsage` в `ai/index.ts`), не число строк.
   Вход — поле e-mail сразу (`authBoxHtml`, `openAuth(ctx, intent, note)` — оранжевое окно «Get your version of the book» с манικулой, гостю — при хайлайте без бесплатных объяснений и при Diagram/Game/Illustration; в панели формы нет; действие выполняется после входа). Свой ключ OpenAI выключен (`OWN_KEY_ON = false`, поле в настройках спрятано), код из письма (`verifyOtp`),
   ссылка — запасной путь; в шаблонах писем Supabase нужен `{{ .Token }}`. Инструменты генераций видны всем, гостю — в замке.
-  Гостям показывается витрина: все хайлайты и генерации аккаунта doraby1@gmail.com (`supabase/demo_highlights_policy.sql`,
+  Гостям (только им — вошедший видит лишь своё; вошёл — витрину убирает `dropDemoSide`) показывается витрина: все хайлайты и генерации аккаунта doraby1@gmail.com (`supabase/demo_highlights_policy.sql`,
   `loadDemoHighlights`, `demoSide` — в localStorage не пишется). Мягкие подсказки: `hlNudgeHtml` под ответом, `genNudge` после генерации.
