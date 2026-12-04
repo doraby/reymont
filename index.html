@@ -11,7 +11,7 @@
 <script>try{var __s=localStorage.getItem('reader.style');if(__s==='taffeta')__s='dusk';if(__s&&/^(tufte|paper|dusk)$/.test(__s))document.documentElement.setAttribute('data-theme',__s)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=DM+Serif+Display:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=DM+Serif+Display:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500;1,700&display=swap" rel="stylesheet">
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/epub.min.js"></script>
 <script src="vendor/supabase.min.js"></script>
@@ -206,7 +206,7 @@
   #library { height: 100%; overflow-y: auto; }
   .lib-inner { max-width: 960px; margin: 0 auto; padding: var(--lib-pad-top) var(--lib-pad-x) var(--lib-pad-bottom); }
   .lib-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-2); }
-  .wordmark { font-family: "EB Garamond", Garamond, serif; font-style: italic; font-weight: 400; font-size: 38px; letter-spacing: 0; line-height: 1; }
+  .wordmark { font-family: "EB Garamond", Garamond, serif; font-style: italic; font-weight: 700; font-size: 38px; letter-spacing: 0; line-height: 1; }
   .icon-btn svg.settings-mark { width: 40px; height: 19.4px; }
   /* Логотип-кнопка настроек: без подложки, на ховер меняется только цвет */
   .icon-btn.logo-btn, .icon-btn.logo-btn:hover { background: transparent; }
@@ -1232,7 +1232,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.276</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.277</div>
   </div>
 </div>
 
@@ -1375,7 +1375,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.276'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.277'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
