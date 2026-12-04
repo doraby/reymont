@@ -91,12 +91,12 @@
      стилизует epub.js (см. bookRules в JS), здесь — оболочка приложения. */
   /* Tufte: тёплая слоновая кость, чёрные чернила, ничего лишнего — по мотивам книг Эдварда Тафти */
   /* как tufte-css: бумага #FFFFF8, чернила #111, один красный акцент; заголовки — курсивом обычного веса;
-     кнопки и служебные подписи — без засечек (Gill Sans, как .sans в tufte-css). Текст — Cardo, а не ET Book:
-     в ET Book нет польских ą ć ę ł ń ś ź ż и кириллицы. */
+     кнопки и служебные подписи — без засечек (Gill Sans, как .sans в tufte-css). Текст — EB Garamond, а не ET Book:
+     в ET Book нет польских ą ć ę ł ń ś ź ż и кириллицы (а у Cardo кривая «ń» — лишний пробел после неё). */
   :root[data-theme="tufte"] {
     --bg: #FFFFF8; --surface: #FFFFFC; --surface-2: #F4F3E7; --border: #E1E0D0; --text: #111111; --muted: #6B6B6B;
     --accent: #A00000; --accent-soft: #B8403A; --accent-bg: rgba(160, 0, 0, 0.07); --visual-bg: #FFFFF8;
-    --shadow: 0 10px 36px rgba(40, 38, 20, 0.12); --serif: 'Cardo', 'Gentium Book Plus', Palatino, 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+    --shadow: 0 10px 36px rgba(40, 38, 20, 0.12); --serif: 'EB Garamond', 'Gentium Book Plus', Palatino, 'Palatino Linotype', Georgia, 'Times New Roman', serif;
     --sans: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Seravek, Calibri, 'Trebuchet MS', sans-serif;
   }
   :root[data-theme="tufte"] body { background: var(--bg); font-size: 16.5px; }
@@ -580,6 +580,7 @@
   }
   #toc.open { transform: none; box-shadow: var(--shadow); }
   .toc-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 16px; }
+  body:has(#toc.open) #float-back-btn { visibility: hidden; } /* стрелка «в библиотеку» лежала поверх заголовка оглавления */
   .toc-title-label { font-size: 14.5px; font-weight: 600; color: var(--accent); padding: 7px 12px; }
   #toc-list { overflow-y: auto; padding: 6px 10px 24px; }
   .note-item { padding: 11px 12px; border-radius: 10px; cursor: pointer; }
@@ -1230,7 +1231,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.270</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.271</div>
   </div>
 </div>
 
@@ -1373,7 +1374,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.270'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.271'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2024,10 +2025,11 @@ const STYLES = {
   },
   tufte: {
     label: 'Tufte', blurb: 'ivory, ink', theme: '#FFFFF8', capsDefault: true,
-    // ET Book (шрифт Тафти) не содержит польских букв и кириллицы, поэтому — Cardo (родственный Бембо, польские буквы есть),
+    // ET Book (шрифт Тафти) не содержит польских букв и кириллицы, поэтому — EB Garamond (близок к ET Book, польские буквы и кириллица есть;
+    // у Cardo была кривая «ń»); на случай редких знаков — Gentium Book Plus.
     // а кириллица подхватывается из Gentium Book Plus.
-    fonts: 'family=Cardo:ital,wght@0,400;0,700;1,400&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400',
-    book: { font: "'Cardo', 'Gentium Book Plus', Palatino, Georgia, serif", ink: '#111111', head: '#111111', headWeight: '400', link: '#A00000', sel: 'rgba(160,0,0,0.14)', lh: '1.58', scale: '1.12em', align: 'left', hyphens: 'manual' },
+    fonts: 'family=EB+Garamond:ital,wght@0,400;0,700;1,400&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400',
+    book: { font: "'EB Garamond', 'Gentium Book Plus', Palatino, Georgia, serif", ink: '#111111', head: '#111111', headWeight: '400', link: '#A00000', sel: 'rgba(160,0,0,0.14)', lh: '1.55', scale: '1.2em', align: 'left', hyphens: 'manual' },
     paraRules: { 'p, li, blockquote': { 'text-align': 'left !important', 'hyphens': 'manual !important' }, 'p': { 'text-indent': '0 !important', 'margin': '0 0 0.9em !important' } }, // Тафти — рваный правый край, без переносов
     headRules: {
       'h1, h2, h3': { 'text-align': 'left', 'letter-spacing': '0', 'line-height': '1.15' },
