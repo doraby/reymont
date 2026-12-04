@@ -365,8 +365,10 @@ Deno.serve(async (req) => {
         `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
         (art?.elements
           ? `Decoration: below are the elements of this book's ornament, cut from its initials — each a separate SVG <symbol> (${(art.elementNotes ?? []).join("; ")}). ` +
-            `Build the ornament ONLY from these shapes: copy the <svg> with the symbols into your page as is and place them with <use href="#orn-leaf"> etc. — rotated, scaled, mirrored, in rhythm along a stem — ` +
-            `as a continuous ornamental band along the field edge or a fine pattern on some area; rich and rhythmic, different every time. ` +
+            `These shapes are ONLY decoration — never the content: never use them as tokens, buttons, markers, places or anything the reader taps, and never let them cover the game or its text. ` +
+            `${art.ref ? "The attached image is this book's initial: it shows how these shapes are composed — small leaves, flowers and berries on a thin curling stem, close together. Compose them the same way. " : ""}` +
+            `Copy the <svg> with the symbols into your page as is and place them with <use href="#orn-leaf"> etc. — small (a leaf about 12–24px long), many of them, rotated, mirrored, in rhythm along a thin stem you draw — ` +
+            `as a narrow ornamental band (about 24–36px) along the field edge, outside or on the frame, or as a fine pattern on some minor area; rich and rhythmic, different every time; never big shapes scattered at random. ` +
             `Inside the symbols class "f" is a filled shape, "d" a detail line, "s" a stroked line: style them with CSS, e.g. .f{fill:var(--orn)} .d{fill:none;stroke:var(--paper)} .s{stroke:var(--orn)}. ` +
             (art.look ? `The ornament grows like this: ${art.look}. ` : "") + `\n<ornament_elements>\n${art.elements}\n</ornament_elements>\n`
           : `Decoration: draw an ornament of your own in SVG — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
@@ -396,8 +398,8 @@ Deno.serve(async (req) => {
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
         : userMsgHtml;
       // образец стиля: буквица книги из запроса (её сет и краски), иначе — общий лист буквиц (или null)
-      // картинок модели не отдаём: орнамент уходит формами (ornament_elements в промпте)
-      const styleRef: string | null = null;
+      // орнамент: формы (ornament_elements в промпте) + буквица картинкой — как они складываются в узор
+      const styleRef: string | null = art?.ref ?? null; // буквица книги образцом — вместе с элементами-формами
       const refType = (art?.refType ?? "image/jpeg") as "image/jpeg" | "image/png" | "image/webp";
       const clean = (t: string) => t.trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim().slice(0, 80000);
 
