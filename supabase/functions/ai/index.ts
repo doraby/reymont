@@ -366,8 +366,8 @@ Deno.serve(async (req) => {
         (art?.elements
           ? `Decoration: below are the elements of this book's ornament, cut from its initials — each a separate SVG <symbol> (${(art.elementNotes ?? []).join("; ")}). ` +
             `These shapes are ONLY decoration — never the content: never use them as tokens, buttons, markers, places or anything the reader taps, and never let them cover the game or its text. ` +
-            `${art.ref ? "The attached image is this book's initial: it shows how these shapes are composed — small leaves, flowers and berries on a thin curling stem, close together. Compose them the same way. " : ""}` +
-            `Copy the <svg> with the symbols into your page as is and place them with <use href="#orn-leaf"> etc. — small (a leaf about 12–24px long), many of them, rotated, mirrored, in rhythm along a thin stem you draw — ` +
+            `${art.ref ? "The attached image is this book's initial: it shows how these shapes are composed — how big the shapes are against each other, how close, how they follow the stem. Compose them the same way. " : ""}` +
+            `Copy the <svg> with the symbols into your page as is and place them with <use href="#orn-leaf"> etc. — small, no bigger than the band is high, many of them, rotated, mirrored, in rhythm along a thin stem you draw — ` +
             `as a narrow ornamental band (about 24–36px) along the field edge, outside or on the frame, or as a fine pattern on some minor area; rich and rhythmic, different every time; never big shapes scattered at random. ` +
             `Inside the symbols class "f" is a filled shape, "d" a detail line, "s" a stroked line: style them with CSS, e.g. .f{fill:var(--orn)} .d{fill:none;stroke:var(--paper)} .s{stroke:var(--orn)}. ` +
             (art.look ? `The ornament grows like this: ${art.look}. ` : "") + `\n<ornament_elements>\n${art.elements}\n</ornament_elements>\n`
