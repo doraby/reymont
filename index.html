@@ -126,6 +126,20 @@
   #title-bg.on { opacity: 1; }
   #title-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } /* лист сменил размер (выехала панель) — узор обрезается, не сжимается, потом перерисовывается */
   #viewer-wrap.on-title #page-corner { visibility: hidden; }
+  /* Обложка книги — экран интерфейса ПЕРЕД первой страницей (titleShow), в текст книги ничего не вставляется:
+     поверх узора #title-bg — подложка цвета бумаги с названием, ростком и автором; книга под ней спрятана. */
+  #title-card { position: absolute; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  #viewer-wrap.at-title #title-card { display: flex; }
+  #viewer-wrap.at-title #viewer { opacity: 0; pointer-events: none; } /* visibility не годится: epub.js сам ставит рамке visibility: visible */
+  .tc-card { box-sizing: border-box; width: calc(min(100% - 2 * var(--page-gutter), var(--page-measure)) * var(--tc-k, .78));
+    padding: 2.4em 1.4em 2.2em; background: var(--tc-paper, #fff); text-align: center; font-family: var(--tc-font); color: var(--tc-ink);
+    font-size: 19px; line-height: 1.3; }
+  .tc-name { overflow: hidden; font-size: var(--tc-size, 1.9em); line-height: 1.2; font-variant: small-caps; letter-spacing: 0.05em;
+    color: var(--tc-head); font-weight: var(--tc-weight, 600); text-wrap: balance; }
+  .tc-orn { margin: 1.2em auto 1.1em; }
+  .tc-orn:not(.rm-orn) { width: 2.2em; height: 2px; background: var(--tc-acc); }
+  .tc-orn.rm-orn { width: 100%; background: center / contain no-repeat; }
+  .tc-author { font-size: 1.05em; font-style: italic; letter-spacing: 0.02em; }
   /* Обложка: отогнутый уголок листа — зовёт перелистнуть. Сгиб — длинная гипотенуза: снизу короткий катет,
      по правому краю длинный, выше середины — под сгибом открывается наша стрелка › (она поверх уголка). Размеры — pageCurlLayout(). Под сгибом — следующая страница (цвет бумаги темы); загнутый угол
      (оборот листа) лежит на обложке, его отражение через сгиб, с тенью. Без анимации. Кликается только сам уголок. */
@@ -990,9 +1004,10 @@
           </button>
         </div>
         <div id="viewer"></div>
+        <div id="title-card" aria-hidden="true"><div class="tc-card"><div class="tc-name"></div><div class="tc-orn"></div><div class="tc-author"></div></div></div>
         <button id="nav-prev" class="nav-btn" aria-label="Previous page">‹</button>
         <button id="nav-next" class="nav-btn" aria-label="Next page">›</button>
-        <button id="page-curl" onclick="rendition && rendition.next()" title="Turn the page" aria-label="Turn the page"><svg aria-hidden="true">
+        <button id="page-curl" onclick="pageNext()" title="Turn the page" aria-label="Turn the page"><svg aria-hidden="true">
           <defs><linearGradient id="pc-grad" gradientUnits="userSpaceOnUse"><stop class="pc-g0" offset="0"/><stop class="pc-g1" offset="1"/></linearGradient></defs>
           <polygon class="pc-under"/><polygon class="pc-flap" fill="url(#pc-grad)"/>
         </svg></button>
@@ -1206,7 +1221,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.266</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.267</div>
   </div>
 </div>
 
@@ -1349,7 +1364,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.266'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.267'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2691,7 +2706,8 @@ function applyVig(wrap) {
 }
 // перерисовать виньетки во всех показанных главах (после правки в панели); заодно титул и концовки
 function refreshVignettes() {
-  titleBgKey = ''; if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation()));
+  titleBgKey = ''; titleCardKey = '';
+  if (titleShown) titleShow(titleOk()); // обложку выключили в панели — убираем, иначе перерисовываем
   if (typeof rendition === 'undefined' || !rendition) return;
   rendition.getContents().forEach(c => { bookOrnaments(c); c.document.querySelectorAll('[data-rm-vig]').forEach(applyVig); });
 }
@@ -2710,16 +2726,6 @@ function ornCss(doc) {
 .${INS_CLASS}.rm-tail { margin-top: 2.2em !important; }
 /* титул — целая страница: дальше текст главы начинается со следующей колонки. Вся страница — фон в духе буквицы
    (поле краской, орнамент в негативе), по центру — подложка цвета бумаги: название, росток, автор */
-.${INS_CLASS}.rm-title { position: relative; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  height: var(--rm-tp-h, 84vh); margin: 0 !important; padding: 0; box-sizing: border-box; text-align: center !important; line-height: 1.3 !important;
-  break-after: column; -webkit-column-break-after: always; break-inside: avoid; font-family: var(--rm-tp-font); color: var(--rm-tp-ink); }
-.rm-title .rm-tp-card { position: relative; box-sizing: border-box; width: var(--rm-tp-card, 78%); max-width: 100%;
-  padding: 2.4em 1.4em 2.2em; background: var(--rm-tp-paper); }
-.rm-title .rm-tp-name { overflow: hidden; }
-.rm-title .rm-tp-name { font-size: var(--rm-tp-size, 1.9em); line-height: 1.2; font-variant: small-caps; letter-spacing: 0.05em; color: var(--rm-tp-head); font-weight: var(--rm-tp-weight); text-wrap: balance; }
-.rm-title .rm-tp-orn { margin: 1.2em auto 1.1em !important; }
-.rm-title .rm-tp-orn:not(.rm-orn) { width: 2.2em; height: 2px; background: var(--rm-tp-acc); }
-.rm-title .rm-tp-author { font-size: 1.05em; font-style: italic; letter-spacing: 0.02em; }
 `;
   doc.head.appendChild(s);
 }
@@ -2736,40 +2742,7 @@ function bookOrnaments(contents) {
   if (!doc || !doc.body || typeof book === 'undefined' || !book) return;
   ornCss(doc);
   const on = ornOn(), sec = contents.sectionIndex;
-  // титульный лист — в начале первой линейной секции (служебные страницы скрыты hideFrontMatter)
-  const first = book.spine && book.spine.first && book.spine.first();
-  let tp = doc.querySelector('.rm-title');
-  if (tp && VIG.orn.titleOn !== 'on') { tp.remove(); tp = null; vigHighlightsSoon(); }
-  if (first && sec === first.index && currentMeta && currentMeta.title && VIG.orn.titleOn === 'on') {
-    if (!tp) {
-      tp = doc.createElement('div');
-      tp.className = INS_CLASS + ' rm-title';
-      tp.innerHTML = '<div class="rm-tp-card"><div class="rm-tp-name"></div><div class="rm-tp-orn"></div><div class="rm-tp-author"></div></div>';
-      tp.querySelector('.rm-tp-name').textContent = currentMeta.title;
-      tp.querySelector('.rm-tp-author').textContent = currentMeta.author || '';
-      const o = tp.querySelector('.rm-tp-orn'), fresh = ornBox(doc, 7, 'rm-tp-orn', titleOrnSpec);
-      o.replaceWith(fresh);
-      doc.body.insertBefore(tp, doc.body.firstChild);
-    }
-    const styleId = currentStyleId(), st = STYLES[styleId], b = st.book;
-    tp.style.setProperty('--rm-tp-font', b.font);
-    tp.style.setProperty('--rm-tp-ink', b.ink);
-    tp.style.setProperty('--rm-tp-head', b.head);
-    tp.style.setProperty('--rm-tp-weight', b.headWeight || '600');
-    tp.style.setProperty('--rm-tp-acc', b.link);
-    // во всю высоту страницы: окно книги минус поля body (у книг свои); чуть меньше — чтобы не перелилось в следующую колонку
-    { const w = doc.defaultView, cs = w.getComputedStyle(doc.body), H = w.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - (parseFloat(cs.marginTop) || 0) - (parseFloat(cs.marginBottom) || 0) - 6;
-      if (H > 200) tp.style.setProperty('--rm-tp-h', Math.round(H) + 'px'); }
-    tp.style.setProperty('--rm-tp-paper', (st.preview && st.preview.bg) || '#FFFFFF');
-    tp.style.setProperty('--rm-tp-card', VIG.orn.titleCardW + '%');
-    tp.style.setProperty('--rm-tp-size', VIG.orn.titleSize + 'em');
-    // название — во всю силу, но самое длинное слово не шире подложки (на телефоне иначе рвалось посреди слова)
-    { const nm = tp.querySelector('.rm-tp-name'); nm.style.fontSize = '';
-      requestAnimationFrame(() => { let fs = parseFloat(doc.defaultView.getComputedStyle(nm).fontSize) || 0;
-        for (let i = 0; i < 20 && fs > 12 && nm.scrollWidth > nm.clientWidth + 1; i++) { fs *= 0.92; nm.style.fontSize = fs + 'px'; } }); }
-    const o = tp.querySelector('.rm-tp-orn');
-    if (on) applyVig(o);
-  }
+  doc.querySelector('.rm-title')?.remove(); // титул больше не вставляется в текст (обложка — экран интерфейса, titleShow)
   // концовка — в конце секции с текстом (не на коротких служебных и не на одиноком титуле)
   const old = doc.querySelector('.rm-tail');
   if (old && (!on || VIG.orn.tailOn !== 'on')) { old.remove(); vigHighlightsSoon(); }
@@ -2784,9 +2757,65 @@ function bookOrnaments(contents) {
    от края до края: из колонки текста книги так не залить. Виден, пока на экране первая страница первой главы (титул);
    в книге на титуле только подложка с названием. Первый показ в сеансе — узор прорастает (titleBgGrow). */
 let titleBgKey = '', titleBgGrownFor = ''; // рост — один раз на книгу и тему за сеанс
-function isTitleLoc(loc) {
-  const f = typeof book !== 'undefined' && book && book.spine && book.spine.first && book.spine.first();
-  return !!(f && loc && loc.start && loc.start.index === f.index && loc.start.displayed && loc.start.displayed.page === 1 && currentMeta && currentMeta.title);
+/* ── Обложка: экран интерфейса ПЕРЕД первой страницей книги ──
+   Показывается, только когда у книги нет сохранённого места (openBook), и при листании назад с первой страницы.
+   Вперёд с обложки — первая страница текста (pageNext). В текст главы ничего не вставляем: иначе сбивались адреса
+   мест (CFI) в первой главе и книга с местом там открывалась на обложке. */
+let titleShown = false, titleCardKey = '';
+const titleOk = () => VIG.orn.titleOn === 'on' && !!(currentMeta && currentMeta.title);
+function atBookStart() {
+  const l = rendition && rendition.currentLocation(), f = book && book.spine && book.spine.first && book.spine.first();
+  return !!(l && l.start && f && l.start.index === f.index && l.start.displayed && l.start.displayed.page === 1);
+}
+function titleShow(on) {
+  const was = titleShown;
+  titleShown = !!on && titleOk();
+  $('viewer-wrap').classList.toggle('at-title', titleShown);
+  if (titleShown) { titleCardRender(); pageCurlLayout(); }
+  titleBgUpdate(titleShown);
+  if (!titleShown && was) {
+    if (coverHold) { coverHold = false; syncSplit(); } // обложку перелистнули — выезжает панель
+    if (iniReady && rendition) { // буквица первой страницы прорастает, когда её стало видно
+      setTimeout(vigCheckVisible, 30);
+      if (atBookStart()) rendition.getContents().forEach(c => growInitials(c));
+    }
+  }
+}
+function pageNext() {
+  if (!rendition) return;
+  if (!titleShown) { rendition.next(); return; }
+  titleShow(false);
+  // страница та же — epub.js о переходе не сообщит; сообщаем сами, чтобы место записалось (обложка больше не нужна)
+  try { rendition.emit('relocated', rendition.currentLocation()); } catch (e) {}
+}
+function pagePrev() { if (!rendition) return; if (!titleShown && titleOk() && atBookStart()) { titleShow(true); return; } rendition.prev(); }
+function titleCardRender() {
+  const card = document.querySelector('#title-card .tc-card'); if (!card) return;
+  const styleId = currentStyleId(), st = STYLES[styleId], b = st.book;
+  const key = [currentBookId, styleId, vigRev, VIG.orn.titleOrnW, VIG.orn.titleSize, VIG.orn.titleCardW, currentMeta.title, currentMeta.author].join('|');
+  if (key === titleCardKey) return;
+  titleCardKey = key;
+  const set = (k, v) => card.style.setProperty(k, v);
+  set('--tc-font', b.font); set('--tc-ink', b.ink); set('--tc-head', b.head); set('--tc-weight', b.headWeight || '600'); set('--tc-acc', b.link);
+  set('--tc-paper', (st.preview && st.preview.bg) || '#FFFFFF');
+  set('--tc-k', VIG.orn.titleCardW / 100); set('--tc-size', VIG.orn.titleSize + 'em');
+  const nm = card.querySelector('.tc-name');
+  nm.textContent = currentMeta.title || ''; nm.style.fontSize = '';
+  card.querySelector('.tc-author').textContent = currentMeta.author || '';
+  // росток между названием и автором — орнамент сета (как концовка главы), прорастает при первом показе
+  const o = document.createElement('div'); o.className = 'tc-orn';
+  card.querySelector('.tc-orn').replaceWith(o);
+  // название — во всю силу, но самое длинное слово не шире подложки
+  requestAnimationFrame(() => { let fs = parseFloat(getComputedStyle(nm).fontSize) || 0;
+    for (let i = 0; i < 20 && fs > 12 && nm.scrollWidth > nm.clientWidth + 1; i++) { fs *= 0.92; nm.style.fontSize = fs + 'px'; } });
+  if (!ornOn()) return;
+  o.dataset.rmVig = '7'; o._ornSpec = titleOrnSpec;
+  vigReserve(o);
+  vigImage(styleId, 7, ornSpec(o)).then(url => {
+    if (!url || !o.isConnected) return;
+    o._vigUrl = url;
+    if (iniReduced()) vigStatic(o, url); else vigGrow(o);
+  });
 }
 async function titleBgUpdate(show) {
   const el = $('title-bg'); if (!el) return;
@@ -2817,7 +2846,7 @@ async function titleBgUpdate(show) {
     if (!mine()) return;
     el.style.backgroundImage = `url("${url}")`;
     el.querySelectorAll('canvas').forEach(c => c.remove());
-    if (isTitleLoc(typeof rendition !== 'undefined' && rendition && rendition.currentLocation())) el.classList.add('on');
+    if (titleShown) el.classList.add('on');
   });
 }
 /* Рост узора титула — на живом холсте в окне приложения: ~12 кадров, разрешение ≈0,85 от готовой картинки
@@ -2843,9 +2872,9 @@ async function titleBgGrow(el, styleId, spec, mine) {
 }
 let titleBgResizeT = 0;
 // Лист меняет размер не только с окном: выехала/уехала панель, потянули её край — перерисовываем фон под новый размер.
-if (window.ResizeObserver) new ResizeObserver(() => { pageCurlLayout(); clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition && rendition.manager) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); })
+if (window.ResizeObserver) new ResizeObserver(() => { pageCurlLayout(); clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { titleBgUpdate(titleShown); }, 300); })
   .observe(document.getElementById('title-bg') || document.body);
-addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => { if (typeof rendition !== 'undefined' && rendition) titleBgUpdate(isTitleLoc(rendition.currentLocation())); }, 300); });
+addEventListener('resize', () => { clearTimeout(titleBgResizeT); titleBgResizeT = setTimeout(() => titleBgUpdate(titleShown), 300); });
 /* Заставка открытия книги: пока книга грузится и раскладывается, на листе прорастает буквица названия (та же, что потом
    на титуле), под ней — название и автор. Как только страница на экране — заставка тает. Рисуем прямо на холсте
    в окне приложения (не в книге), как <initialis-cap grow> у автора библиотеки. */
@@ -4205,7 +4234,6 @@ function pageCurlLayout() {
   const g = btn.querySelector('linearGradient');
   g.setAttribute('x1', W + X); g.setAttribute('y1', H); g.setAttribute('x2', fx + X); g.setAttribute('y2', fy);
 }
-function inFirstSection(cfi) { try { const f = book.spine.first(), sec = book.spine.get(cfi); return !!(f && sec && sec.index === f.index); } catch (e) { return false; } }
 function chapterHrefOf(cfi) { try { const sec = book.spine.get(cfi); return sec ? sec.href : null; } catch (e) { return null; } }
 async function openBook(id, newRec, opts) {
   opts = opts || {}; // { fallback: 'chapter' | 'start', startAt } — повторное открытие, когда сохранённое место не показалось
@@ -4240,7 +4268,7 @@ async function openBook(id, newRec, opts) {
   rendition = null; book = null;
   // Десктоп: пока не знаем, есть ли сохранённое место, панели нет (книга без места откроется на обложке во весь экран;
   // панель выедет, когда перелистнут обложку). Место есть — панель встаёт ниже, до первой отрисовки (coverHoldSet).
-  $('viewer-wrap').classList.remove('at-title');
+  titleShown = false; $('viewer-wrap').classList.remove('at-title');
   coverHoldSet(true);
   $('viewer').innerHTML = '<div class="viewer-loading"><span class="spinner"></span></div>';
   showLoadingOrnament(rec.title, rec.author); // заставка: прорастает буквица названия
@@ -4304,9 +4332,9 @@ async function openBook(id, newRec, opts) {
   // Сохранённое место должно находиться в тексте главы: иначе epub.js шлёт displayerror, а промис display() не завершается
   // никогда — очередь отрисовки встаёт, книга висит до таймаута (так было на iPad: место из другого файла той же книги).
   // Проверяем на самой главе; не нашлось — открываем начало этой главы.
-  // читали дальше первого раздела (обложки) — сразу с панелью: она встаёт до первой отрисовки, лист не перекраивается.
-  // Место на обложке — как новая книга: обложка во весь экран (оказалось не на титуле — панель выедет в relocated).
-  if (savedCfi && !inFirstSection(savedCfi)) coverHoldSet(false);
+  // Есть сохранённое место — сразу оно, с панелью (встаёт до первой отрисовки, лист не перекраивается).
+  // Нет места — обложка во весь экран, без панели; перелистнули — первая страница текста и панель (titleShow).
+  if (savedCfi || !titleOk()) coverHoldSet(false); else titleShow(true);
   const wantedCfi = savedCfi;
   if (savedCfi && !opts.fallback) { loadStep('Checking your place in the chapter…'); savedCfi = await placeInBook(savedCfi); }
   // Место, записанное раньше с учётом вставок (cfi «грязный»), на чистом тексте не находится — тогда открылось начало главы.
@@ -4321,20 +4349,17 @@ async function openBook(id, newRec, opts) {
   let persistPos = false;
   rendition.on('relocated', rawLoc => {
     const loc = normLoc(rawLoc); // место без вставок: так же, как у локаций и сохранённых мест
-    titleBgUpdate(isTitleLoc(loc)); // фон титула во весь лист — только на титуле
-    $('viewer-wrap').classList.toggle('at-title', isTitleLoc(loc)); // уголок «перелистни» — на обложке
-    if (isTitleLoc(loc)) pageCurlLayout();
-    if (coverHold && !isTitleLoc(loc)) coverHold = false; // обложку перелистнули — дальше с панелью (syncSplit ниже)
+    if (titleShown && !atBookStart()) titleShow(false); // с обложки перешли в другое место (оглавление, хайлайт) — обложку прочь
     insTapsSoon(); // кнопки-двойники иконок вставок — на новой странице
     logPosition(persistPos ? 'relocated' : 'relocated (restoring — not saved)', loc);
     updateProgress(loc);
-    if (persistPos && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null);
+    if (persistPos && !titleShown && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null); // на обложке место не пишем
     hideSelFab();
     dropPanelIfOffscreen(loc);
     syncSplit();
     updateRail();
     // первая страница главы — проигрываем рост орнамента буквицы
-    if (iniReady) {
+    if (iniReady && !titleShown) {
       setTimeout(vigCheckVisible, 30); // виньетки на этой странице — прорастают
       if (loc && loc.start && loc.start.displayed && loc.start.displayed.page === 1) rendition.getContents().forEach(c => growInitials(c));
       else rendition.getContents().forEach(iniUnpend); // открыли не начало главы — сразу готовая буквица
@@ -4380,6 +4405,15 @@ async function openBook(id, newRec, opts) {
     await sleep(400);
     try { await withTimeout(rendition.display(savedCfi), 15000, 'restoring the position'); } catch (e) { console.warn('restore:', e.message || e); }
     await sleep(300);
+    // место посреди абзаца epub.js иногда ставит в конец ПРЕДЫДУЩЕЙ страницы (прямоугольник начала строки — в прошлой колонке):
+    // показанная страница кончается раньше сохранённого места — листаем на одну вперёд
+    try {
+      const lc = normLoc(rendition.currentLocation());
+      if (lc && lc.end && lc.end.cfi && new ePub.CFI().compare(savedCfi, lc.end.cfi) > 0) {
+        console.log('[pos] место — на следующей странице, листаем:', savedCfi, '>', lc.end.cfi);
+        await withTimeout(rendition.next(), 5000, 'restoring the position'); await sleep(200);
+      }
+    } catch (e) { console.warn('restore next:', e.message || e); }
     logPosition('restored', normLoc(rendition.currentLocation()) || {});
   }
   persistPos = sp.ok && useCloudPos() === posCloud && !restoreFailed; // база недоступна — не сохраняем, чтобы не затереть настоящее место
@@ -4388,7 +4422,7 @@ async function openBook(id, newRec, opts) {
   // книга на экране — теперь рост буквицы видно; если открылись на первой странице главы, играем сразу
   iniReady = true;
   setTimeout(vigCheckVisible, 30);
-  { const l0 = rendition.currentLocation(); if (l0 && l0.start && l0.start.displayed && l0.start.displayed.page === 1) rendition.getContents().forEach(c => growInitials(c)); else rendition.getContents().forEach(iniUnpend); }
+  if (!titleShown) { const l0 = rendition.currentLocation(); if (l0 && l0.start && l0.start.displayed && l0.start.displayed.page === 1) rendition.getContents().forEach(c => growInitials(c)); else rendition.getContents().forEach(iniUnpend); }
 
   bookNotes.forEach(addHighlight);
   renderNotesList();
@@ -4401,7 +4435,7 @@ async function openBook(id, newRec, opts) {
     try { const L = book.locations; console.log('[page-debug] locations ready:', L.length(), 'total', L.total, 'first', L._locations[0], 'second', L._locations[1], 'last', L._locations[L.length() - 1], 'hiddenFront', [...hiddenFront], 'linear sections', book.spine.spineItems.filter(x => x.linear).length + '/' + book.spine.spineItems.length); } catch (e) {}
     renderNotesList(); // в списке хайлайтов появятся номера страниц
     const loc = normLoc(rendition.currentLocation());
-    if (loc && loc.start) { updateProgress(loc); logPosition('your page', loc); if (persistPos) savePosition(id, loc.start.cfi, curPct); }
+    if (loc && loc.start) { updateProgress(loc); logPosition('your page', loc); if (persistPos && !titleShown) savePosition(id, loc.start.cfi, curPct); }
   }).catch(e => console.warn('locations:', e));
 
   rendition.on('selected', onTextSelected);
@@ -4593,8 +4627,8 @@ function toggleToc(force) {
 }
 
 function readerKeys(e) {
-  if ((e.key === 'ArrowRight' || e.key === 'PageDown') && rendition) rendition.next();
-  if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && rendition) rendition.prev();
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') pageNext();
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') pagePrev();
   if (e.key === 'Escape') { closePanel(); toggleToc(false); }
 }
 document.addEventListener('keyup', e => {
@@ -4602,8 +4636,8 @@ document.addEventListener('keyup', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   readerKeys(e);
 });
-$('nav-prev').addEventListener('click', () => rendition && rendition.prev());
-$('nav-next').addEventListener('click', () => rendition && rendition.next());
+$('nav-prev').addEventListener('click', pagePrev);
+$('nav-next').addEventListener('click', pageNext);
 /* :active на iOS Safari часто просто не срабатывает для лёгкого тапа — переключаем
    видимость стрелки вручную по touch/mouse событиям, а не полагаемся на псевдокласс. */
 [$('nav-prev'), $('nav-next')].forEach(btn => {
