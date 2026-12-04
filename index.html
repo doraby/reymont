@@ -1242,7 +1242,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.284</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.285</div>
   </div>
 </div>
 
@@ -1385,7 +1385,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.284'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.285'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1677,7 +1677,7 @@ function hlNudgeHtml(used, limit) {
   }
   if (isPro || left > 2) return '';
   return `<div class="soft-nudge"><div>${left > 0 ? `${left} of ${limit} free explanations left today.` : `That was today’s last free explanation — more tomorrow.`}
-    <a onclick="showPaywall('more')">Unlimited with Premium</a></div></div>`;
+    <a onclick="showPaywall('more')">Go unlimited</a></div></div>`;
 }
 
 /* Пейволл: сервер вернул 402 — бесплатные хайлайты или генерации этого месяца закончились; 'more' — сам открыл */
@@ -1719,7 +1719,7 @@ async function requestUpgrade() {
 function limitReachedNote(elId) {
   const el = $(elId);
   if (el) el.outerHTML = `<div class="soft-nudge"><div>You’ve used today’s ${hlLimit} free explanations — more tomorrow.</div>
-    <button class="btn primary" onclick="showPaywall('highlights')">Upgrade</button></div>`;
+    <button class="btn primary" onclick="showPaywall('highlights')">Go unlimited</button></div>`;
 }
 
 function noteToRow(n, withChat) {
@@ -5349,7 +5349,7 @@ async function requestIllustration(noteId) {
     if (res.status === 402) {
       console.warn('requestIllustration: 402 — quota reached');
       if (zone) zone.innerHTML = `<div class="ctx-pending">🎨 You’ve used all ${freeLimit} free generations.
-        <button class="btn primary" style="margin-top:10px;display:block" onclick="showPaywall('generations')">Upgrade to Premium</button></div>`;
+        <button class="btn primary" style="margin-top:10px;display:block" onclick="showPaywall('generations')">Go unlimited</button></div>`;
       showPaywall('generations');
       return;
     }
@@ -6600,7 +6600,7 @@ function vzTilesHtml() {
   const tile = k => `<button class="rail-tile" id="rail-${k}" onclick="railClick('${k}')"></button>`;
   const signedIn = !!(sb && isRealUser());
   let note = '';
-  if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left · <a onclick="showPaywall('more')">Unlimited with Premium</a></div>`;
+  if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left · <a onclick="showPaywall('more')">Go unlimited</a></div>`;
   return `<div class="ph-tiles">${tile('dg')}${tile('io')}${tile('il')}</div>${note}`;
 }
 let vzTilesLast = '';
