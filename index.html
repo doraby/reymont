@@ -1241,7 +1241,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.278</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.279</div>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.278'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.279'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -3580,7 +3580,7 @@ async function renderLibrary() {
       <div class="book-meta">
         <div class="book-title">${esc(cb.title)}</div>
         <div class="book-author">${esc(cb.author || '')}</div>
-        <div class="book-add-hint">${mine ? 'In your books — tap to open' : 'Tap to add — free'}</div>
+        ${mine ? '<div class="book-add-hint">In your books — tap to open</div>' : ''}
       </div>`;
     card.addEventListener('click', () => importCuratedBook(cb, card));
     (mine ? cloudEls : catEls).push(card);
