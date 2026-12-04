@@ -468,7 +468,8 @@
   #panel-body.io { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
   #io-delete-btn, #note-delete-btn { display: none; }
   /* «Удалить хайлайт» — под текстом перевода, а не в шапке панели */
-  .note-del-row { display: flex; justify-content: flex-end; margin-top: var(--space-2); }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .note-head .note-del { margin: -6px -6px -6px 0; }
   .note-del { display: none; width: 30px; height: 30px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; align-items: center; justify-content: center; }
   .note-del:hover { color: var(--text); background: var(--surface-2); }
   .note-del svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1241,7 +1242,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.282</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.283</div>
   </div>
 </div>
 
@@ -1384,7 +1385,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.282'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.283'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4996,9 +4997,8 @@ async function startLookup(text, para, cfiRange) {
   const words = text.split(/\s+/).length;
   setPanelBody(`
     <div class="sel-quote">${esc(text)}</div>
-    <div class="p-section-title">${esc(settings.lang)}</div>
+    <div class="p-section-title note-head"><span>${esc(settings.lang)}</span><button class="note-del" onclick="deleteCurrentNote()" title="Delete highlight" aria-label="Delete highlight">${ICON_TRASH}</button></div>
     <div id="trans-out" class="pending"><span class="spinner"></span>Translating…</div>
-    <div class="note-del-row"><button class="note-del" onclick="deleteCurrentNote()" title="Delete highlight" aria-label="Delete highlight">${ICON_TRASH}</button></div>
     ${illusSectionHtml(note)}
     ${chatSectionHtml(note || {})}`, false);
   openPanel();
@@ -6988,9 +6988,8 @@ function showNote(id, fromMark) {
   setPanelBody(`
     <div class="sel-quote">${esc(note.text)}</div>
     ${fromMark && note.demo ? `<div class="note-meta">preview highlight · picked by the Reymont team</div>` : ''}
-    <div class="p-section-title">${esc(note.lang || 'Translation')}</div>
+    <div class="p-section-title note-head"><span>${esc(note.lang || 'Translation')}</span><button class="note-del" onclick="deleteCurrentNote()" title="Delete highlight" aria-label="Delete highlight">${ICON_TRASH}</button></div>
     <div id="trans-out">${esc(note.translation || '') || '<i>no translation</i>'}</div>
-    <div class="note-del-row"><button class="note-del" onclick="deleteCurrentNote()" title="Delete highlight" aria-label="Delete highlight">${ICON_TRASH}</button></div>
     ${illusSectionHtml(note)}
     ${note.demo || note.translation ? '' : `<div class="note-actions">
       <button class="btn" onclick="refreshNote('${note.id}')">${ICON_REFRESH}Ask again</button>
