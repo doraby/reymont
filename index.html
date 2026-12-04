@@ -1241,7 +1241,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.280</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.281</div>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.280'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.281'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6097,7 +6097,7 @@ async function bookArt() {
   const sid = currentStyleId(), st = STYLES[sid], mode = modeOf(sid), pal = st.initialisPalette || [];
   let P = null; try { P = await iniSettingsFor(sid, 'A', 0); } catch (e) {}
   let ink, accent, leafInk, orn;
-  if (mode === 'vine' || !P) { ink = st.initialis.inkB; accent = st.initialis.inkA; leafInk = pal[2] || ART_TEMPLATE.leaf; orn = vigInkOf(st, 'ink'); }
+  if (mode === 'vine' || !P) { ink = st.initialis.inkB; accent = st.initialis.inkA; leafInk = pal[2] || ART_TEMPLATE.leaf; orn = P ? P.inkA : vigInkOf(st, 'ink'); } // орнамент — краской буквицы, не виньетки
   else if (mode === 'varied') { ink = pal[0]; accent = pal[1]; leafInk = pal[2]; orn = P['ink' + (['A', 'B', 'C'].includes(P.fField) ? P.fField : 'A')]; }
   else { // родные краски подборки: самая тёмная — чернила, самая яркая из остальных — акцент
     const ks = ['inkA', 'inkB', 'inkC'].map(k => P[k]).filter(isHex).sort((a, b) => hexLum(a) - hexLum(b));
@@ -6126,11 +6126,14 @@ async function bookArtPayload(withRef) {
     // вид орнамента — из настроек виньетки сета: модель рисует узор «как у виньетки», а не пару значков
     const V = await vigSettingsFor(a.sid, 0).catch(() => null);
     if (V && V.orn !== 'none') out.look = { density: V.oDensity, curl: V.oCurl, berries: V.oBerries, flowers: V.oFlowerChance, stem: V.oStemStyle, detail: V.oDetail };
-    // образец — сама виньетка книги (полоса орнамента); не вышло или велика — буквица
-    if (withRef && dropcapsOn()) {
-      let ref = await vigImage(a.sid, 0).catch(() => null);
-      if (!ref || ref.length > 600000) ref = await iniImage(a.sid, 'A', 0).catch(() => null);
-      if (ref && ref.length <= 600000) out.ref = ref;
+    // элементы орнамента буквицы книги (лист, цветок, ягода, стебель, завиток) — отдельными SVG-формами, не картинкой
+    if (withRef) {
+      try {
+        const P = await iniSettingsFor(a.sid, 'A', 0);
+        const m = await import(new URL('vendor/initialis-kinds/elements.js', location.href).href);
+        const el = await m.elementsSvg(P);
+        if (el.svg.length <= 40000) { out.elements = el.svg; out.elementNotes = el.notes; out.look = el.look; } // вид роста — тоже буквицы
+      } catch (e) { console.warn('elements:', e); }
     }
     return out;
   } catch (e) { console.warn('bookArt:', e); return null; }

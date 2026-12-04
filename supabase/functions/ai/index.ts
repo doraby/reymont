@@ -186,7 +186,7 @@ async function getStyleRef(): Promise<string | null> {
    Игре — мотив и узоры орнамента и буквица образцом (игра рисует их сама, картинок не вставляет; краски клиент
    перекрашивает при показе), иллюстрациям — краски и мотив.
    Всё проверяем: краски — только #rrggbb, мотивы — короткие слова, картинка — небольшой data-URL. */
-type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; look: string; ref?: string; refType?: string };
+type Art = { ink: string; accent: string; orn: string; leafInk: string; leaf: string; flower: string; texture: string; pattern: string; look: string; ref?: string; refType?: string; elements?: string; elementNotes?: string[] };
 function parseArt(a: unknown): Art | null {
   if (!a || typeof a !== "object") return null;
   const o = a as Record<string, unknown>;
@@ -198,6 +198,12 @@ function parseArt(a: unknown): Art | null {
   if (!art.ink || !art.accent) return null;
   const m = typeof o.ref === "string" ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]{100,600000})$/.exec(o.ref) : null;
   if (m) { art.refType = m[1]; art.ref = m[2]; }
+  // элементы орнамента буквицы — SVG-формы (лист, цветок, ягода, стебель, завиток): только безопасные теги, без скриптов и ссылок
+  if (typeof o.elements === "string" && o.elements.length <= 40000 && /^<svg[\s>]/.test(o.elements) &&
+      !/<(?!\/?(?:svg|defs|symbol|path|circle|g)[\s>\/])|\bon\w+\s*=|href|url\(|javascript:/i.test(o.elements)) {
+    art.elements = o.elements;
+    art.elementNotes = Array.isArray(o.elementNotes) ? o.elementNotes.filter((n: unknown) => typeof n === "string").map((n: string) => n.slice(0, 80)).slice(0, 8) : [];
+  }
   return art;
 }
 /* Вид орнамента сета словами — из настроек, по которым рисуются виньетки (густота, завиток, стебель, ягоды, цветы, текстура):
@@ -357,8 +363,15 @@ Deno.serve(async (req) => {
         (art ? `Right now they are: ink ${art.ink}, accent ${art.accent}, ornament ${art.orn}${art.leafInk ? `, leaf ${art.leafInk}` : ""}. ` : "") +
         `The app defines these variables — do not define them yourself. ` +
         `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
-        `Decoration: ${art?.ref ? "the attached image (PNG) is this book's ornament — its vignette or initial in the current set and colours. Take from it the motifs, their rhythm and density; " : ""}draw an ornament of your own in SVG in that manner — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
-        (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
+        (art?.elements
+          ? `Decoration: below are the elements of this book's ornament, cut from its initials — each a separate SVG <symbol> (${(art.elementNotes ?? []).join("; ")}). ` +
+            `Build the ornament ONLY from these shapes: copy the <svg> with the symbols into your page as is and place them with <use href="#orn-leaf"> etc. — rotated, scaled, mirrored, in rhythm along a stem — ` +
+            `as a continuous ornamental band along the field edge or a fine pattern on some area; rich and rhythmic, different every time. ` +
+            `Inside the symbols class "f" is a filled shape, "d" a detail line, "s" a stroked line: style them with CSS, e.g. .f{fill:var(--orn)} .d{fill:none;stroke:var(--paper)} .s{stroke:var(--orn)}. ` +
+            (art.look ? `The ornament grows like this: ${art.look}. ` : "") + `\n<ornament_elements>\n${art.elements}\n</ornament_elements>\n`
+          : `Decoration: draw an ornament of your own in SVG — a continuous ornamental band along the field edge, or a fine pattern fill on some area; rich and rhythmic, different every time. ` +
+            (art?.look ? `The book's ornament: ${art.look}. ` : art && artMotif ? `The book's ornament: ${artMotif}. ` : "")) +
+        `No <img>. ` +
         `Technical: inline SVG + CSS + vanilla JS; no external resources. The d3 library (v7) is already loaded as the global "d3" — do not import or load it. ` +
         `No drag and drop of any kind (it does not work on phones): no dragging, no d3.drag, no HTML5 drag-and-drop, no pointermove-follow; taps and clicks only. ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels at least 16px. ` +
@@ -383,7 +396,8 @@ Deno.serve(async (req) => {
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
         : userMsgHtml;
       // образец стиля: буквица книги из запроса (её сет и краски), иначе — общий лист буквиц (или null)
-      const styleRef = art?.ref ?? (await getStyleRef());
+      // картинок модели не отдаём: орнамент уходит формами (ornament_elements в промпте)
+      const styleRef: string | null = null;
       const refType = (art?.refType ?? "image/jpeg") as "image/jpeg" | "image/png" | "image/webp";
       const clean = (t: string) => t.trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim().slice(0, 80000);
 
