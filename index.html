@@ -1242,7 +1242,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.292</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.293</div>
   </div>
 </div>
 
@@ -1385,7 +1385,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.292'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.293'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4520,6 +4520,9 @@ function updateProgress(loc) {
   const pp = pageOfCfi(loc.start.cfi);
   $('page-corner').textContent = pp ? String(pp.page) : '·'; // точка, пока номер не посчитан: по ней тоже открывается оглавление
   markTocActive(loc.start.href, pp && pp.page, loc.start.cfi);
+  if (chatCtx && chatCtx.page && !chatBusy) { // разговор о странице: перелистнули — следующий вопрос уже про новую страницу
+    chatCtx = null; const t = $('chat-thread'); if (t) t.closest('.chat-sec').remove();
+  }
   if (currentBookId && !useCloudPos() && locationsReady) dbGet('books', currentBookId).then(rec => { if (rec) { rec.progress = pct; dbPut('books', rec); } });
 }
 
@@ -4938,7 +4941,10 @@ function setPanelBody(html, isPromo) {
   $('panel').classList.remove('note-view');
   $('panel').classList.remove('media-view');
   $('panel').classList.remove('home-view');
-  $('panel').classList.remove('chat-on');
+  // поле «Ask more» внизу — всегда (кроме промо-баннера); без хайлайта вопрос идёт про видимую страницу (sendChat)
+  chatCtx = null;
+  $('panel').classList.toggle('chat-on', !isPromo);
+  chatLockSync();
   panelOwner = null; // любое другое содержимое отменяет «владение» панелью интерактивом
   if (html && !isSplit()) vzHide(); // телефон: панель показывает что-то одно — хайлайт вытесняет визуал
   updateRail();
@@ -5093,11 +5099,17 @@ function chatSystemPrompt(ctx, translation) { // для своего ключа;
 }
 async function sendChat(e) {
   if (e && e.preventDefault) e.preventDefault();
-  if (chatBusy || !chatCtx) return false;
+  if (chatBusy) return false;
   if (chatLocked()) { chatDockClick(e || { preventDefault() {} }); return false; }
   const input = $('chat-in');
   const q = input && input.value.trim();
   if (!q) return false;
+  if (!chatCtx) { // хайлайт не открыт (иллюстрация, игра, пустая панель) — разговор о видимой странице, без сохранения
+    const page = rendition ? currentPageText().slice(0, 2500) : '';
+    if (!page) return false;
+    chatCtx = { note: { chat: [] }, text: page, para: '', page: true };
+  }
+  if (!$('chat-thread')) $('panel-body').insertAdjacentHTML('beforeend', chatSectionHtml(chatCtx.note));
   const { note, text, para } = chatCtx;
   note.chat = note.chat || [];
   note.chat.push({ role: 'user', content: q, t: Date.now() });
