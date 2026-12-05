@@ -1242,7 +1242,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.291</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.292</div>
   </div>
 </div>
 
@@ -1385,7 +1385,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.291'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.292'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2813,6 +2813,7 @@ function pageNext() {
   if (!rendition) return;
   if (!titleShown) { rendition.next(); return; }
   titleShow(false);
+  goalOnFirstPage();
   // страница та же — epub.js о переходе не сообщит; сообщаем сами, чтобы место записалось (обложка больше не нужна)
   try { rendition.emit('relocated', rendition.currentLocation()); } catch (e) {}
 }
@@ -3792,7 +3793,6 @@ async function importCuratedBook(curated, cardEl) {
     await ensureCuratedRecord(curated);
     dbGet('books', curated.id).then(rec => rec && cloudUploadBook(rec)); // в «мои книги» в облаке — видно на всех устройствах
     await openBook(curated.id);
-    await maybeOnboardReadingFocus();
   } catch (err) {
     if (err && err.superseded) return;
     console.error('importCuratedBook:', err);
@@ -4137,7 +4137,6 @@ async function importFile(file) {
     step = 'opening the book';
     await openBook(id, rec); // openBook сам сохраняет запись в IndexedDB
     fillBookMeta(rec, book).then(() => queueCloudUpload(rec)); // фон: метаданные/обложка, потом облако
-    await maybeOnboardReadingFocus();
   } catch (err) {
     console.error(err);
     $('reader').classList.remove('open');
@@ -7151,15 +7150,16 @@ function openPromptModal() {
   $('fs-val').textContent = fontSize + ' px';
   $('prompt-overlay').classList.add('open');
 }
-/* Показываем модалку с фокусом чтения один раз — сразу после самой первой добавленной
-   в библиотеку книги, чтобы читатель сразу задал свою цель чтения. */
-async function maybeOnboardReadingFocus() {
-  try {
-    if (localStorage.getItem(LS.focusOnboarded)) return;
-    localStorage.setItem(LS.focusOnboarded, '1');
-    const all = await dbAll('books');
-    if (all.length === 1) openPromptModal();
-  } catch (e) { console.warn('maybeOnboardReadingFocus:', e); }
+/* Reading focus у новой книги: обложку перелистнули на первую страницу текста — спрашиваем цель (не на самой обложке).
+   Один раз на книгу (rm-goal-asked:<id>): Cancel — больше не всплывает так, спросим уже перед хайлайтом/генерацией. */
+function goalOnFirstPage() {
+  if (!needGoal()) return;
+  const k = 'rm-goal-asked:' + currentBookId;
+  try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) {}
+  setTimeout(() => {
+    askGoal(() => {}); // пустой intent: сохранили пустым — у книги больше не спрашиваем
+    $('prompt-sub').textContent = 'What are you reading this book for? Every explanation, diagram, game and illustration will follow your focus.';
+  }, 400); // сначала дать увидеть первую страницу
 }
 function closePromptModal() { $('prompt-overlay').classList.remove('open'); goalIntent = null; }
 async function savePrompt() {
