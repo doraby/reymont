@@ -376,12 +376,20 @@ Deno.serve(async (req) => {
       const currentHtml = improve ? String(body.html ?? "").slice(0, 60000) : "";
       const feedback = improve ? String(body.feedback ?? "").slice(0, 800) : "";
       if (improve && !currentHtml) return err("No interactive code to improve", 400, cors);
-      const sysFinal = improve
+      // Custom: читатель сам описал, что построить, — форму не придумываем, строим его описание (правила вида те же).
+      const customReq = String(body.custom ?? "").slice(0, 1000).trim();
+      const customLine = customReq
+        ? ` The reader described what they want — build exactly that, instead of inventing the form yourself: <reader_request>${customReq}</reader_request>. ` +
+          `It may span more than this passage (the chapter, the whole book) — use what you know about the book for it, and keep it useful while the reader reads on. ` +
+          `All other rules above still apply; where the request conflicts with "one idea" or the limit on text blocks, follow the request but stay as quiet as possible.`
+        : "";
+      const sysBase = improve
         ? sysHtml + ` You are given the CURRENT version of the document and the reader's feedback on it. ` +
           `If the current document has a title, kicker, subtitle or any text naming the book or describing the passage, REMOVE it. ` +
           `Return an improved COMPLETE document that fixes what the reader disliked (if the feedback is empty, fix the most obvious weaknesses: ` +
           `emptiness, unreadable text, broken interactions, weak layout). Also bring it in line with the rules above (colours and font only through the variables). Keep what already works. The same hard rules apply.`
         : sysHtml;
+      const sysFinal = sysBase + customLine;
       const inputFinal = improve
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
         : userMsgHtml;

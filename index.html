@@ -375,6 +375,7 @@
     display: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; cursor: pointer;
     color: var(--muted); align-items: center; justify-content: center; transition: color .15s, border-color .15s;
   }
+  .tool-btn[hidden] { display: none !important; }
   .tool-btn:hover, .tool-btn.has { color: var(--text); border-color: var(--muted); } /* .has — у страницы уже есть, клик открывает */
   .tool-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
   .tool-btn.pro, .tool-btn.show { display: inline-flex; }
@@ -427,6 +428,14 @@
   .ph-tiles .rail-tile .rt-art { color: var(--accent); } /* иконки плиток — красные (акцент), подпись остаётся серой */
   .ph-tiles .rail-tile .rt-art svg { stroke-width: 2.5; }
   .ph-tiles .rail-tile .rt-label { padding: 0; font-size: 13px; }
+  /* Полоса кнопок генераций над визуалом (десктоп): всегда видна, что бы ни было показано. Иконка и подпись в строку. */
+  #panel-tools { display: none; flex: none; gap: var(--space-1); padding: var(--space-2) var(--panel-pad-x); border-bottom: 1px solid var(--border); }
+  body.split #panel-tools { display: flex; }
+  #panel-tools .rail-tile { flex: 1; width: auto; height: 40px; flex-direction: row; gap: var(--space-2); border-radius: 8px; }
+  #panel-tools .rail-tile .rt-art { flex: none; width: 22px; height: 22px; color: var(--accent); }
+  #panel-tools .rail-tile .rt-art svg { stroke-width: 3; }
+  #panel-tools .rail-tile .rt-label { padding: 0; font-size: 13px; }
+  #panel-visual.tiles:empty { display: none !important; }
   .ph-note { margin-top: var(--space-4); font-size: 13px; color: var(--muted); }
   .ph-note a { color: inherit; text-decoration: underline; cursor: pointer; }
   .rail-tile {
@@ -774,11 +783,11 @@
   .modal-actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
   .settings-version { text-align: center; font-size: 11px; color: var(--muted); font-style: italic; margin-top: var(--space-4); user-select: none; }
 
-  #prompt-overlay, #fb-overlay {
+  #prompt-overlay, #fb-overlay, #custom-overlay {
     position: fixed; inset: 0; background: rgba(61,57,41,.35); backdrop-filter: blur(2px);
     display: none; align-items: center; justify-content: center; z-index: 400;
   }
-  #prompt-overlay.open, #fb-overlay.open { display: flex; }
+  #prompt-overlay.open, #fb-overlay.open, #custom-overlay.open { display: flex; }
   #prompt-btn.active { color: var(--accent); background: var(--accent-bg); }
   #cover-prompt-overlay {
     position: fixed; inset: 0; background: rgba(61,57,41,.35); backdrop-filter: blur(2px);
@@ -1007,12 +1016,14 @@
       <div id="viewer-wrap">
         <div id="title-bg" aria-hidden="true"></div>
         <div id="page-tools">
-          <button class="tool-btn" id="diagram-btn" onclick="railClick('dg')" title="Diagram of this page (Premium)" aria-label="Diagram of this page">
+          <!-- Диаграммы выключены (может, удалим совсем): кнопка спрятана, код остаётся -->
+          <button class="tool-btn" id="diagram-btn" hidden onclick="railClick('dg')" title="Diagram of this page (Premium)" aria-label="Diagram of this page">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>
           </button>
           <button class="tool-btn" id="interactive-btn" onclick="railClick('io')" title="Game for this page (Premium)" aria-label="Game for this page">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
           </button>
+          <button class="tool-btn" id="custom-btn" onclick="railClick('cu')" title="Custom interactive: describe what you want" aria-label="Custom interactive"></button>
           <button class="tool-btn" id="illustrate-btn" onclick="railClick('il')" title="Illustrate this page" aria-label="Illustrate this page">
             <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
           </button>
@@ -1062,6 +1073,7 @@
     </button>
     <button id="panel-close-btn" class="icon-btn" onclick="panelCloseClick()" title="Close panel" aria-label="Close panel">✕</button>
   </div>
+  <div id="panel-tools"></div><!-- кнопки генераций — всегда над показанным (десктоп) -->
   <div id="panel-scroll"><!-- одна прокрутка на всю панель: визуал и хайлайт листаются вместе -->
     <div id="panel-visual"></div>
     <div id="panel-body"></div>
@@ -1173,6 +1185,21 @@
   </div>
 </div>
 
+<!-- ════════ Custom interactive modal ════════ -->
+<div id="custom-overlay">
+  <div class="modal">
+    <h2>Custom interactive</h2>
+    <div class="m-sub">Describe what you want to see — the AI builds it from this page and stays with you while you read on.</div>
+    <div class="field">
+      <textarea id="in-custom" rows="4" maxlength="1000" placeholder="E.g. a map of the places in this chapter; tap a place to see who is there and what happened."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeCustom()">Cancel</button>
+      <button class="btn primary" onclick="submitCustom()">Create</button>
+    </div>
+  </div>
+</div>
+
 <!-- ════════ Cover prompt modal ════════ -->
 <div id="cover-prompt-overlay">
   <div class="modal">
@@ -1242,7 +1269,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.293</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.294</div>
   </div>
 </div>
 
@@ -1385,7 +1412,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.293'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.294'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4384,7 +4411,7 @@ async function openBook(id, newRec, opts) {
     updateProgress(loc);
     if (persistPos && !titleShown && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null); // на обложке место не пишем
     hideSelFab();
-    dropPanelIfOffscreen(loc);
+    // хайлайт и визуал в панели при листании не трогаем — висят, пока их не сменят (dropPanelIfOffscreen выключен)
     syncSplit();
     updateRail();
     // первая страница главы — проигрываем рост орнамента буквицы
@@ -4393,7 +4420,6 @@ async function openBook(id, newRec, opts) {
       if (loc && loc.start && loc.start.displayed && loc.start.displayed.page === 1) rendition.getContents().forEach(c => growInitials(c));
       else rendition.getContents().forEach(iniUnpend); // открыли не начало главы — сразу готовая буквица
     }
-    setTimeout(autoOpenPageMedia, 60);
   });
   // Перевёрстка (ширина колонки/шрифт) тоже даёт relocated — это не перелистывание, автооткрытие на неё не реагирует.
   loadStep(savedCfi ? 'Laying out the page at your place…' : 'Laying out the first page…');
@@ -4520,9 +4546,6 @@ function updateProgress(loc) {
   const pp = pageOfCfi(loc.start.cfi);
   $('page-corner').textContent = pp ? String(pp.page) : '·'; // точка, пока номер не посчитан: по ней тоже открывается оглавление
   markTocActive(loc.start.href, pp && pp.page, loc.start.cfi);
-  if (chatCtx && chatCtx.page && !chatBusy) { // разговор о странице: перелистнули — следующий вопрос уже про новую страницу
-    chatCtx = null; const t = $('chat-thread'); if (t) t.closest('.chat-sec').remove();
-  }
   if (currentBookId && !useCloudPos() && locationsReady) dbGet('books', currentBookId).then(rec => { if (rec) { rec.progress = pct; dbPut('books', rec); } });
 }
 
@@ -4946,7 +4969,8 @@ function setPanelBody(html, isPromo) {
   $('panel').classList.toggle('chat-on', !isPromo);
   chatLockSync();
   panelOwner = null; // любое другое содержимое отменяет «владение» панелью интерактивом
-  if (html && !isSplit()) vzHide(); // телефон: панель показывает что-то одно — хайлайт вытесняет визуал
+  // Панель показывает что-то одно: хайлайт (и список) вытесняет визуал; подсказка «домой» — нет.
+  if (html && !panelHomeing && vzOwner && vzOwner !== 'tiles' && !vzOwner.startsWith('io-loading')) { if (isSplit()) vzTiles(); else vzHide(); }
   updateRail();
   body.innerHTML = html;
   // Одна прокрутка на панель: новый хайлайт под большим визуалом сразу виден — прокручиваем к нему.
@@ -5104,10 +5128,11 @@ async function sendChat(e) {
   const input = $('chat-in');
   const q = input && input.value.trim();
   if (!q) return false;
-  if (!chatCtx) { // хайлайт не открыт (иллюстрация, игра, пустая панель) — разговор о видимой странице, без сохранения
-    const page = rendition ? currentPageText().slice(0, 2500) : '';
+  if (!chatCtx || chatCtx.page) { // хайлайт не открыт (иллюстрация, игра, пустая панель) — разговор о видимой странице, без сохранения
+    const page = rendition ? currentPageText().slice(0, 2500) : ''; // перелистнули — разговор остаётся, вопрос уже про новую страницу
     if (!page) return false;
-    chatCtx = { note: { chat: [] }, text: page, para: '', page: true };
+    if (!chatCtx) chatCtx = { note: { chat: [] }, text: page, para: '', page: true };
+    chatCtx.text = page;
   }
   if (!$('chat-thread')) $('panel-body').insertAdjacentHTML('beforeend', chatSectionHtml(chatCtx.note));
   const { note, text, para } = chatCtx;
@@ -5676,7 +5701,7 @@ let toolStripShown = false;
 function syncToolStrip() { // полоса инструментов над текстом занимает место → при появлении/исчезновении пересчитываем страницы
   // Видна всем (и гостю — чтобы знали, что есть игры, диаграммы и иллюстрации); гостю и без бесплатных — приглушена.
   const signedIn = !!(sb && isRealUser()), avail = cloudConfigured();
-  const TOOL_TITLE = { 'diagram-btn': 'Diagram of this page', 'interactive-btn': 'Game for this page', 'illustrate-btn': 'Illustrate this page' };
+  const TOOL_TITLE = { 'diagram-btn': 'Diagram of this page', 'interactive-btn': 'Game for this page', 'custom-btn': 'Custom interactive: describe what you want', 'illustrate-btn': 'Illustrate this page' };
   for (const id of Object.keys(TOOL_TITLE)) {
     const b = $(id), locked = !signedIn || generationBlocked();
     b.classList.toggle('show', avail || signedIn);
@@ -6417,10 +6442,11 @@ const ART = {
   dg: '<rect x="24" y="8" width="16" height="11" rx="2"/><rect x="6" y="45" width="16" height="11" rx="2"/><rect x="42" y="45" width="16" height="11" rx="2"/><path d="M32 19v12M14 45v-6q0-8 8-8h20q8 0 8 8v6"/>',
   io: '<path d="M21 21h22c8 0 13 6 14.5 16l1 7c1 6.5-6.5 9.5-10.5 4.5L43 43H21l-5 5.5c-4 5-11.5 2-10.5-4.5l1-7C8 27 13 21 21 21z"/><path d="M20 29v9M15.5 33.5h9"/><circle cx="42" cy="30.5" r="1.8"/><circle cx="48" cy="36.5" r="1.8"/>',
   il: '<rect x="8" y="12" width="48" height="40" rx="3"/><circle cx="42" cy="24" r="4.5"/><path d="M8 46l14-15 10 10 7-7 17 15"/>',
+  cu: '<path d="M12 52l5-15L43 11l10 10-26 26z"/><path d="M37 17l10 10"/><path d="M17 37l10 10"/>',
 };
 const artSvg = (k, size, sw) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="display:block">${ART[k]}</svg>`;
 // Полоса иконок над текстом (телефон и узкие окна) — те же line-art, что в плитках справа, только маленькие.
-for (const [id, k] of [['diagram-btn', 'dg'], ['interactive-btn', 'io'], ['illustrate-btn', 'il']]) { const b = $(id); if (b) b.innerHTML = artSvg(k, 20, 3); }
+for (const [id, k] of [['diagram-btn', 'dg'], ['interactive-btn', 'io'], ['custom-btn', 'cu'], ['illustrate-btn', 'il']]) { const b = $(id); if (b) b.innerHTML = artSvg(k, 20, 3); }
 /* Иконка вставки в тексте книги. Стили — инлайн (в iframe книги наших стилей нет), слушатель — отсюда (скрипты в книге
    выключены). Несколько иконок подряд встают в одну строку. */
 /* Значки вставок: белые глифы на кружке цвета акцента (детали — вырезом цвета акцента). */
@@ -6632,12 +6658,20 @@ function vzFullscreenOpen() { // диаграмма и картинка — в �
   const el = $('interactive-frame');
   if (el && el.requestFullscreen) el.requestFullscreen().catch(e => console.warn('[fullscreen]', e.message || e));
 }
+/* Кнопки генераций — постоянная полоса над визуалом (#panel-tools): игра, иллюстрация, своё (Custom).
+   Диаграммы выключены — плитки 'dg' нет. Зона визуала без визуала ('tiles') — только подпись о бесплатных генерациях. */
+var PANEL_TOOLS = ['io', 'il', 'cu'];
+function panelToolsRender() {
+  const z = $('panel-tools'); if (!z || z.dataset.on) return;
+  z.dataset.on = '1';
+  z.innerHTML = PANEL_TOOLS.map(k => `<button class="rail-tile" id="rail-${k}" onclick="railClick('${k}')"></button>`).join('');
+}
 function vzTilesHtml() {
-  const tile = k => `<button class="rail-tile" id="rail-${k}" onclick="railClick('${k}')"></button>`;
+  panelToolsRender();
   const signedIn = !!(sb && isRealUser());
   let note = '';
   if (signedIn && !isPro && proCheckedAt) note = `<div class="ph-note">${freeLeft()} of ${freeLimit} free generations left · <a onclick="showPaywall('more')">Go unlimited</a></div>`;
-  return `<div class="ph-tiles">${tile('dg')}${tile('io')}${tile('il')}</div>${note}`;
+  return note;
 }
 let vzTilesLast = '';
 function vzTiles() { // перерисовываем, только если что-то поменялось — иначе синк/рефреш стёр бы набранный e-mail
@@ -6655,8 +6689,10 @@ const PANEL_HINT = 'Select a word or a paragraph to get a personal explanation, 
 function panelHomeHtml() {
   return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`; // вход гостю — окном, при хайлайте или кнопке
 }
+var panelHomeing = false;
 function panelHome() { // низ панели «по умолчанию» — подсказка про выделение
-  setPanelBody(panelHomeHtml(), false);
+  panelHomeing = true;
+  try { setPanelBody(panelHomeHtml(), false); } finally { panelHomeing = false; }
   $('panel-scroll').scrollTop = 0;
   panelOwner = 'home';
   $('panel').classList.add('home-view');
@@ -6664,6 +6700,15 @@ function panelHome() { // низ панели «по умолчанию» — п
 }
 function renderRail() {
   const recs = pageInsertRecs(), locked = generationBlocked() || !(sb && isRealUser()), open = $('panel').classList.contains('open');
+  panelToolsRender();
+  const cu = $('rail-cu');
+  if (cu) {
+    if (!cu.innerHTML) cu.innerHTML = `<div class="rt-art">${artSvg('cu', '100%', 1.1)}</div><div class="rt-label">Custom</div>`;
+    cu.classList.toggle('busy', interactiveBusy && customBusy);
+    cu.classList.toggle('locked', locked);
+    cu.classList.toggle('active', open && vzOwner === 'io-view' && !!(currentInteractive && currentInteractive.custom));
+    cu.title = 'Custom interactive: describe what you want' + (locked ? (isRealUser() ? ' — Go unlimited' : ' — sign in') : '');
+  }
   for (const k of Object.keys(RAIL)) {
     const r = RAIL[k], rec = recs[k], busy = r.busy(), tb = $(TOOL_BTN[k]);
     if (tb) tb.classList.toggle('has', !!rec); // иконка сверху (телефон): тоже открывает готовое
@@ -6675,7 +6720,7 @@ function renderRail() {
       el.innerHTML = `<div class="rt-art">${artSvg(k, '100%', 1.1)}</div><div class="rt-label">${r.label}</div>`;
     }
     const cur = k === 'io' ? currentInteractive : panelMediaRec;
-    const shown = rec && open && vzOwner === r.owner && cur && cur.cfi === rec.cfi;
+    const shown = open && vzOwner === r.owner && cur && !(k === 'io' && cur.custom); // показано сейчас (с любой страницы)
     el.classList.toggle('has', !!rec);
     el.classList.toggle('busy', busy);
     el.classList.toggle('locked', !rec && !busy && locked);
@@ -6699,11 +6744,14 @@ function openPageMedia(k, rec) {
   else if (k === 'io') showInteractiveInPanel(rec);
   else showIllustrationInPanel(rec);
 }
+/* Показанное не перезатираем: визуал «висит», пока листают главу, — его сменяет только кнопка или хайлайт.
+   Вставку страницы открываем сами лишь при открытии панели, когда в ней ничего нет. */
 function autoOpenPageMedia() {
   if (!rendition || !isSplit() || panelCollapsed || !$('panel').classList.contains('open')) return; // свёрнутую панель сама не разворачиваем
-  if (vzOwner && vzOwner !== 'tiles' && vzOwner !== 'error' && !MEDIA_VIEWS.includes(vzOwner)) return; // идёт генерация игры
-  const recs = pageInsertRecs(), kinds = ['dg', 'io', 'il'].filter(x => recs[x]);
-  if (!kinds.length) { railDismissed = null; if (vzOwner !== 'tiles') vzTiles(); return; }
+  if (vzOwner && vzOwner !== 'tiles') return; // что-то показано (или строится) — не трогаем
+  if (panelOwner !== 'home') return; // показан хайлайт или список — тоже не трогаем
+  const recs = pageInsertRecs(), kinds = ['io', 'il'].filter(x => recs[x]); // диаграммы выключены
+  if (!kinds.length) { railDismissed = null; return; }
   const keys = kinds.map(x => x + '|' + recs[x].cfi);
   if (keys.includes(shownMediaKey())) return; // уже показана вставка этой страницы
   if (keys.includes(railDismissed)) { if (vzOwner !== 'tiles') vzTiles(); return; }
@@ -6718,6 +6766,12 @@ function deletePanelItem() { // корзина в полосе визуала �
   else deleteInteractive();
 }
 function railClick(k) {
+  if (k === 'dg') return; // диаграммы выключены
+  if (k === 'cu') { // своё описание — всегда новый интерактив
+    if (needGoal()) { askGoal(() => railClick(k)); return; }
+    if (!(sb && isRealUser())) { openAuth('io', () => railClick(k)); return; }
+    openCustom(); return;
+  }
   const rec = pageInsertRecs()[k];
   if (!rec && needGoal()) { askGoal(() => railClick(k)); return; } // новая генерация — сначала цель чтения
   if (!rec && !(sb && isRealUser())) { openAuth(k, () => railClick(k)); return; }
@@ -6775,6 +6829,26 @@ function setInteractiveBusy(on) {
   if (on) { interactiveStartedAt = Date.now(); interactiveTimer = setInterval(tickInteractive, 1000); }
   updateRail();
 }
+/* Custom: читатель сам описывает интерактив — строим по описанию (всегда новый; заменяет игру этой страницы). */
+var customBusy = false;
+function openCustom() {
+  if (interactiveBusy || !rendition || !currentBookId) return;
+  if (generationBlocked()) { showPaywall('generations'); return; }
+  $('in-custom').value = ''; $('custom-overlay').classList.add('open');
+  setTimeout(() => $('in-custom').focus(), 30);
+}
+function closeCustom() { $('custom-overlay').classList.remove('open'); }
+function submitCustom() {
+  const desc = $('in-custom').value.trim().slice(0, 1000);
+  if (!desc) { $('in-custom').focus(); return; }
+  closeCustom();
+  const loc = rendition.currentLocation();
+  const text = currentPageText().slice(0, 3000);
+  if (!loc || !loc.start || text.length < 80) { toast('Not enough text on this page'); return; }
+  const cfi = realPageStartCfi(rendition.getContents()[0], loc);
+  console.log(`[custom] ${JSON.stringify(desc)}`);
+  buildInteractive('diagram_html', cfi, text, null, '', desc);
+}
 async function makeInteractive() {
   if (interactiveBusy || !rendition || !currentBookId) return; // повторный клик во время запроса — игнор
   const loc = rendition.currentLocation();
@@ -6787,15 +6861,17 @@ async function makeInteractive() {
   buildInteractive('diagram_html', cfi, text, null, '');
 }
 /* Общий путь для «построить» и «улучшить по отзыву»: один запрос за раз, без автоповторов. */
-async function buildInteractive(action, cfi, text, prevRec, feedback) {
+async function buildInteractive(action, cfi, text, prevRec, feedback, customIn) {
   if (interactiveBusy || !currentBookId) return;
   const bookId = currentBookId;
   const improving = action === 'diagram_html_improve';
+  const custom = customIn || (prevRec && prevRec.custom) || ''; // своё описание читателя (кнопка Custom) — и при перерисовке
+  customBusy = !!custom;
   setInteractiveBusy(true);
   const token = 'io-loading-' + Date.now();
   vzShow(token, `<div class="io-loading">
       <div class="spinner"></div>
-      <div class="io-title">${improving ? 'Improving the game' : 'Building a game'}</div>
+      <div class="io-title">${improving ? 'Improving the game' : custom ? 'Building your interactive' : 'Building a game'}</div>
       <div id="io-stage" class="io-stage">Reading the page…</div>
       <div class="io-bar"><i id="io-bar-fill"></i></div>
       <div id="io-elapsed" class="io-elapsed">0 s</div>
@@ -6804,6 +6880,7 @@ async function buildInteractive(action, cfi, text, prevRec, feedback) {
   try {
     const payload = { action, text, lang: settings.lang, title: currentMeta.title || '', author: currentMeta.author || '', art: await bookArtPayload(true), goal: currentPrompt };
     if (improving) { payload.html = prevRec.html; payload.feedback = feedback; }
+    if (custom) payload.custom = custom;
     console.log(`[interactive] ${action} → page ${text.length} chars` + (improving ? `, current code ${prevRec.html.length} chars, feedback ${JSON.stringify(feedback)}` : ''));
     const res = await aiProxy(payload, null, 170000); // Claude с длинным ответом может думать дольше минуты
     if (res.status === 402) { freeUsed = freeLimit; syncToolStrip(); if (vzOwner === token) vzAfterDelete(); showPaywall('generations'); return; }
@@ -6819,6 +6896,7 @@ async function buildInteractive(action, cfi, text, prevRec, feedback) {
     const same = improving && html.trim() === prevRec.html.trim();
     console.log(`[interactive] ${action} ← ${provider || '?'}/${model || '?'}, new code ${html.length} chars` + (improving ? `, identical to previous: ${same}` : ''));
     const rec = { cfi, html, text: text.slice(0, 2000), t: Date.now() }; // snap появится после первого показа
+    if (custom) rec.custom = custom;
     saveInteractive(bookId, rec);
     cloudUpsertInteractive(bookId, rec);
     if (currentBookId === bookId) {
