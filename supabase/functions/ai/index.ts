@@ -368,7 +368,7 @@ Deno.serve(async (req) => {
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +
         `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, smaller, italic, in var(--quiet). ` +
         `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. ` +
-        `Up to about 400 lines, no JavaScript errors.` + goalLine;
+        `Up to about 400 lines. Before answering, reread the script line by line as a JS parser would: one syntax error (a typo like .attr('a':'b'), an unclosed bracket or quote) stops the whole script and leaves an empty field, so the code must run with no errors.` + goalLine;
       // Доработка по отзыву читателя (👎): модель получает текущий код и жалобу и возвращает улучшенный
       // документ целиком. Один запрос, без цепочек.
       const improve = body.action === "diagram_html_improve";
