@@ -1023,12 +1023,12 @@
           <button class="tool-btn" id="diagram-btn" hidden onclick="railClick('dg')" title="Diagram of this page (Premium)" aria-label="Diagram of this page">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>
           </button>
-          <button class="tool-btn" id="interactive-btn" onclick="railClick('io')" title="Game for this page (Premium)" aria-label="Game for this page">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
-          </button>
           <button class="tool-btn" id="custom-btn" onclick="railClick('cu')" title="Custom interactive: describe what you want" aria-label="Custom interactive"></button>
           <button class="tool-btn" id="illustrate-btn" onclick="railClick('il')" title="Illustrate this page" aria-label="Illustrate this page">
             <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          </button>
+          <button class="tool-btn" id="interactive-btn" onclick="railClick('io')" title="Game for this page (Premium)" aria-label="Game for this page">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
           </button>
         </div>
         <div id="viewer"></div>
@@ -1283,7 +1283,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.300</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.301</div>
   </div>
 </div>
 
@@ -1426,7 +1426,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.300'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.301'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6497,7 +6497,7 @@ const ART = {
   dg: '<rect x="24" y="8" width="16" height="11" rx="2"/><rect x="6" y="45" width="16" height="11" rx="2"/><rect x="42" y="45" width="16" height="11" rx="2"/><path d="M32 19v12M14 45v-6q0-8 8-8h20q8 0 8 8v6"/>',
   io: '<path d="M21 21h22c8 0 13 6 14.5 16l1 7c1 6.5-6.5 9.5-10.5 4.5L43 43H21l-5 5.5c-4 5-11.5 2-10.5-4.5l1-7C8 27 13 21 21 21z"/><path d="M20 29v9M15.5 33.5h9"/><circle cx="42" cy="30.5" r="1.8"/><circle cx="48" cy="36.5" r="1.8"/>',
   il: '<rect x="8" y="12" width="48" height="40" rx="3"/><circle cx="42" cy="24" r="4.5"/><path d="M8 46l14-15 10 10 7-7 17 15"/>',
-  cu: '<path d="M12 52l5-15L43 11l10 10-26 26z"/><path d="M37 17l10 10"/><path d="M17 37l10 10"/>',
+  cu: '<path d="M16 14v36l9.5-9 7 15.5 6.5-3-7-15.5H45z"/><path d="M48 6v12M42 12h12"/><path d="M55 24v6M52 27h6"/>', // курсор с искрой — «нажми, оживёт»
 };
 const artSvg = (k, size, sw) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="display:block">${ART[k]}</svg>`;
 // Полоса иконок над текстом (телефон и узкие окна) — те же line-art, что в плитках справа, только маленькие.
@@ -6715,7 +6715,7 @@ function vzFullscreenOpen() { // диаграмма и картинка — в �
 }
 /* Кнопки генераций — постоянная полоса над визуалом (#panel-tools): игра, иллюстрация, своё (Custom).
    Диаграммы выключены — плитки 'dg' нет. Зона визуала без визуала ('tiles') — только подпись о бесплатных генерациях. */
-var PANEL_TOOLS = ['io', 'il', 'cu'];
+var PANEL_TOOLS = ['cu', 'il', 'io']; // Custom первым, потом иллюстрация, потом игра
 function panelToolsRender() {
   const z = $('panel-tools'); if (!z || z.dataset.on) return;
   z.dataset.on = '1';
