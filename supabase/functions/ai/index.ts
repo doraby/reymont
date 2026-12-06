@@ -380,7 +380,8 @@ Deno.serve(async (req) => {
       const customReq = String(body.custom ?? "").slice(0, 1000).trim();
       const customLine = customReq
         ? ` The reader described what they want — build exactly that, instead of inventing the form yourself: <reader_request>${customReq}</reader_request>. ` +
-          `It may span more than this passage (the chapter, the whole book) — use what you know about the book for it, and keep it useful while the reader reads on. ` +
+          (title ? `The book is "${title}"${author ? " by " + author : ""} (for your knowledge only — still no title naming it in the piece). ` : "") +
+          `If the request asks about more than the current passage, answer it for the whole work, from what you know of the book; otherwise build it from the passage. Keep it useful while the reader reads on. ` +
           `All other rules above still apply; where the request conflicts with "one idea" or the limit on text blocks, follow the request but stay as quiet as possible.`
         : "";
       const sysBase = improve
