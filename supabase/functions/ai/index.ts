@@ -386,7 +386,7 @@ Deno.serve(async (req) => {
         : sysHtml;
       // Custom — только суть: HTML-визуализация по просьбе читателя, сеть есть, не больше трёх начертаний, минимализм.
       const sysCustom =
-        `Build ONE self-contained HTML page: a visualisation that does what the reader asks. ` +
+        `Build ONE HTML page: a visualisation that does what the reader asks. ` +
         (title ? `The book is "${title}"${author ? " by " + author : ""}; the passage the reader is on is attached. ` : "The passage the reader is on is attached. ") +
         `If the request is about more than this passage, answer it for the whole work, from what you know of the book. ` +
         `The page may load libraries, map tiles and data over https (public CDNs, OpenStreetMap and the like). ` +
