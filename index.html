@@ -1269,7 +1269,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.297</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.298</div>
   </div>
 </div>
 
@@ -1412,7 +1412,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.297'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.298'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5100,7 +5100,7 @@ function chatDockClick(e) {
 }
 function deleteCurrentNote() {
   const n = chatCtx && chatCtx.note;
-  if (n && n.id && !n.demo && confirm('Delete this highlight?')) deleteNote(n.id);
+  if (n && n.id && !n.demo) deleteNote(n.id);
 }
 function chatMsgHtml(m) { return `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}">${esc(m.content)}</div>`; }
 function chatSectionHtml(note) { // в панели — только переписка; поле ввода закреплено внизу (#chat-dock)
@@ -5942,7 +5942,7 @@ function openImageFs(src) {
 }
 function closeDiagramFs() { $('diagram-fs').classList.remove('open'); $('dfs-body').innerHTML = ''; dfsRec = null; }
 function deleteDiagram(d) {
-  if (!d || !currentBookId || !confirm('Delete this diagram?')) return;
+  if (!d || !currentBookId) return;
   writeDiagrams(currentBookId, loadDiagrams(currentBookId).filter(x => x.cfi !== d.cfi));
   cloudDeleteSide(SIDE.dg, currentBookId, d.cfi);
   try { rendition.getContents().forEach(c => c.document.querySelectorAll(`[data-reymont-diagram="${CSS.escape(d.cfi)}"]`).forEach(n => n.remove())); refreshAllHighlights(); } catch (e) { console.warn('deleteDiagram (page):', e.message); }
@@ -6308,7 +6308,6 @@ function showInteractiveInPanel(rec, notice) {
 function deleteInteractive() {
   const rec = currentInteractive;
   if (!rec || !currentBookId) return;
-  if (!confirm('Delete this game?')) return;
   const list = loadInteractives(currentBookId).filter(x => x.cfi !== rec.cfi);
   try { localStorage.setItem(LS.interactives(currentBookId), JSON.stringify(list)); } catch (e) { console.warn('deleteInteractive:', e.message); }
   cloudDeleteInteractive(currentBookId, rec.cfi);
@@ -6382,7 +6381,7 @@ function injectPageIllustrations(contents) {
   }
 }
 function deletePageIllustration(rec) {
-  if (!rec || !currentBookId || !confirm('Delete this illustration?')) return;
+  if (!rec || !currentBookId) return;
   writeIllustrations(currentBookId, loadIllustrations(currentBookId).filter(x => x.cfi !== rec.cfi));
   cloudDeleteSide(SIDE.il, currentBookId, rec.cfi);
   try { rendition.getContents().forEach(c => c.document.querySelectorAll(`[data-reymont-pgillus="${CSS.escape(rec.cfi)}"]`).forEach(n => n.remove())); refreshAllHighlights(); } catch (e) { console.warn('deletePageIllustration (page):', e.message); }
