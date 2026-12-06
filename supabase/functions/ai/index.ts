@@ -339,7 +339,9 @@ Deno.serve(async (req) => {
     if (body.action === "diagram_html" || body.action === "diagram_html_improve") {
       // Название книги модели не передаём: стоит его назвать — и оно оказывается в заголовке.
       const userMsgHtml = `<passage>${pageText}</passage>`;
-      const art = parseArt(body.art);
+      // Custom: читатель сам описал, что построить — свой короткий промпт, без стиля книги и её картинок.
+      const customReq = String(body.custom ?? "").slice(0, 1000).trim();
+      const art = customReq ? null : parseArt(body.art);
       const artMotif = art ? artMotifText(art) : "";
       // Интерактивная версия: один самодостаточный HTML-документ. Клиент запускает его в
       // изолированной рамке (sandbox без allow-same-origin + CSP без сети), поэтому внешних
@@ -376,26 +378,30 @@ Deno.serve(async (req) => {
       const currentHtml = improve ? String(body.html ?? "").slice(0, 60000) : "";
       const feedback = improve ? String(body.feedback ?? "").slice(0, 800) : "";
       if (improve && !currentHtml) return err("No interactive code to improve", 400, cors);
-      // Custom: читатель сам описал, что построить, — форму не придумываем, строим его описание (правила вида те же).
-      const customReq = String(body.custom ?? "").slice(0, 1000).trim();
-      const customLine = customReq
-        ? ` The reader described what they want — build exactly that, instead of inventing the form yourself: <reader_request>${customReq}</reader_request>. ` +
-          (title ? `The book is "${title}"${author ? " by " + author : ""} (for your knowledge only — still no title naming it in the piece). ` : "") +
-          `If the request asks about more than the current passage, answer it for the whole work, from what you know of the book; otherwise build it from the passage. Keep it useful while the reader reads on. ` +
-          `All other rules above still apply; where the request conflicts with "one idea" or the limit on text blocks, follow the request but stay as quiet as possible.`
-        : "";
       const sysBase = improve
         ? sysHtml + ` You are given the CURRENT version of the document and the reader's feedback on it. ` +
           `If the current document has a title, kicker, subtitle or any text naming the book or describing the passage, REMOVE it. ` +
           `Return an improved COMPLETE document that fixes what the reader disliked (if the feedback is empty, fix the most obvious weaknesses: ` +
           `emptiness, unreadable text, broken interactions, weak layout). Also bring it in line with the rules above (colours and font only through the variables). Keep what already works. The same hard rules apply.`
         : sysHtml;
-      const sysFinal = sysBase + customLine;
+      // Custom — только суть: HTML-визуализация по просьбе читателя, сеть есть, не больше трёх начертаний, минимализм.
+      const sysCustom =
+        `Build ONE self-contained HTML page: a visualisation that does what the reader asks. ` +
+        (title ? `The book is "${title}"${author ? " by " + author : ""}; the passage the reader is on is attached. ` : "The passage the reader is on is attached. ") +
+        `If the request is about more than this passage, answer it for the whole work, from what you know of the book. ` +
+        `The page may load libraries, map tiles and data over https (public CDNs, OpenStreetMap and the like). ` +
+        `It fills its frame (html and body height 100%), in a side panel about 480px wide. ` +
+        `Minimal: at most three text styles, nothing that does not carry meaning. ` +
+        `Text in ${lang}. Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
+        `\n<reader_request>${customReq}</reader_request>`;
+      const sysFinal = customReq
+        ? sysCustom + (improve ? ` You are given the CURRENT version and the reader's feedback: return an improved COMPLETE page that fixes what they disliked, keeping what works.` : "")
+        : sysBase;
       const inputFinal = improve
         ? `${userMsgHtml}\n<reader_feedback>${feedback || "(no comment — improve the visualisation in general)"}</reader_feedback>\n<current_html>${currentHtml}</current_html>`
         : userMsgHtml;
       // образец стиля: буквица книги из запроса (её сет и краски), иначе — общий лист буквиц (или null)
-      const styleRef = art?.ref ?? (await getStyleRef());
+      const styleRef = customReq ? null : (art?.ref ?? (await getStyleRef()));
       const refType = (art?.refType ?? "image/jpeg") as "image/jpeg" | "image/png" | "image/webp";
       const clean = (t: string) => t.trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim().slice(0, 80000);
 
