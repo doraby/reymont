@@ -109,7 +109,7 @@
   :root[data-theme="dusk"] {
     --bg: #232528; --surface: #2B2D31; --surface-2: #34363B; --border: #42454B; --text: #E7E3DA; --muted: #9C9CA2;
     --accent: #A2D0BC; --accent-soft: #88BBA5; --accent-ink: #4E8A72; --accent-bg: rgba(162, 208, 188, 0.13); --visual-bg: #E6F1EC;
-    --shadow: 0 12px 40px rgba(0, 0, 0, 0.5); --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.5); --serif: 'Literata', Georgia, 'Times New Roman', serif; /* оболочка и панель — Literata: у Cormorant на тёмном фоне слишком тонкие штрихи (текст книги — Cormorant, он крупнее) */
   }
   :root[data-theme="dusk"] body { background: var(--bg); font-size: 17px; }
   :root[data-theme="dusk"] .btn.primary { color: #232528; }
@@ -1283,7 +1283,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.304</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.305</div>
   </div>
 </div>
 
@@ -1426,7 +1426,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.304'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.305'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -2137,7 +2137,7 @@ const STYLES = {
   },
   dusk: {
     label: 'Dusk', blurb: 'calm, dark', theme: '#232528', capsDefault: true,
-    fonts: 'family=Cormorant+Garamond:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@1,800',
+    fonts: 'family=Cormorant+Garamond:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@1,800&family=Literata:ital,wght@0,400;0,500;0,600;1,400',
     book: { font: "'Cormorant Garamond', Georgia, serif", ink: '#E7E3DA', head: '#A2D0BC', headWeight: '600', link: '#A2D0BC', sel: 'rgba(162,208,188,0.35)', lh: '1.62', scale: '1.2em' },
     headRules: {
       'h1, h2, h3': { 'color': '#A2D0BC !important', 'text-align': 'center', 'letter-spacing': '0.06em', 'font-weight': '600' },
@@ -6043,7 +6043,7 @@ function customApply(html) {
   const paper = v('--visual-bg') || '#FFFFFF';
   const ink = hexReadable(isHex(st.book && st.book.ink) ? st.book.ink : '#2B2623', 0.25);
   const acc0 = v('--accent-ink') || v('--accent'), accent = hexReadable(isHex(acc0) ? acc0 : '#A23B33', 0.45);
-  const vars = `--paper:${paper};--ink:${ink};--quiet:${hexMix(ink, paper, 0.4)};--accent:${accent};--serif:${(st.book && st.book.font) || 'Georgia, serif'};--sans:${v('--sans') || 'system-ui, sans-serif'}`;
+  const vars = `--paper:${paper};--ink:${ink};--quiet:${hexMix(ink, paper, 0.4)};--accent:${accent};--serif:${v('--serif') || 'Georgia, serif'};--sans:${v('--sans') || 'system-ui, sans-serif'}`;
   const font = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${st.fonts || 'family=Lora:ital,wght@0,400;0,600;1,400'}&display=swap">`;
   const css = `${font}<style>:root{${vars}}</style>`;
   const out = html.replace(/https?:\/\/(\{s\}\.|[abc]\.)?(tile\.openstreetmap\.org|basemaps\.cartocdn\.com\/[\w\/]+?)\/\{z\}\/\{x\}\/\{y\}(@2x|\{r\})?\.png/g, ESRI_TILES);
