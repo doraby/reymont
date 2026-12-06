@@ -1283,7 +1283,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.301</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.302</div>
   </div>
 </div>
 
@@ -1426,7 +1426,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.301'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.302'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6033,6 +6033,21 @@ async function loadD3Src() {
 /* Custom (своё описание читателя): сеть открыта — библиотеки с CDN, тайлы карт, данные. Рамка без allow-same-origin:
    ни cookie, ни localStorage, ни доступа к сайту — уносить из неё нечего. */
 const CUSTOM_CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src data: blob: https:; font-src data: https:; connect-src https:; worker-src blob:; child-src blob:">`;
+/* Custom: шрифт и краски ТЕМЫ (не сета книги) переменными --serif/--sans/--ink/--quiet/--accent/--paper; подложка рамки
+   светлая (--visual-bg) во всех темах, поэтому краски темной темы притемняются. Тайлы tile.openstreetmap.org
+   из рамки не грузятся: у документа без allow-same-origin «пустой» origin — браузер не шлёт Referer, а OSM
+   без него отвечает 403 («Access blocked») — подменяем на тайлы CARTO (Referer не нужен). */
+function customApply(html) {
+  const st = STYLES[currentStyleId()] || {}, cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
+  const paper = v('--visual-bg') || '#FFFFFF';
+  const ink = hexReadable(isHex(st.book && st.book.ink) ? st.book.ink : '#2B2623', 0.25);
+  const acc0 = v('--accent-ink') || v('--accent'), accent = hexReadable(isHex(acc0) ? acc0 : '#A23B33', 0.45);
+  const vars = `--paper:${paper};--ink:${ink};--quiet:${hexMix(ink, paper, 0.4)};--accent:${accent};--serif:${(st.book && st.book.font) || 'Georgia, serif'};--sans:${v('--sans') || 'system-ui, sans-serif'}`;
+  const font = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${st.fonts || 'family=Lora:ital,wght@0,400;0,600;1,400'}&display=swap">`;
+  const css = `${font}<style>:root{${vars}}</style>`;
+  const out = html.replace(/https?:\/\/(\{s\}\.|[abc]\.)?tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/g, 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png');
+  return /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, m => m + css) : css + out;
+}
 function withCsp(html, lib, csp) {
   const head = (csp || INTERACTIVE_CSP) + (lib ? '<script>' + lib + '<\/script>' : '');
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + head);
@@ -6331,13 +6346,13 @@ window.addEventListener('message', e => {
 });
 function showInteractiveInPanel(rec, notice) {
   currentInteractive = rec;
-  vzShow('io-view', `${notice ? `<div class="io-notice">${esc(notice)}</div>` : ''}<iframe id="interactive-frame" sandbox="allow-scripts" title="Game"></iframe>`
+  vzShow('io-view', `${notice ? `<div class="io-notice">${esc(notice)}</div>` : ''}<iframe id="interactive-frame" sandbox="allow-scripts${rec.custom ? ' allow-popups allow-popups-to-escape-sandbox' : ''}" title="${rec.custom ? 'Custom' : 'Game'}"></iframe>`
     + vzBar((rec.demo ? '' : vzRedraw("openFeedback('io')")) + vzFullscreen(), rec.title, rec.demo)); // как у диаграммы и иллюстрации: одна кнопка «перерисовать»
   ensureVisualTitle('io', rec);
   const frame = $('interactive-frame');
   ioContentH = 0; requestAnimationFrame(ioFit);
   if (rec.custom) { // своё: без красок сета и чистки фона, с сетью
-    Promise.resolve(loadD3Src()).then(lib => { if (frame.isConnected) frame.srcdoc = withCsp(withHeightScript(rec.snap ? rec.html : withSnapshotScript(rec.html)), lib, CUSTOM_CSP); });
+    Promise.resolve(loadD3Src()).then(lib => { if (frame.isConnected) frame.srcdoc = withCsp(withHeightScript(customApply(rec.snap ? rec.html : withSnapshotScript(rec.html))), lib, CUSTOM_CSP); });
   } else Promise.all([loadD3Src(), artApply(rec.html, rec.cfi)]).then(([lib, html]) => { if (frame.isConnected) frame.srcdoc = withCsp(withHeightScript(withFrameFix(rec.snap ? html : withSnapshotScript(html))), lib); });
 }
 function deleteInteractive() {

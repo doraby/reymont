@@ -389,8 +389,13 @@ Deno.serve(async (req) => {
         `Build ONE HTML page: a visualisation that does what the reader asks. ` +
         (title ? `The book is "${title}"${author ? " by " + author : ""}; the passage the reader is on is attached. ` : "The passage the reader is on is attached. ") +
         `If the request is about more than this passage, answer it for the whole work, from what you know of the book. ` +
-        `The page may load libraries, map tiles and data over https (public CDNs, OpenStreetMap and the like). ` +
-        `It fills its frame (html and body height 100%), in a side panel about 480px wide. ` +
+        `The page may load libraries and data over https (public CDNs and the like). ` +
+        `For map tiles use https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png (attribution "© OpenStreetMap © CARTO"); ` +
+        `never tile.openstreetmap.org — it refuses this frame. Links open in a new tab (target="_blank"). ` +
+        `It fills its frame (html and body height 100%), in a side panel about 480px wide; html and body background transparent. ` +
+        `Fonts and colours only through these CSS variables, already defined: var(--serif) for text, var(--sans) for small labels and controls; ` +
+        `var(--ink) text, var(--quiet) secondary text, var(--accent) the one highlight colour, var(--paper) the background behind the page. ` +
+        `Readable sizes: body text at least 17px, the smallest label at least 14px. ` +
         `Minimal: at most three text styles, nothing that does not carry meaning. ` +
         `Text in ${lang}. Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
         `\n<reader_request>${customReq}</reader_request>`;
