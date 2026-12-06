@@ -642,7 +642,7 @@
 
   /* Чат о хайлайте */
   .chat-sec { margin-top: var(--panel-section-gap); }
-  .chat-msg { margin: var(--space-3) 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .chat-msg { margin: var(--space-3) 0; font-size: 18.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
   .chat-msg.user { background: var(--surface-2); border-radius: 18px; padding: var(--space-2) var(--space-4); margin-left: auto; max-width: 86%; width: fit-content; }
   .chat-msg.err { color: #B4432A; font-size: 13.5px; }
   /* Поле ввода — как в чате Claude: закреплено внизу панели, без рамок, мягкая «таблетка» с круглой кнопкой */
@@ -1269,7 +1269,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.295</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.296</div>
   </div>
 </div>
 
@@ -1412,7 +1412,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.295'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.296'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
