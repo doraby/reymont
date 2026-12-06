@@ -643,6 +643,10 @@
   /* Чат о хайлайте */
   .chat-sec { margin-top: var(--panel-section-gap); }
   .chat-msg { margin: var(--space-3) 0; font-size: 18.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .chat-msg a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+  .chat-msg code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; background: var(--surface-2); padding: 0 4px; border-radius: 4px; }
+  .chat-msg .chat-img { display: block; margin: var(--space-2) 0; }
+  .chat-msg .chat-img img { display: block; max-width: 100%; max-height: 360px; border-radius: 6px; }
   .chat-msg.user { background: var(--surface-2); border-radius: 18px; padding: var(--space-2) var(--space-4); margin-left: auto; max-width: 86%; width: fit-content; }
   .chat-msg.err { color: #B4432A; font-size: 13.5px; }
   /* Поле ввода — как в чате Claude: закреплено внизу панели, без рамок, мягкая «таблетка» с круглой кнопкой */
@@ -1283,7 +1287,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.305</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.306</div>
   </div>
 </div>
 
@@ -1426,7 +1430,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.305'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.306'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5137,7 +5141,23 @@ function deleteCurrentNote() {
   const n = chatCtx && chatCtx.note;
   if (n && n.id && !n.demo) deleteNote(n.id);
 }
-function chatMsgHtml(m) { return `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}">${esc(m.content)}</div>`; }
+function chatMsgHtml(m) { return `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}">${m.role === 'user' ? esc(m.content) : chatMd(m.content)}</div>`; }
+/* Ответ модели — маркдаун: показываем его оформленным. Сначала экранируем всё, потом из безопасного текста делаем
+   картинки ![](https…), ссылки [текст](https…) и голые https-адреса (в новой вкладке), **жирный**, *курсив*, `код`,
+   заголовки «#», пункты «- » / «* » → «•». Переносы строк остаются (white-space: pre-wrap у .chat-msg). */
+function chatMd(src) {
+  const url = u => /^https?:\/\//i.test(u) ? u.replace(/"/g, '%22') : '';
+  let h = esc(String(src || ''));
+  const keep = []; const hold = x => { keep.push(x); return `\u0000${keep.length - 1}\u0000`; };
+  h = h.replace(/`([^`\n]+)`/g, (m, c) => hold(`<code>${c}</code>`));
+  h = h.replace(/!\[([^\]\n]*)\]\((\S+?)\)/g, (m, alt, u) => url(u) ? hold(`<a class="chat-img" href="${url(u)}" target="_blank" rel="noopener"><img src="${url(u)}" alt="${alt}" loading="lazy" onerror="this.parentNode.remove()"></a>`) : m);
+  h = h.replace(/\[([^\]\n]+)\]\((\S+?)\)/g, (m, t, u) => url(u) ? hold(`<a href="${url(u)}" target="_blank" rel="noopener">${t}</a>`) : m);
+  h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?»”])/g, (m, pre, u) => pre + hold(`<a href="${u.replace(/"/g, '%22')}" target="_blank" rel="noopener">${u.length > 60 ? u.slice(0, 57) + '…' : u}</a>`));
+  h = h.replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/__([^_\n]+?)__/g, '<b>$1</b>')
+    .replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?!\w)/g, '$1<i>$2</i>');
+  h = h.replace(/^#{1,6}\s+(.+)$/gm, '<b>$1</b>').replace(/^(\s*)[-*]\s+/gm, '$1• ').replace(/^\s*(---|\*\*\*)\s*$/gm, '');
+  return h.replace(/\u0000(\d+)\u0000/g, (m, i) => keep[+i]);
+}
 function chatSectionHtml(note) { // в панели — только переписка; поле ввода закреплено внизу (#chat-dock)
   return `<div class="chat-sec"><div id="chat-thread">${(note.chat || []).map(chatMsgHtml).join('')}</div></div>`;
 }
@@ -5231,7 +5251,7 @@ async function sendChat(e) {
           const delta = JSON.parse(d).choices?.[0]?.delta?.content;
           if (delta) {
             acc += delta;
-            if (shown() && $('chat-live')) { $('chat-live').textContent = acc; chatScroll(); }
+            if (shown() && $('chat-live')) { $('chat-live').innerHTML = chatMd(acc); chatScroll(); }
           }
         } catch (er) {}
       }
@@ -5240,7 +5260,7 @@ async function sendChat(e) {
     if (!acc) throw new Error('The model returned an empty answer — try again.');
     note.chat.push({ role: 'assistant', content: acc, t: Date.now() });
     if (note.id) saveNotePart(note, 'chat', note.chat.slice(-MAX_CHAT_STORED));
-    if (shown()) { const live = $('chat-live'); if (live) { live.removeAttribute('id'); live.textContent = acc; } }
+    if (shown()) { const live = $('chat-live'); if (live) { live.removeAttribute('id'); live.innerHTML = chatMd(acc); } }
     console.log(`[chat] ← ${acc.length} chars`);
   } catch (err) {
     console.warn('[chat] error:', err.message || err);
