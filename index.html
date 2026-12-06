@@ -783,11 +783,14 @@
   .modal-actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
   .settings-version { text-align: center; font-size: 11px; color: var(--muted); font-style: italic; margin-top: var(--space-4); user-select: none; }
 
-  #prompt-overlay, #fb-overlay, #custom-overlay {
+  #prompt-overlay, #fb-overlay, #custom-overlay, #ask-overlay {
     position: fixed; inset: 0; background: rgba(61,57,41,.35); backdrop-filter: blur(2px);
     display: none; align-items: center; justify-content: center; z-index: 400;
   }
-  #prompt-overlay.open, #fb-overlay.open, #custom-overlay.open { display: flex; }
+  #prompt-overlay.open, #fb-overlay.open, #custom-overlay.open, #ask-overlay.open { display: flex; }
+  #ask-overlay { z-index: 450; }
+  .ask-modal { max-width: 400px; }
+  .ask-text { font-size: 17px; line-height: 1.45; margin-bottom: var(--field-gap); }
   #prompt-btn.active { color: var(--accent); background: var(--accent-bg); }
   #cover-prompt-overlay {
     position: fixed; inset: 0; background: rgba(61,57,41,.35); backdrop-filter: blur(2px);
@@ -1185,6 +1188,17 @@
   </div>
 </div>
 
+<!-- ════════ Подтверждение (вместо браузерного confirm) ════════ -->
+<div id="ask-overlay" onclick="if (event.target === this) askDone(false)">
+  <div class="modal ask-modal">
+    <div class="ask-text" id="ask-text"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="askDone(false)">Cancel</button>
+      <button class="btn primary" id="ask-ok" onclick="askDone(true)">OK</button>
+    </div>
+  </div>
+</div>
+
 <!-- ════════ Custom interactive modal ════════ -->
 <div id="custom-overlay">
   <div class="modal">
@@ -1269,7 +1283,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.298</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.299</div>
   </div>
 </div>
 
@@ -1401,7 +1415,7 @@ function copyDbg() {
   var fallback = function () {
     var ta = document.createElement('textarea');
     ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); } catch (e) { alert('Copy manually:\n\n' + text.slice(0, 2000)); }
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy — select the text and copy it manually'); }
     ta.remove();
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
@@ -1412,7 +1426,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.298'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.299'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1621,8 +1635,8 @@ function authClick() {
   if (!isRealUser()) { openAuth('generic'); return; }
   signOut();
 }
-function signOut() {
-  if (confirm('Sign out? Local highlights stay on this device.')) sb.auth.signOut();
+async function signOut() {
+  if (await askConfirm('Sign out? Local highlights stay on this device.', 'Sign out')) sb.auth.signOut();
 }
 function closeAuth() { $('auth-overlay').classList.remove('open'); authIntent = null; }
 /* Аккаунт в настройках: вошедшему — e-mail, план, остаток бесплатного и «Sign out»; гостю — поле e-mail. */
@@ -3176,7 +3190,7 @@ async function vigAdminSaveBook() {
 }
 async function vigAdminSaveAll() {
   if (!appAdmin) return;
-  if (!confirm('Use this book’s layout (sizes, opacity, title page, tailpiece, loading screen) as the default for every book? Colours and patterns stay per book.')) return;
+  if (!await askConfirm('Use this book’s layout (sizes, opacity, title page, tailpiece, loading screen) as the default for every book? Colours and patterns stay per book.')) return;
   try {
     const next = await appDefPut([['all', { vigTune: { box: VIG.box, cssW: VIG.cssW, alpha: VIG.alpha, orn: VIG.orn } }]]);
     appDefaultsSet(next); vigRev++;
@@ -3189,7 +3203,7 @@ async function vigAdminPublishMine() {
   const ids = new Set();
   try { for (let i = 0; i < localStorage.length; i++) { const m = /^rm-(?:vig-tune|ini-mode):(.+)$/.exec(localStorage.key(i) || ''); if (m && m[1]) ids.add(m[1]); } } catch (e) {}
   if (!ids.size) { toast('No tweaked books in this browser'); return; }
-  if (!confirm(`Publish your tweaks of ${ids.size} book(s) from this browser as the default for every reader?`)) return;
+  if (!await askConfirm(`Publish your tweaks of ${ids.size} book(s) from this browser as the default for every reader?`)) return;
   try {
     const rows = [...ids].map(id => {
       const val = {}; let t = null, m = null;
@@ -3206,7 +3220,7 @@ async function vigAdminPublishMine() {
 }
 async function vigAdminClearBook() {
   if (!appAdmin || !currentBookId) { toast('Open a book first'); return; }
-  if (!confirm('Remove the shared default of this book? Everyone gets the automatic look again.')) return;
+  if (!await askConfirm('Remove the shared default of this book? Everyone gets the automatic look again.')) return;
   try {
     const { error } = await sb.from('app_defaults').delete().eq('key', 'book:' + currentBookId);
     if (error) throw error;
@@ -3484,6 +3498,27 @@ let hintShown = false;
 
 const $ = id => document.getElementById(id);
 
+/* Подтверждение в стиле приложения вместо браузерного confirm(): await askConfirm('…', 'Remove') → true/false.
+   Enter — да, Esc и клик мимо — нет. */
+let askResolve = null;
+function askConfirm(text, okLabel) {
+  if (askResolve) askResolve(false);
+  $('ask-text').textContent = text;
+  $('ask-ok').textContent = okLabel || 'OK';
+  $('ask-overlay').classList.add('open');
+  setTimeout(() => $('ask-ok').focus(), 30);
+  return new Promise(res => { askResolve = res; });
+}
+function askDone(yes) {
+  $('ask-overlay').classList.remove('open');
+  const r = askResolve; askResolve = null;
+  if (r) r(!!yes);
+}
+document.addEventListener('keydown', e => {
+  if (!askResolve) return;
+  if (e.key === 'Escape') { e.preventDefault(); askDone(false); }
+  else if (e.key === 'Enter') { e.preventDefault(); askDone(true); }
+}, true);
 function toast(msg) {
   const t = $('toast');
   t.textContent = msg;
@@ -3635,7 +3670,7 @@ async function renderLibrary() {
     card.addEventListener('click', () => downloadCloudBook(r, card));
     card.querySelector('.book-del').addEventListener('click', async e => { // книга только в облаке — удалить и оттуда
       e.stopPropagation();
-      if (!confirm(`Remove “${r.title}” from your books on all devices?`)) return;
+      if (!await askConfirm(`Remove “${r.title}” from your books on all devices?`, 'Remove')) return;
       await cloudDeleteBook(r.id);
       renderLibrary();
     });
@@ -3663,7 +3698,7 @@ async function renderLibrary() {
     }));
     card.querySelector('.book-del').addEventListener('click', async e => {
       e.stopPropagation();
-      if (!confirm(`Remove “${b.title}” from the shelf (with its highlights)?`)) return;
+      if (!await askConfirm(`Remove “${b.title}” from the shelf (with its highlights)?`, 'Remove')) return;
       await dbDelete('books', b.id);
       await cloudDeleteBook(b.id);
       for (const n of await dbAll('notes')) if (n.bookId === b.id) { await dbDelete('notes', n.id); cloudDeleteNote(n.id); }
@@ -6399,7 +6434,7 @@ async function makeIllustration(feedback) {
   const text = currentPageText().slice(0, 3000);
   if (!contents || !loc || !loc.start || text.length < 80) { console.warn(`[illustrate] stopped: not enough text on this page (${text.length} chars)`); toast('Not enough text on this page'); return; }
   const bookId = currentBookId, cfi = realPageStartCfi(contents, loc);
-  if (!redraw && loadIllustrations(bookId).some(x => x.cfi === cfi) && !confirm('This page already has an illustration. Paint a new one?')) { console.warn('[illustrate] stopped: page already has an illustration, repaint cancelled'); return; }
+  if (!redraw && loadIllustrations(bookId).some(x => x.cfi === cfi) && !await askConfirm('This page already has an illustration. Paint a new one?', 'Paint')) { console.warn('[illustrate] stopped: page already has an illustration, repaint cancelled'); return; }
   console.log(`[illustrate] sending: ${text.length} chars of page text`);
   const btn = $('illustrate-btn');
   illusBusy = true; btn.classList.add('busy'); updateRail();
