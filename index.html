@@ -1283,7 +1283,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.299</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.300</div>
   </div>
 </div>
 
@@ -1426,7 +1426,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.299'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.300'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6596,7 +6596,7 @@ function insMarkerCss(doc) {
 }
 const RAIL = {
   dg: { label: 'Diagram', attr: 'data-reymont-diagram', load: () => loadDiagrams(currentBookId), busy: () => diagramBusy, owner: 'dg-view' },
-  io: { label: 'Game', attr: 'data-reymont-interactive', load: () => loadInteractives(currentBookId), busy: () => interactiveBusy, owner: 'io-view' },
+  io: { label: 'Game', attr: 'data-reymont-interactive', load: () => loadInteractives(currentBookId), busy: () => interactiveBusy && !customBusy, owner: 'io-view' }, // Custom мигает своей плиткой, не Game
   il: { label: 'Illustration', attr: 'data-reymont-pgillus', load: () => loadIllustrations(currentBookId), busy: () => illusBusy, owner: 'il-view' },
 };
 let panelMediaRec = null; // диаграмма/иллюстрация, открытая сейчас в панели
@@ -6878,7 +6878,8 @@ function tickInteractive() {
 }
 function setInteractiveBusy(on) {
   interactiveBusy = on;
-  $('interactive-btn').classList.toggle('busy', on);
+  $('interactive-btn').classList.toggle('busy', on && !customBusy); // телефон: мигает кнопка того, что строится
+  $('custom-btn').classList.toggle('busy', on && customBusy);
   $('interactive-btn').disabled = on;
   clearInterval(interactiveTimer); interactiveTimer = null;
   if (on) { interactiveStartedAt = Date.now(); interactiveTimer = setInterval(tickInteractive, 1000); }
@@ -6946,7 +6947,9 @@ async function buildInteractive(action, cfi, text, prevRec, feedback, customIn) 
       if (/unknown action/i.test(m)) m = 'The server doesn’t know this action yet — update the “ai” function in Supabase (Edge Functions → ai → Deploy updates).';
       throw new Error(m);
     }
-    const { html, model, provider } = await res.json();
+    const { html, model, provider, prompt } = await res.json();
+    if (custom) console.log(`[custom] server prompt: ${prompt || 'old (function not redeployed — Custom is built by the game prompt)'}`);
+    if (custom && !prompt) toast('The server still uses the old prompt — redeploy the “ai” function');
     afterGeneration();
     const same = improving && html.trim() === prevRec.html.trim();
     console.log(`[interactive] ${action} ← ${provider || '?'}/${model || '?'}, new code ${html.length} chars` + (improving ? `, identical to previous: ${same}` : ''));

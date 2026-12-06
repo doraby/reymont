@@ -442,7 +442,7 @@ Deno.serve(async (req) => {
           if (!/<html|<!doctype/i.test(html)) return err("Empty interactive diagram", 502, cors);
           console.log(`[interactive] ${body.action} ok: provider=anthropic model=${msg.model ?? claudeModel} html=${html.length} chars style_ref=${!!styleRef}` + (improve ? ` feedback=${JSON.stringify(feedback)} unchanged=${html === currentHtml.trim()}` : ""));
           await countIt();
-          return json({ html, model: msg.model ?? claudeModel, provider: "anthropic" }, 200, cors);
+          return json({ html, model: msg.model ?? claudeModel, prompt: customReq ? "custom" : "game", provider: "anthropic" }, 200, cors);
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e);
           console.error(`[anthropic] ${body.action} FAILED: model=${claudeModel} key=…${ANTHROPIC_API_KEY.slice(-4)} error=${m.slice(0, 500)}`);
@@ -478,7 +478,7 @@ Deno.serve(async (req) => {
       if (!/<html|<!doctype/i.test(html)) return err("Empty interactive diagram", 502, cors);
       console.log(`[interactive] ${body.action} ok: model=${htmlModel} html=${html.length} chars style_ref=${!!styleRef}` + (improve ? ` feedback=${JSON.stringify(feedback)} unchanged=${html === currentHtml.trim()}` : ""));
       await countIt();
-      return json({ html, model: htmlModel, provider: "openai" }, 200, cors);
+      return json({ html, model: htmlModel, prompt: customReq ? "custom" : "game", provider: "openai" }, 200, cors);
     }
     const sys =
       `Turn the passage from a book into ONE small Mermaid diagram: a scene (flowchart with subgraphs), who does or says what to whom (sequenceDiagram), or a sequence of events (a top-to-bottom flowchart chain). ` +
