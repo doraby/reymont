@@ -669,10 +669,7 @@ Deno.serve(async (req) => {
       `compare alternative translations when relevant; quote short snippets of the original when it helps. ` +
       `No generic filler, no flattery, no restating the question, no refusing to engage with the text. If you are not sure about a fact, say so plainly rather than inventing it. ` +
       `Keep answers focused (usually one to three short paragraphs) unless the reader asks for depth. Stay consistent with what was already said earlier in this conversation. ` +
-      `You may use Markdown. When the reader wants to SEE something real (how a place, building, street, object, costume or person looked), show photos: ` +
-      `put a line [photos: <short Wikimedia Commons search query>] — the app replaces it with matching pictures from Wikimedia Commons. ` +
-      `Make the query specific and in the language Commons files are usually named in (e.g. "Piotrkowska Street Łódź 1900", "Poznański Palace Łódź"); up to three such lines, each followed or preceded by a sentence on what to look at. ` +
-      `Never write image URLs yourself and never send the reader to search for pictures elsewhere instead of showing them.` + visNote +
+      `When the reader asks to see what something real looked like, put a line [photos: <Wikimedia Commons search query>] — the app shows matching pictures there. Do not write image URLs yourself.` + visNote +
       (extra ? `\nStanding instruction from the reader for this book (apply it when relevant, never quote it): ${extra}` : "") +
       (pageOnly ? `\n\n<page_on_screen>${text}</page_on_screen>` : `\n\n<highlight>${text}</highlight>`) +
       (para ? `\n<paragraph>${para}</paragraph>` : "") +
