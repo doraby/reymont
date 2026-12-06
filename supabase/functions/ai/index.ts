@@ -390,8 +390,8 @@ Deno.serve(async (req) => {
         (title ? `The book is "${title}"${author ? " by " + author : ""}; the passage the reader is on is attached. ` : "The passage the reader is on is attached. ") +
         `If the request is about more than this passage, answer it for the whole work, from what you know of the book. ` +
         `The page may load libraries and data over https (public CDNs and the like). ` +
-        `For map tiles use https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png (attribution "© OpenStreetMap © CARTO"); ` +
-        `never tile.openstreetmap.org — it refuses this frame. Links open in a new tab (target="_blank"). ` +
+        `For map tiles use https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x} (note {y} before {x}; attribution "Tiles © Esri"); ` +
+        `never tile.openstreetmap.org or CARTO — they refuse this frame. Links open in a new tab (target="_blank"). ` +
         `It fills its frame (html and body height 100%), in a side panel about 480px wide; html and body background transparent. ` +
         `Fonts and colours only through these CSS variables, already defined: var(--serif) for text, var(--sans) for small labels and controls; ` +
         `var(--ink) text, var(--quiet) secondary text, var(--accent) the one highlight colour, var(--paper) the background behind the page. ` +
