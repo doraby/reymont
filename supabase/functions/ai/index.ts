@@ -636,17 +636,33 @@ Deno.serve(async (req) => {
       .map((m: { role?: string; content?: unknown }) => ({ role: m?.role === "assistant" ? "assistant" : "user", content: String(m?.content ?? "").slice(0, 4000) }))
       .filter((m: { content: string }) => m.content.trim());
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") return err("No question", 400, cors);
+    // Что открыто в панели рядом с текстом: интерактив (его код — подписи и данные) или иллюстрация.
+    const vis = body.visual && typeof body.visual === "object" ? body.visual : null;
+    const visKind = vis ? String(vis.kind ?? "").slice(0, 40) : "";
+    const visTitle = vis ? String(vis.title ?? "").slice(0, 200) : "";
+    const visReq = vis ? String(vis.request ?? "").slice(0, 1000) : "";
+    const visCode = vis ? String(vis.code ?? "").slice(0, 15000) : "";
+    const visBlock = vis
+      ? `\n<shown_in_panel kind="${visKind}"${visTitle ? ` title="${visTitle.replace(/"/g, "'")}"` : ""}>` +
+        (visReq ? `\n<reader_request>${visReq}</reader_request>` : "") +
+        (visCode ? `\n<code>${visCode}</code>` : "") + `\n</shown_in_panel>`
+      : "";
+    const visNote = vis
+      ? ` Next to the text the reader sees a ${visKind} the app built for them (in <shown_in_panel>; for an interactive, its code — read its labels, data and texts as what the reader sees). ` +
+        `When the reader says "this", "here", "the map" and the like, they usually mean it. If it is about the place, people or facts in it, say plainly what is true to the book and to reality and what the piece simplified or got wrong. Never mention code, HTML or scripts.`
+      : "";
+    const pageOnly = body.page === true;
     const sysChat = `You are a learned, candid literary companion discussing a passage from the book "${title}"${author ? " by " + author : ""}${chapter ? " (chapter: " + chapter + ")" : ""} with a reader who is reading it right now. ` +
       `Reply in ${lang}. You have the full picture below — use it instead of asking the reader to repeat anything. ` +
       `Be substantive and specific: explain meaning, nuance, tone, dialect and archaisms, etymology, historical, social and cultural background, allusions, character motives and what the author is doing stylistically; ` +
       `compare alternative translations when relevant; quote short snippets of the original when it helps. ` +
       `No generic filler, no flattery, no restating the question, no refusing to engage with the text. If you are not sure about a fact, say so plainly rather than inventing it. ` +
-      `Keep answers focused (usually one to three short paragraphs) unless the reader asks for depth. Stay consistent with what was already said earlier in this conversation.` +
+      `Keep answers focused (usually one to three short paragraphs) unless the reader asks for depth. Stay consistent with what was already said earlier in this conversation.` + visNote +
       (extra ? `\nStanding instruction from the reader for this book (apply it when relevant, never quote it): ${extra}` : "") +
-      `\n\n<highlight>${text}</highlight>` +
+      (pageOnly ? `\n\n<page_on_screen>${text}</page_on_screen>` : `\n\n<highlight>${text}</highlight>`) +
       (para ? `\n<paragraph>${para}</paragraph>` : "") +
       (wide ? `\n<wider_context>${wide}</wider_context>` : "") +
-      (translation ? `\n<translation_already_given>${translation}</translation_already_given>` : "");
+      (translation ? `\n<translation_already_given>${translation}</translation_already_given>` : "") + visBlock;
     const chatModel = Deno.env.get("CHAT_MODEL") ?? Deno.env.get("INTERACTIVE_MODEL") ?? TEXT_MODEL;
     const rc = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",

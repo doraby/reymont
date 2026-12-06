@@ -1269,7 +1269,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.294</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.295</div>
   </div>
 </div>
 
@@ -1412,7 +1412,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.294'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.295'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5121,6 +5121,18 @@ function chatSystemPrompt(ctx, translation) { // для своего ключа;
     + `\n\n<highlight>${ctx.text}</highlight>` + (ctx.para ? `\n<paragraph>${ctx.para}</paragraph>` : '')
     + (ctx.wide ? `\n<wider_context>${ctx.wide}</wider_context>` : '') + (translation ? `\n<translation_already_given>${translation}</translation_already_given>` : '');
 }
+/* Что сейчас открыто в панели (интерактив или иллюстрация) — вопрос «это реальное?» про него. У интерактива — его код
+   без стилей и рисунка контуров: подписи и данные (места, люди, тексты) живут в разметке и в скрипте. */
+function shownVisualForChat() {
+  if (!$('panel').classList.contains('open')) return null;
+  if (vzOwner === 'io-view' && currentInteractive && currentInteractive.html) {
+    const r = currentInteractive;
+    const code = r.html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/\sd="[^"]*"/g, '').replace(/\s+/g, ' ').slice(0, 15000);
+    return { kind: r.custom ? 'custom interactive' : 'interactive game', title: r.title || '', request: r.custom || '', code };
+  }
+  if (vzOwner === 'il-view' && panelMediaRec) return { kind: 'illustration', title: panelMediaRec.title || '', request: '', code: '' };
+  return null;
+}
 async function sendChat(e) {
   if (e && e.preventDefault) e.preventDefault();
   if (chatBusy) return false;
@@ -5160,7 +5172,9 @@ async function sendChat(e) {
           messages: [{ role: 'system', content: chatSystemPrompt(info, translation) }, ...history] }),
       });
     } else {
-      res = await aiProxy({ action: 'chat', text, para, wide: info.wide, chapter: info.chapter, translation, messages: history,
+      const visual = shownVisualForChat();
+      if (visual) console.log(`[chat] + shown ${visual.kind} «${visual.title}», code ${visual.code.length} chars`);
+      res = await aiProxy({ action: 'chat', text, para, wide: info.wide, chapter: info.chapter, translation, messages: history, visual, page: !!chatCtx.page,
         lang: settings.lang, title: currentMeta.title || '', author: currentMeta.author || '', extra: currentPrompt }, null, 90000);
       if (res.status === 402) { showPaywall('highlights'); throw new Error('Free limit reached'); }
       if (res.status === 403 && sbUser && sbUser.is_anonymous) throw Object.assign(new Error('Sign in with email to continue the conversation.'), { signin: true });
