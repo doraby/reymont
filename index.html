@@ -1283,7 +1283,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.303</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.304</div>
   </div>
 </div>
 
@@ -1426,7 +1426,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.303'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.304'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6688,8 +6688,12 @@ function vzBar(extra, title, demo) { // под визуалом: слева ко
     + (demo ? '' : `<button class="btn" onclick="deletePanelItem()" title="Delete" aria-label="Delete">${ICON_TRASH}</button>`) + `</div>`;
 }
 function vzShow(owner, html) { // показать визуал; на телефоне панель отдаётся ему целиком
+  // визуал — тоже что-то одно, как хайлайт: список хайлайтов (и открытый хайлайт) под ним не остаётся — снова подсказка;
+  // весь список — только кнопкой-закладкой (#hl-fab)
+  const wasList = panelShowingList;
   panelShowingList = false;
   if (!isSplit()) setPanelBody('', false);
+  else if (wasList || panelOwner !== 'home') panelHome();
   vzSet(html, owner);
   openPanel(false);
 }
