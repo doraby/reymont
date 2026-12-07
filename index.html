@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.318</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.319</div>
   </div>
 </div>
 
@@ -1438,7 +1438,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.318'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.319'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5214,6 +5214,33 @@ function chatMd(src) {
   h = h.replace(/^#{1,6}\s+(.+)$/gm, '<b>$1</b>').replace(/^(\s*)[-*]\s+/gm, '$1• ').replace(/^\s*(---|\*\*\*)\s*$/gm, '');
   return h.replace(/\u0000(\d+)\u0000/g, (m, i) => keep[+i]);
 }
+/* Переписка у визуала (игра, Custom, иллюстрация, диаграмма): хранится в его записи (rec.chat) — локально и в облаке
+   (колонка chat строки-вставки в highlights), как у хайлайта. Открыли визуал — его переписка под ним, вопросы — к нему. */
+function chatPersist(note, side) {
+  if (note.id) saveNotePart(note, 'chat', note.chat.slice(-MAX_CHAT_STORED));
+  else if (side && !side.demo) sideChatSave(side, note.chat);
+}
+function sideChatSave(side, chat) {
+  const list = side.k.load(side.bookId).filter(x => !x.demo), cur = list.find(x => x.cfi === side.cfi);
+  if (!cur) return;
+  cur.chat = chat.slice(-MAX_CHAT_STORED); cur.t = Date.now();
+  writeSide(side.k, side.bookId, list);
+  cloudUpsertSide(side.k, side.bookId, cur);
+}
+function sideChatAttach(k, rec) {
+  const body = $('panel-body');
+  body.querySelectorAll('.chat-sec').forEach(x => x.remove()); // переписка прошлого визуала
+  if (!rec || !currentBookId) return;
+  rec.chat = Array.isArray(rec.chat) ? rec.chat : [];
+  chatCtx = { note: { chat: rec.chat, demo: !!rec.demo }, text: '', para: '', page: true, side: { k, cfi: rec.cfi, bookId: currentBookId, demo: !!rec.demo } };
+  $('panel').classList.add('chat-on'); chatLockSync();
+  if (rec.chat.length) { body.insertAdjacentHTML('beforeend', chatSectionHtml(chatCtx.note)); chatPhotosHydrate(body); }
+}
+function sideChatDetach() {
+  if (!chatCtx || !chatCtx.side) return;
+  chatCtx = null;
+  const body = $('panel-body'); if (body) body.querySelectorAll('.chat-sec').forEach(x => x.remove());
+}
 function chatSectionHtml(note) { // в панели — только переписка; поле ввода закреплено внизу (#chat-dock)
   return `<div class="chat-sec"><div id="chat-thread">${(note.chat || []).map(chatMsgHtml).join('')}</div></div>`;
 }
@@ -5258,11 +5285,11 @@ async function sendChat(e) {
     chatCtx.text = page;
   }
   if (!$('chat-thread')) $('panel-body').insertAdjacentHTML('beforeend', chatSectionHtml(chatCtx.note));
-  const { note, text, para } = chatCtx;
+  const { note, text, para } = chatCtx, side = chatCtx.side || null; // side — открытый визуал: переписка хранится в нём
   note.chat = note.chat || [];
   note.chat.push({ role: 'user', content: q, t: Date.now() });
   input.value = ''; chatGrow(input);
-  if (note.id) saveNotePart(note, 'chat', note.chat.slice(-MAX_CHAT_STORED));
+  chatPersist(note, side);
   const shown = () => chatCtx && chatCtx.note === note && $('chat-thread'); // панель всё ещё показывает этот хайлайт
   const thread = $('chat-thread');
   thread.insertAdjacentHTML('beforeend', chatMsgHtml({ role: 'user', content: q }));
@@ -5315,13 +5342,13 @@ async function sendChat(e) {
     acc = acc.trim();
     if (!acc) throw new Error('The model returned an empty answer — try again.');
     note.chat.push({ role: 'assistant', content: acc, t: Date.now() });
-    if (note.id) saveNotePart(note, 'chat', note.chat.slice(-MAX_CHAT_STORED));
+    chatPersist(note, side);
     if (shown()) { const live = $('chat-live'); if (live) { live.removeAttribute('id'); live.innerHTML = chatMd(acc); chatPhotosHydrate(live); } }
     console.log(`[chat] ← ${acc.length} chars`);
   } catch (err) {
     console.warn('[chat] error:', err.message || err);
     if (note.chat.length && note.chat[note.chat.length - 1].role === 'user') note.chat.pop(); // вопрос без ответа не оставляем в истории — иначе повтор уйдёт с «висящим» вопросом
-    if (note.id) saveNotePart(note, 'chat', note.chat.slice(-MAX_CHAT_STORED));
+    chatPersist(note, side);
     if (shown()) {
       const live = $('chat-live');
       if (live && err.signin) { live.id = ''; live.className = 'chat-msg signin'; live.innerHTML = `<div>Sign in to keep the conversation going — free, one step.</div>${authBoxHtml('Sign in')}`; }
@@ -6178,7 +6205,8 @@ const SIDE = {
 function sideToRow(k, bookId, rec) {
   const t = rec.t || (k.name === 'diagram' ? 1 : Date.now());
   return Object.assign({ id: sideRowId(k.prefix, bookId, rec.cfi), book_id: bookId, cfi_range: rec.cfi, text: (rec.text || k.fallbackText).slice(0, 2000), para: '',
-    lang: k.lang, translation: (rec.title || '').slice(0, 120), wiki_html: '', web_html: k.data(rec), img_html: '', illustration: '', created: rec.c || t, updated: t }, k.toRow(rec));
+    lang: k.lang, translation: (rec.title || '').slice(0, 120), wiki_html: '', web_html: k.data(rec), img_html: '', illustration: '', created: rec.c || t, updated: t }, k.toRow(rec),
+    rec.chat && rec.chat.length && localStorage.getItem('reader.noChatCol') !== '1' ? { chat: rec.chat.slice(-MAX_CHAT_STORED) } : {}); // переписка о визуале — колонка chat, как у хайлайта
 }
 function writeSide(k, bookId, list) {
   list = list.filter(x => !x.demo).slice(-k.max()); // витрина владельца не сохраняется как своя
@@ -6193,7 +6221,11 @@ function writeIllustrations(bookId, list) { writeSide(SIDE.il, bookId, list); }
 async function cloudUpsertSide(k, bookId, rec) {
   if (!ioCloudOn()) return;
   try {
-    const { error } = await sb.from('highlights').upsert(sideToRow(k, bookId, rec));
+    let { error } = await sb.from('highlights').upsert(sideToRow(k, bookId, rec));
+    if (error && /chat/i.test(error.message || '')) { // в базе нет колонки chat — без переписки
+      try { localStorage.setItem('reader.noChatCol', '1'); } catch (e) {}
+      ({ error } = await sb.from('highlights').upsert(sideToRow(k, bookId, rec)));
+    }
     if (error) throw error;
     const list = k.load(bookId); const cur = list.find(x => x.cfi === rec.cfi);
     if (cur && !cur.synced) { cur.synced = true; writeSide(k, bookId, list); }
@@ -6224,7 +6256,8 @@ async function syncSide(k, remoteAll) { // remoteAll — все строки hig
       const rmap = new Map(rrows.map(r => [r.cfi_range, r]));
       const list = k.load(bookId).filter(x => !x.demo);
       const lmap = new Map(list.map(x => [x.cfi, x]));
-      const fromRow = r => Object.assign({ cfi: r.cfi_range, text: r.text || '', title: r.translation || '', c: Number(r.created) || undefined, t: Number(r.updated || r.created), synced: true }, k.fromRow(r));
+      const fromRow = r => Object.assign({ cfi: r.cfi_range, text: r.text || '', title: r.translation || '', c: Number(r.created) || undefined, t: Number(r.updated || r.created), synced: true },
+        Array.isArray(r.chat) && r.chat.length ? { chat: r.chat } : {}, k.fromRow(r));
       const next = [];
       for (const rec of list) {
         const r = rmap.get(rec.cfi);
@@ -6421,6 +6454,7 @@ function showInteractiveInPanel(rec, notice) {
   vzShow('io-view', `${notice ? `<div class="io-notice">${esc(notice)}</div>` : ''}<iframe id="interactive-frame" sandbox="allow-scripts${rec.custom ? ' allow-popups allow-popups-to-escape-sandbox' : ''}" title="${rec.custom ? 'Custom' : 'Game'}"></iframe>`
     + vzBar((rec.demo ? '' : vzRedraw("openFeedback('io')")) + vzFullscreen(), rec.title, rec.demo)); // как у диаграммы и иллюстрации: одна кнопка «перерисовать»
   ensureVisualTitle('io', rec);
+  sideChatAttach(SIDE.io, rec);
   const frame = $('interactive-frame');
   ioContentH = 0; requestAnimationFrame(ioFit);
   if (rec.custom) { // своё: без красок сета и чистки фона, с сетью
@@ -6753,7 +6787,7 @@ function vzSet(html, owner) {
   $('panel').classList.add('vz-on');
   updateRail();
 }
-function vzHide() { vzOwner = null; const z = $('panel-visual'); if (z) { z.innerHTML = ''; z.className = ''; } $('panel').classList.remove('vz-on'); }
+function vzHide() { sideChatDetach(); vzOwner = null; const z = $('panel-visual'); if (z) { z.innerHTML = ''; z.className = ''; } $('panel').classList.remove('vz-on'); }
 function vzBar(extra, title, demo) { // под визуалом: слева короткое название, справа кнопки; у витрины — метка вместо корзины
   return `<div class="vz-bar"><span class="vz-title" id="vz-title">${demo ? '<span class="ni-demo-badge">Preview</span> ' : ''}${esc(title || '')}</span>${extra || ''}`
     + (demo ? '' : `<button class="btn" onclick="deletePanelItem()" title="Delete" aria-label="Delete">${ICON_TRASH}</button>`) + `</div>`;
@@ -6931,6 +6965,7 @@ function showDiagramInPanel(d) {
   vzShow('dg-view', `<div class="pv-media">${d.svg}</div>`
     + vzBar((d.demo ? '' : vzRedraw("openFeedback('dg')")) + vzFullscreen(), d.title, d.demo));
   ensureVisualTitle('dg', d);
+  sideChatAttach(SIDE.dg, d);
   const svg = $('panel-visual').querySelector('.pv-media svg');
   if (svg) {
     // не крупнее естественного размера Mermaid и целиком по высоте панели (вместе с полосой кнопок) — dgFit
@@ -6957,6 +6992,7 @@ function showIllustrationInPanel(rec) {
   vzShow('il-view', `<div class="pv-media"><img src="${esc(rec.url)}" alt=""></div>`
     + vzBar((rec.demo ? '' : vzRedraw("openFeedback('il')")) + vzFullscreen(), rec.title, rec.demo));
   ensureVisualTitle('il', rec);
+  sideChatAttach(SIDE.il, rec);
 }
 function interactiveElapsed() { return Math.round((Date.now() - interactiveStartedAt) / 1000); }
 function tickInteractive() {
