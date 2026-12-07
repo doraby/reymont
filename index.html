@@ -1216,8 +1216,7 @@
 <!-- ════════ Custom interactive modal ════════ -->
 <div id="custom-overlay">
   <div class="modal">
-    <h2>Custom interactive</h2>
-    <div class="m-sub">Describe what you want to see — the AI builds it from this page and stays with you while you read on.</div>
+    <h2>Describe what you want to see or just click Create</h2>
     <div class="field">
       <textarea id="in-custom" rows="4" maxlength="1000" placeholder="E.g. a map of the places in this chapter; tap a place to see who is there and what happened."></textarea>
     </div>
@@ -1297,7 +1296,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.315</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.316</div>
   </div>
 </div>
 
@@ -1438,7 +1437,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.315'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.316'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
