@@ -1296,7 +1296,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.316</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.317</div>
   </div>
 </div>
 
@@ -1437,7 +1437,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.316'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.317'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6096,21 +6096,16 @@ async function loadD3Src() {
 /* Custom (своё описание читателя): сеть открыта — библиотеки с CDN, тайлы карт, данные. Рамка без allow-same-origin:
    ни cookie, ни localStorage, ни доступа к сайту — уносить из неё нечего. */
 const CUSTOM_CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src data: blob: https:; font-src data: https:; connect-src https:; worker-src blob:; child-src blob:">`;
-/* Custom: шрифт и краски ТЕМЫ (не сета книги) переменными --serif/--sans/--ink/--quiet/--accent/--paper; подложка рамки
-   светлая (--visual-bg) во всех темах, поэтому краски темной темы притемняются. Тайлы tile.openstreetmap.org
-   из рамки не грузятся: у документа без allow-same-origin «пустой» origin — браузер не шлёт Referer, а OSM
-   без него отвечает 403 («Access blocked»), CARTO — «API key required»; подменяем на тайлы Esri. */
+/* Custom: краски и шрифт — как у игры (artApply: сет книги и тема, переменные --ink…--orn, --serif — шрифт книги);
+   --sans — только для старых Custom, писавших мелкие подписи им. Тайлы tile.openstreetmap.org из рамки не грузятся:
+   у документа без allow-same-origin «пустой» origin — браузер не шлёт Referer, а OSM без него отвечает 403
+   («Access blocked»), CARTO — «API key required»; подменяем на тайлы Esri. */
 const ESRI_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-function customApply(html) {
-  const st = STYLES[currentStyleId()] || {}, cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
-  const paper = v('--visual-bg') || '#FFFFFF';
-  const ink = hexReadable(isHex(st.book && st.book.ink) ? st.book.ink : '#2B2623', 0.25);
-  const acc0 = v('--accent-ink') || v('--accent'), accent = hexReadable(isHex(acc0) ? acc0 : '#A23B33', 0.45);
-  const vars = `--paper:${paper};--ink:${ink};--quiet:${hexMix(ink, paper, 0.4)};--accent:${accent};--serif:${v('--serif') || 'Georgia, serif'};--sans:${v('--sans') || 'system-ui, sans-serif'}`;
-  const font = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${st.fonts || 'family=Lora:ital,wght@0,400;0,600;1,400'}&display=swap">`;
-  const css = `${font}<style>:root{${vars}}</style>`;
-  const out = html.replace(/https?:\/\/(\{s\}\.|[abc]\.)?(tile\.openstreetmap\.org|basemaps\.cartocdn\.com\/[\w\/]+?)\/\{z\}\/\{x\}\/\{y\}(@2x|\{r\})?\.png/g, ESRI_TILES);
-  return /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, m => m + css) : css + out;
+async function customApply(html, key) {
+  const tiles = html.replace(/https?:\/\/(\{s\}\.|[abc]\.)?(tile\.openstreetmap\.org|basemaps\.cartocdn\.com\/[\w\/]+?)\/\{z\}\/\{x\}\/\{y\}(@2x|\{r\})?\.png/g, ESRI_TILES);
+  const out = await artApply(tiles, key);
+  const sans = `<style>:root{--sans:${getComputedStyle(document.documentElement).getPropertyValue('--sans').trim() || 'system-ui, sans-serif'}}</style>`;
+  return /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, m => m + sans) : sans + out;
 }
 function withCsp(html, lib, csp) {
   const head = (csp || INTERACTIVE_CSP) + (lib ? '<script>' + lib + '<\/script>' : '');
@@ -6416,7 +6411,7 @@ function showInteractiveInPanel(rec, notice) {
   const frame = $('interactive-frame');
   ioContentH = 0; requestAnimationFrame(ioFit);
   if (rec.custom) { // своё: без красок сета и чистки фона, с сетью
-    Promise.resolve(loadD3Src()).then(lib => { if (frame.isConnected) frame.srcdoc = withCsp(withHeightScript(customApply(rec.snap ? rec.html : withSnapshotScript(rec.html))), lib, CUSTOM_CSP); });
+    Promise.all([loadD3Src(), customApply(rec.snap ? rec.html : withSnapshotScript(rec.html), rec.cfi)]).then(([lib, html]) => { if (frame.isConnected) frame.srcdoc = withCsp(withHeightScript(html), lib, CUSTOM_CSP); });
   } else Promise.all([loadD3Src(), artApply(rec.html, rec.cfi)]).then(([lib, html]) => { if (frame.isConnected) frame.srcdoc = withCsp(withHeightScript(withFrameFix(rec.snap ? html : withSnapshotScript(html))), lib); });
 }
 function deleteInteractive() {

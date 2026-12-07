@@ -341,8 +341,21 @@ Deno.serve(async (req) => {
       const userMsgHtml = `<passage>${pageText}</passage>`;
       // Custom: читатель сам описал, что построить — свой короткий промпт, без стиля книги и её картинок.
       const customReq = String(body.custom ?? "").slice(0, 1000).trim();
-      const art = customReq ? null : parseArt(body.art);
+      const art = parseArt(body.art); // краски сета — и игре, и Custom (картинки орнамента — только игре, см. styleRef)
       const artMotif = art ? artMotifText(art) : "";
+      // Общие правила игры и Custom — задаются только здесь: краски, шрифт, сдержанность, язык.
+      const colourRule =
+        `Colours come from the book's ornament set and the reader's theme, and change with them: write every colour ONLY as these CSS variables, never as hex, rgb or colour names — ` +
+        `var(--ink) text and lines, var(--quiet) secondary text, var(--accent) the highlight, var(--deep) darker accent, var(--tint) pale accent fill, var(--band) pale area fill, var(--axis) thin guides, var(--leaf) and var(--leaf-fill) ornament greens, var(--orn) ornament, var(--paper) page colour for small fills. ` +
+        (art ? `Right now they are: ink ${art.ink}, accent ${art.accent}, ornament ${art.orn}${art.leafInk ? `, leaf ${art.leafInk}` : ""}. ` : "") +
+        `The app defines these variables — do not define them yourself. `;
+      const typeRule =
+        `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. At most THREE text styles in the whole piece, reused everywhere: main text (about 19px, var(--ink)), secondary (16px, var(--quiet)) and, if needed, a third; any two styles differ in at most TWO properties (size, colour, italic, weight) — never size and colour and italic at once. No bold, no capitals for emphasis. `;
+      const restraintRule =
+        `Every mark must carry meaning; if two elements say the same thing, or a line just decorates, delete it. Before answering, count the visible text blocks and controls; if there are more than five, cut. `;
+      const langRule =
+        `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, always in the same style: smaller, in var(--quiet), never italic. ` +
+        `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. `;
       // Интерактивная версия: один самодостаточный HTML-документ. Клиент запускает его в
       // изолированной рамке (sandbox без allow-same-origin + CSP без сети), поэтому внешних
       // ресурсов в нём быть не должно.
@@ -355,22 +368,17 @@ Deno.serve(async (req) => {
         `The page fills the whole panel height: html and body height 100%, a column — the prompt on top, the main SVG field filling the remaining height (flex: 1), below it only what is needed; no page scroll at heights from 600px up. ` +
         `Frame: a single thin rule in var(--orn) inset about 7px inside the main field; no other border. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the field or full-size wrappers; only small elements may have their own fill. ` +
-        `Drawing stays schematic: never draw anything realistically, no faces, anatomy, perspective, clip-art or emoji. No gradients, no shadows, no glow, no rounded cards, no filled or dark buttons. ` +
-        `Colours come from the book's ornament set and the reader's theme, and change with them: write every colour ONLY as these CSS variables, never as hex, rgb or colour names — ` +
-        `var(--ink) text and lines, var(--quiet) secondary text, var(--accent) the highlight, var(--deep) darker accent, var(--tint) pale accent fill, var(--band) pale area fill, var(--axis) thin guides, var(--leaf) and var(--leaf-fill) ornament greens, var(--orn) ornament, var(--paper) page colour for small fills. ` +
-        (art ? `Right now they are: ink ${art.ink}, accent ${art.accent}, ornament ${art.orn}${art.leafInk ? `, leaf ${art.leafInk}` : ""}. ` : "") +
-        `The app defines these variables — do not define them yourself. ` +
-        `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. At most THREE text styles in the whole piece, reused everywhere: main text (about 19px, var(--ink)), secondary (16px, var(--quiet)) and, if needed, a third; any two styles differ in at most TWO properties (size, colour, italic, weight) — never size and colour and italic at once. No bold, no capitals for emphasis. Controls are plain typography (text with an underline when active, at least 44px to tap, visible keyboard focus); quiet transitions about 0.3s, respect prefers-reduced-motion. ` +
+        `Drawing stays schematic: never draw anything realistically, no faces, anatomy, perspective, clip-art or emoji. ` +
+        colourRule + typeRule +
         `Decoration: ${art?.ref ? (art.ref2 ? "the two attached images (PNG) are this book's ornament — its vignette and its initial, in the current set and colours. " : "the attached image (PNG) is this book's ornament — its vignette or initial in the current set and colours. ") + "Take from them the motifs, their rhythm and density; " : ""}draw an ornament of your own in SVG in that manner — in ONE place only, thin and quiet, so it never competes with the content: woven into a line or shape of the piece itself, or one band along an edge. Different every time. ` +
         (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
-        `Restraint: one idea, one field. The reader acts by tapping things inside the SVG field itself — no step buttons, no next/back, no separate rows of chips or words. Below the field at most three short lines: the passage line, its translation, one sentence of feedback (under ~15 words). The prompt at the top is in the reader's language only. Every mark must carry meaning; if two elements say the same thing, or a line just decorates, delete it. Before answering, count the visible text blocks and controls; if there are more than five, cut. ` +
+        `Restraint: one idea, one field. The reader acts by tapping things inside the SVG field itself — no step buttons, no next/back, no separate rows of chips or words. Below the field at most three short lines: the passage line, its translation, one sentence of feedback (under ~15 words). The prompt at the top is in the reader's language only. ` + restraintRule +
         `Technical: inline SVG + CSS + vanilla JS; no external resources. The d3 library (v7) is already loaded as the global "d3" — do not import or load it. ` +
         `No drag and drop of any kind (it does not work on phones): no dragging, no d3.drag, no HTML5 drag-and-drop, no pointermove-follow; taps and clicks only. ` +
         `Shown in a narrow side panel (about 400–600px wide, usually 480): works from 320 to 900px wide, no horizontal scroll; base text at least 18px, labels at least 16px. ` +
         `No title or caption naming the book, author or passage. ` +
         `Output ONLY the full HTML starting with <!doctype html>, no markdown. ` +
-        `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, always in the same style: smaller, in var(--quiet), never italic. ` +
-        `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. ` +
+        langRule +
         `Up to about 400 lines. Before answering, reread the script line by line as a JS parser would: one syntax error (a typo like .attr('a':'b'), an unclosed bracket or quote) stops the whole script and leaves an empty field, so the code must run with no errors.` + goalLine;
       // Доработка по отзыву читателя (👎): модель получает текущий код и жалобу и возвращает улучшенный
       // документ целиком. Один запрос, без цепочек.
@@ -393,11 +401,8 @@ Deno.serve(async (req) => {
         `For map tiles use https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x} (note {y} before {x}; attribution "Tiles © Esri"); ` +
         `never tile.openstreetmap.org or CARTO — they refuse this frame. Links open in a new tab (target="_blank"). ` +
         `It fills its frame (html and body height 100%), in a side panel about 480px wide; html and body background transparent. ` +
-        `Fonts and colours only through these CSS variables, already defined: var(--serif) for text, var(--sans) for small labels and controls; ` +
-        `var(--ink) text, var(--quiet) secondary text, var(--accent) the one highlight colour, var(--paper) the background behind the page. ` +
-        `Readable sizes: body text at least 17px, the smallest label at least 14px. ` +
-        `Minimal: at most three text styles, nothing that does not carry meaning. ` +
-        `Text in the language of the book's original; where it helps, add short translations into ${lang}. Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
+        colourRule + typeRule + restraintRule + langRule +
+        `Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
         `\n<reader_request>${customReq}</reader_request>`;
       const sysFinal = customReq
         ? sysCustom + (improve ? ` You are given the CURRENT version and the reader's feedback: return an improved COMPLETE page that fixes what they disliked, keeping what works.` : "")
