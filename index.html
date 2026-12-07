@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.319</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.320</div>
   </div>
 </div>
 
@@ -1438,7 +1438,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.319'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.320'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5241,6 +5241,42 @@ function sideChatDetach() {
   chatCtx = null;
   const body = $('panel-body'); if (body) body.querySelectorAll('.chat-sec').forEach(x => x.remove());
 }
+/* Хайлайт для вопроса о странице: первая фраза страницы (в пределах её первого текстового узла, до ~160 знаков). */
+function pageNoteForChat(page) {
+  try {
+    const loc = rendition.currentLocation(), contents = rendition.getContents()[0];
+    if (!loc || !loc.start || !contents || !currentBookId) return null;
+    const a = realStartRange(contents, loc); if (!a) return null;
+    const doc = contents.document;
+    let node = a.startContainer, off = a.startOffset;
+    if (node.nodeType !== 3 || !node.textContent.slice(off).trim()) {
+      const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+        (n.textContent.trim() && !(n.parentElement && n.parentElement.closest('.' + INS_CLASS))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+      w.currentNode = node.nodeType === 3 ? node : (node.childNodes[off] || node);
+      const nx = node.nodeType === 3 ? w.nextNode() : (w.currentNode.nodeType === 3 && w.currentNode.textContent.trim() ? w.currentNode : w.nextNode());
+      if (!nx) return null; node = nx; off = 0;
+    }
+    const t = node.textContent;
+    while (off < t.length && /\s/.test(t[off])) off++;
+    const m = /[.!?…](\s|$)/.exec(t.slice(off));
+    const end = Math.min(t.length, off + 160, m ? off + m.index + 1 : t.length);
+    if (end - off < 3) return null;
+    const r = doc.createRange(); r.setStart(node, off); r.setEnd(node, end);
+    const text = r.toString().replace(/\s+/g, ' ').trim();
+    const cfiRange = normalizeCfiRange(cleanCfiFromRange(contents, r), text);
+    let note = bookNotes.find(n => n.cfiRange === cfiRange);
+    if (!note) {
+      note = { id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6), bookId: currentBookId, cfiRange, created: Date.now(),
+               text, para: String(page || '').slice(0, 2000), lang: settings.lang, translation: '', wikiHtml: '', webHtml: '', imgHtml: '', illusUrl: '', chat: [] };
+      bookNotes.unshift(note);
+      addHighlight(note);
+      note.updated = Date.now();
+      dbPut('notes', note); cloudUpsertNote(note); renderNotesList();
+      console.log('[chat] page highlight created:', text);
+    }
+    return note;
+  } catch (e) { console.warn('pageNoteForChat:', e.message || e); return null; }
+}
 function chatSectionHtml(note) { // в панели — только переписка; поле ввода закреплено внизу (#chat-dock)
   return `<div class="chat-sec"><div id="chat-thread">${(note.chat || []).map(chatMsgHtml).join('')}</div></div>`;
 }
@@ -5283,6 +5319,18 @@ async function sendChat(e) {
     if (!page) return false;
     if (!chatCtx) chatCtx = { note: { chat: [] }, text: page, para: '', page: true };
     chatCtx.text = page;
+    if (!chatCtx.side) { // ни хайлайта, ни визуала — переписка сохраняется в хайлайт страницы (первая фраза); новая страница — новый хайлайт
+      const startCfi = (() => { try { return realPageStartCfi(rendition.getContents()[0], rendition.currentLocation()); } catch (er) { return ''; } })();
+      if (!chatCtx.note.id || chatCtx.pageCfi !== startCfi) {
+        const pn = pageNoteForChat(page);
+        if (pn) {
+          if (chatCtx.note.id) { const sec = $('panel-body').querySelector('.chat-sec'); if (sec) sec.remove(); } // прошлая страница — её переписка в её хайлайте
+          else pn.chat = (pn.chat || []).concat(chatCtx.note.chat || []);
+          chatCtx.note = pn; chatCtx.pageCfi = startCfi;
+          $('panel').classList.toggle('note-view', true);
+        }
+      }
+    }
   }
   if (!$('chat-thread')) $('panel-body').insertAdjacentHTML('beforeend', chatSectionHtml(chatCtx.note));
   const { note, text, para } = chatCtx, side = chatCtx.side || null; // side — открытый визуал: переписка хранится в нём
