@@ -397,7 +397,7 @@ Deno.serve(async (req) => {
         `var(--ink) text, var(--quiet) secondary text, var(--accent) the one highlight colour, var(--paper) the background behind the page. ` +
         `Readable sizes: body text at least 17px, the smallest label at least 14px. ` +
         `Minimal: at most three text styles, nothing that does not carry meaning. ` +
-        `Text in ${lang}. Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
+        `Text in the language of the book's original; where it helps, add short translations into ${lang}. Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
         `\n<reader_request>${customReq}</reader_request>`;
       const sysFinal = customReq
         ? sysCustom + (improve ? ` You are given the CURRENT version and the reader's feedback: return an improved COMPLETE page that fixes what they disliked, keeping what works.` : "")
