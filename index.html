@@ -903,6 +903,7 @@
   .auth-row .btn { flex: none; }
   .auth-box.busy { opacity: .6; pointer-events: none; }
   .auth-box [hidden] { display: none !important; }
+  .auth-step-code { display: flex; flex-direction: column; gap: var(--space-4); } /* отступы: текст — поле с кнопкой — ссылки */
   .auth-msg, .auth-alt { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
   .auth-lead { font-size: 14px; line-height: 1.5; color: var(--text); }
   .auth-alt a, .auth-lead a { color: inherit; text-decoration: underline; cursor: pointer; }
@@ -1295,7 +1296,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.309</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.310</div>
   </div>
 </div>
 
@@ -1438,7 +1439,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.309'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.310'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -1565,7 +1566,7 @@ function authBoxHtml(cta) {
     <div class="auth-row auth-step-email"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" aria-label="Email">
       <button class="btn primary" type="submit">${esc(cta || 'Continue')}</button></div>
     <div class="auth-step-code" hidden>
-      <div class="auth-msg">We sent a code to <b class="auth-email"></b>. Enter it here — or tap the link in the email.</div>
+      <div class="auth-msg">Enter a code we sent to <b class="auth-email"></b></div>
       <div class="auth-row"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" aria-label="Code from the email">
         <button class="btn primary" type="submit">Sign in</button></div>
       <div class="auth-alt"><a onclick="authBack(this)">Use another email</a> · <a onclick="authResend(this)">Send again</a></div>
