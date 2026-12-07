@@ -342,7 +342,7 @@
   #float-back-btn:hover { color: var(--text); }
   #reader.chrome-hidden #float-back-btn { display: flex; }
   /* телефон: панель во весь экран — стрелка «в библиотеку» легла бы на закладку в шапке панели; сначала ✕, потом назад */
-  body:not(.split).panel-open #float-back-btn { display: none; }
+  body:not(.split).panel-open #reader #float-back-btn { display: none; } /* #reader — сильнее #reader.chrome-hidden выше */
   /* Десктоп (split): панель сворачивает своя кнопка в шапке; свёрнутую — открывает круглая кнопка под стрелкой меню.
      Меню (топбар, шрифт, нижняя полоса) заканчивается у левого края панели, а не уходит под неё. */
   /* Внутренний край панели (десктоп): тянется мышью — ширина панели; язычок на краю сворачивает панель,
@@ -1296,7 +1296,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.311</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.312</div>
   </div>
 </div>
 
@@ -1439,7 +1439,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.311'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.312'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
