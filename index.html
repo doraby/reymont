@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.326</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.327</div>
   </div>
 </div>
 
@@ -1440,7 +1440,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.326'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.327'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4468,7 +4468,8 @@ async function openBook(id, newRec, opts) {
     updateProgress(loc);
     if (persistPos && !titleShown && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null); // на обложке место не пишем
     hideSelFab();
-    // хайлайт и визуал в панели при листании не трогаем — висят, пока их не сменят (dropPanelIfOffscreen выключен)
+    // хайлайт в панели при листании не трогаем; визуал висит, пока на новой странице нет своего — тогда показываем его
+    setTimeout(autoOpenPageMedia, 60);
     syncSplit();
     updateRail();
     // первая страница главы — проигрываем рост орнамента буквицы
@@ -6984,13 +6985,14 @@ function openPageMedia(k, rec) {
    Вставку страницы открываем сами лишь при открытии панели, когда в ней ничего нет. */
 function autoOpenPageMedia() {
   if (!rendition || !isSplit() || panelCollapsed || !$('panel').classList.contains('open')) return; // свёрнутую панель сама не разворачиваем
-  if (vzOwner && vzOwner !== 'tiles') return; // что-то показано (или строится) — не трогаем
-  if (panelOwner !== 'home') return; // показан хайлайт или список — тоже не трогаем
+  // показанный визуал висит при листании, пока на новой странице нет своего; строящийся (io-loading…) не трогаем
+  if (vzOwner && !['tiles', 'io-view', 'il-view', 'dg-view'].includes(vzOwner)) return;
+  if (panelOwner !== 'home') return; // показан хайлайт или список — не трогаем
   const recs = pageInsertRecs(), kinds = ['io', 'il'].filter(x => recs[x]); // диаграммы выключены
   if (!kinds.length) { railDismissed = null; return; }
   const keys = kinds.map(x => x + '|' + recs[x].cfi);
   if (keys.includes(shownMediaKey())) return; // уже показана вставка этой страницы
-  if (keys.includes(railDismissed)) { if (vzOwner !== 'tiles') vzTiles(); return; }
+  if (keys.includes(railDismissed)) { if (!vzOwner) vzTiles(); return; } // эту вставку закрыли — сами её не открываем (показанное остаётся)
   railDismissed = null;
   openPageMedia(kinds[0], recs[kinds[0]]);
 }
