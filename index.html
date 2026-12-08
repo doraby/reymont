@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.329</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.330</div>
   </div>
 </div>
 
@@ -1440,7 +1440,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.329'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.330'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4469,7 +4469,8 @@ async function openBook(id, newRec, opts) {
     if (persistPos && !titleShown && useCloudPos() === posCloud) savePosition(id, loc.start.cfi, locationsReady ? curPct : null); // на обложке место не пишем
     hideSelFab();
     // хайлайт в панели при листании не трогаем; визуал висит, пока на новой странице нет своего — тогда показываем его
-    setTimeout(autoOpenPageMedia, 60);
+    // перелистнули на другую страницу (не перевёрстка) — её визуал вытесняет и висящий хайлайт
+    if (loc && loc.start && loc.start.cfi !== autoPageSeen) { autoPageSeen = loc.start.cfi; setTimeout(() => autoOpenPageMedia(loc), 60); }
     syncSplit();
     updateRail();
     // первая страница главы — проигрываем рост орнамента буквицы
@@ -6983,11 +6984,17 @@ function openPageMedia(k, rec) {
 }
 /* Показанное не перезатираем: визуал «висит», пока листают главу, — его сменяет только кнопка или хайлайт.
    Вставку страницы открываем сами лишь при открытии панели, когда в ней ничего нет. */
-function autoOpenPageMedia() {
+let autoPageSeen = '';
+/* turnLoc — вызов после перелистывания: тогда визуал новой страницы вытесняет и хайлайт прошлых страниц
+   (но не хайлайт этой страницы, не список хайлайтов и не идущий ответ в чате). */
+function autoOpenPageMedia(turnLoc) {
   if (!rendition || !isSplit() || panelCollapsed || !$('panel').classList.contains('open')) return; // свёрнутую панель сама не разворачиваем
   // показанный визуал висит при листании, пока на новой странице нет своего; строящийся (io-loading…) не трогаем
   if (vzOwner && !['tiles', 'io-view', 'il-view', 'dg-view'].includes(vzOwner)) return;
-  if (panelOwner !== 'home') return; // показан хайлайт или список — не трогаем
+  if (panelOwner !== 'home') { // показан хайлайт или список
+    if (!turnLoc || panelShowingList || chatBusy || !panelCfi || !turnLoc.end) return;
+    try { const C = new ePub.CFI(); if (C.compare(panelCfi, turnLoc.start.cfi) >= 0 && C.compare(panelCfi, turnLoc.end.cfi) <= 0) return; } catch (e) { return; } // хайлайт на этой странице — остаётся
+  }
   const recs = pageInsertRecs(), kinds = ['io', 'il'].filter(x => recs[x]); // диаграммы выключены
   if (!kinds.length) { railDismissed = null; return; }
   const keys = kinds.map(x => x + '|' + recs[x].cfi);
