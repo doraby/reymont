@@ -1098,7 +1098,7 @@
   </div>
   <div id="chat-dock" onclick="chatDockClick(event)">
     <form class="chat-box" onsubmit="return sendChat(event)">
-      <textarea id="chat-in" rows="1" placeholder="Ask more about this passage…" onkeydown="chatKey(event)" oninput="chatGrow(this)"></textarea>
+      <textarea id="chat-in" rows="1" placeholder="Ask more about this…" onkeydown="chatKey(event)" oninput="chatGrow(this)"></textarea>
       <button type="submit" id="chat-send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
     </form>
   </div>
@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.327</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.328</div>
   </div>
 </div>
 
@@ -1440,7 +1440,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.327'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.328'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -5154,7 +5154,7 @@ function chatLocked() { return !(sb && isRealUser()) || !!(chatCtx && chatCtx.no
 function chatLockSync() {
   const locked = chatLocked(), inp = $('chat-in');
   $('panel').classList.toggle('chat-locked', locked);
-  if (inp) { inp.readOnly = locked; inp.placeholder = locked ? 'Sign in to ask more about this passage' : 'Ask more about this passage…'; }
+  if (inp) { inp.readOnly = locked; inp.placeholder = locked ? 'Sign in to ask more about this…' : 'Ask more about this…'; }
 }
 function chatDockClick(e) {
   if (!chatLocked()) return;
