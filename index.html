@@ -992,7 +992,7 @@
       </button>
       </div>
     </div>
-    <div class="lib-sub">Select a word or a paragraph to get a personal explanation, games, diagrams and an illustration.</div>
+    <div class="lib-sub">Select any text to get a personal explanation, games, diagrams and an illustration.</div>
 
     <input type="file" id="file-input" accept=".epub,.pdf,.zip,application/epub+zip,application/pdf,application/zip,application/octet-stream" multiple hidden>
 
@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.328</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.329</div>
   </div>
 </div>
 
@@ -1440,7 +1440,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.328'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.329'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6922,7 +6922,7 @@ function vzClose() { // ✕ визуала: на десктопе — назад
   else closePanel('force');
 }
 function vzAfterDelete() { if (isSplit()) vzTiles(); else closePanel('force'); updateRail(); }
-const PANEL_HINT = 'Select a word or a paragraph to get a personal explanation, games, diagrams and an illustration.'; // как подзаголовок библиотеки, шрифтом логотипа
+const PANEL_HINT = 'Select any text to get a personal explanation, games, diagrams and an illustration.'; // как подзаголовок библиотеки, шрифтом логотипа
 function panelHomeHtml() {
   return `<div class="ph"><div class="ph-hint">${PANEL_HINT}</div></div>`; // вход гостю — окном, при хайлайте или кнопке
 }
