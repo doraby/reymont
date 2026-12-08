@@ -519,7 +519,7 @@
   /* Раньше по бокам держали по 56px под стрелки — теперь стрелки внизу отдельным
      оверлеем, так что текстовой колонке отдаём почти всю ширину. */
   #ins-taps { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-  #ins-taps .ins-tap { position: absolute; pointer-events: auto; background: transparent; border: 0; padding: 0; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+  #ins-taps .ins-tap { position: absolute; pointer-events: auto; background: transparent; border: 0; padding: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   #viewer { position: absolute; inset: var(--page-top) var(--page-gutter) var(--page-bottom); max-width: var(--page-measure); margin: 0 auto; }
   /* epub.js рисует хайлайты в SVG-оверлее СНАРУЖИ iframe (см. highlightTap(outer) в JS),
      сам оверлей pointer-events:none (чтобы не мешать выделению текста под ним), но
@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.324</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.325</div>
   </div>
 </div>
 
@@ -1440,7 +1440,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.324'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.325'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -6710,10 +6710,12 @@ function insMarker(doc, attr, key, k, title, onOpen) {
 }
 /* Нажатие на иконку вставки на телефоне. Книга — в iframe без скриптов (allowScriptedContent: false), и в Safari на iOS
    обработчики, повешенные приложением внутрь такого iframe, не срабатывают (как с хайлайтами и выделением, см. выше).
-   Поэтому на тач-устройствах поверх каждой видимой иконки — прозрачная кнопка-двойник в самом приложении (#ins-taps
+   Поэтому на тач-устройствах и в Safari (и на Mac) поверх каждой видимой иконки — прозрачная кнопка-двойник в самом приложении (#ins-taps
    в #viewer-wrap); она открывает ту же вставку. Пересчёт — после листания, смены размера и появления вставок. */
 let insTapsTimer = null;
-function insTapsSoon() { if (!IS_TOUCH || !pageShown) return; clearTimeout(insTapsTimer); insTapsTimer = setTimeout(insTapsSync, 120); }
+// Safari и на Mac не запускает обработчики внутри книги (iframe без allow-scripts) — двойники нужны и ему
+const INS_TWINS = IS_TOUCH || (/Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent));
+function insTapsSoon() { if (!INS_TWINS || !pageShown) return; clearTimeout(insTapsTimer); insTapsTimer = setTimeout(insTapsSync, 120); }
 function insTapsSync() {
   const host = $('viewer-wrap'), view = $('viewer');
   if (!host || !view) return;
