@@ -353,6 +353,8 @@ Deno.serve(async (req) => {
         `Type: every text uses font-family: var(--serif) — the book's font, set by the app; load no fonts. At most THREE text styles in the whole piece, reused everywhere: main text (about 19px, var(--ink)), secondary (16px, var(--quiet)) and, if needed, a third; any two styles differ in at most TWO properties (size, colour, italic, weight) — never size and colour and italic at once. No bold, no capitals for emphasis. `;
       const restraintRule =
         `Every mark must carry meaning; if two elements say the same thing, or a line just decorates, delete it. Before answering, count the visible text blocks and controls; if there are more than five, cut. `;
+      const tapRule =
+        `Everything the reader can tap looks clickable in one way: text in var(--accent) and underlined; shapes in the SVG that can be tapped get a var(--accent) stroke. Nothing that cannot be tapped uses that look. `;
       const langRule =
         `Language: write the content in the original language of the passage and put its translation into ${lang}${lang.toLowerCase() === "english" ? "" : " (not English)"} next to it, always in the same style: smaller, in var(--quiet), never italic. ` +
         `Interface words (buttons, hints, feedback) are in ${lang}. Proper names need no translation. If the passage is already in ${lang}, write everything once, with no translations. `;
@@ -369,7 +371,7 @@ Deno.serve(async (req) => {
         `Frame: a single thin rule in var(--orn) inset about 7px inside the main field; no other border. ` +
         `Background: the page is transparent — the app paints the background behind it. Never set a background colour on html, body, the field or full-size wrappers; only small elements may have their own fill. ` +
         `Drawing stays schematic: never draw anything realistically, no faces, anatomy, perspective, clip-art or emoji. ` +
-        colourRule + typeRule +
+        colourRule + typeRule + tapRule +
         `Decoration: ${art?.ref ? (art.ref2 ? "the two attached images (PNG) are this book's ornament — its vignette and its initial, in the current set and colours. " : "the attached image (PNG) is this book's ornament — its vignette or initial in the current set and colours. ") + "Take from them the motifs, their rhythm and density; " : ""}draw an ornament of your own in SVG in that manner — in ONE place only, thin and quiet, so it never competes with the content: woven into a line or shape of the piece itself, or one band along an edge. Different every time. ` +
         (art ? `${art.look ? `The book's ornament: ${art.look}. ` : artMotif ? `The book's ornament: ${artMotif}. ` : ""}Never copy the picture, no <img>. ` : "") +
         `Restraint: one idea, one field. The reader acts by tapping things inside the SVG field itself — no step buttons, no next/back, no separate rows of chips or words. Below the field at most three short lines: the passage line, its translation, one sentence of feedback (under ~15 words). The prompt at the top is in the reader's language only. ` + restraintRule +
@@ -401,7 +403,7 @@ Deno.serve(async (req) => {
         `For map tiles use https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x} (note {y} before {x}; attribution "Tiles © Esri"); ` +
         `never tile.openstreetmap.org or CARTO — they refuse this frame. Links open in a new tab (target="_blank"). ` +
         `It fills its frame (html and body height 100%), in a side panel about 480px wide; html and body background transparent. ` +
-        colourRule + typeRule + restraintRule + langRule +
+        colourRule + typeRule + tapRule + restraintRule + langRule +
         `Output ONLY the full HTML starting with <!doctype html>, no markdown.` +
         `\n<reader_request>${customReq}</reader_request>`;
       const sysFinal = customReq
