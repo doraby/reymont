@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.321</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.322</div>
   </div>
 </div>
 
@@ -1438,7 +1438,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.321'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.322'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -7101,7 +7101,6 @@ async function buildInteractive(action, cfi, text, prevRec, feedback, customIn) 
   setInteractiveBusy(true);
   const token = 'io-loading-' + Date.now();
   vzShow(token, `<div class="io-loading">
-      <div class="spinner"></div>
       <div class="io-title">${improving ? 'Improving the game' : custom ? 'Building your interactive' : 'Building a game'}</div>
       <div id="io-stage" class="io-stage">Reading the page…</div>
       <div class="io-bar"><i id="io-bar-fill"></i></div>
