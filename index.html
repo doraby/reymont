@@ -1297,7 +1297,7 @@
       </div>
       <div class="note">Leave empty to use the built-in AI (requires sign-in). Or use your own key from <b>platform.openai.com/api-keys</b> — then requests go directly from your browser to OpenAI.</div>
     </div>
-    <div class="settings-version" onclick="handleVersionTap()">v3.325</div>
+    <div class="settings-version" onclick="handleVersionTap()">v3.326</div>
   </div>
 </div>
 
@@ -1440,7 +1440,7 @@ function copyDbg() {
 <script>
 /* ════════════════════════ State & settings ════════════════════════ */
 function safeResize() { try { if (typeof rendition !== 'undefined' && rendition && rendition.manager) rendition.resize(); } catch (e) {} }
-const APP_VERSION = '3.325'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
+const APP_VERSION = '3.326'; // поднимать при каждом деплое — и в статичном бейдже .settings-version в HTML
 console.log('Reymont v' + APP_VERSION + ' |', navigator.userAgent);
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 document.documentElement.classList.toggle('is-touch', IS_TOUCH);
@@ -4861,10 +4861,13 @@ document.addEventListener('click', e => {
    раньше, чем событие доходит до JS. Единственный по-настоящему надёжный вариант —
    не ждать никакого события, а просто периодически спрашивать браузер о текущем
    выделении, пока открыта книга. */
+/* Safari и на Mac не доставляет события из книги (iframe без скриптов): выделение мышью не доходит до epub.js —
+   тоже опрашиваем. Мышью выделение тянется — ждём, пока оно не меняется один такт, и только тогда перевод. */
+const SAFARI_DESKTOP = !IS_TOUCH && /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent);
 let selPollTimer = null;
-let lastPolledSelText = '';
+let lastPolledSelText = '', selPollCandidate = '';
 function startSelectionPoll() {
-  if (!IS_TOUCH || selPollTimer) return;
+  if (!(IS_TOUCH || SAFARI_DESKTOP) || selPollTimer) return;
   console.log('startSelectionPoll: started');
   selPollTimer = setInterval(() => {
     if (!rendition) return;
@@ -4873,6 +4876,7 @@ function startSelectionPoll() {
         if (!contents.window) continue;
         const sel = contents.window.getSelection();
         const t = sel && !sel.isCollapsed && sel.rangeCount > 0 ? sel.toString() : '';
+        if (SAFARI_DESKTOP && t !== selPollCandidate) { selPollCandidate = t; continue; } // ещё тянут — ждём такт без изменений
         if (t && t !== lastPolledSelText) {
           lastPolledSelText = t;
           console.log('selectionPoll: detected selection —', JSON.stringify(t.slice(0, 60)));
@@ -4881,12 +4885,12 @@ function startSelectionPoll() {
         } else if (!t && lastPolledSelText) {
           // выделение сняли (тап мимо, отмена системным жестом и т.п.) — кнопка больше не актуальна
           console.log('selectionPoll: selection cleared — hiding fab');
-          lastPolledSelText = '';
+          lastPolledSelText = ''; selPollCandidate = '';
           hideSelFab();
         }
       }
     } catch (e) { console.warn('selectionPoll:', e.message); }
-  }, 600);
+  }, SAFARI_DESKTOP ? 350 : 600);
 }
 function stopSelectionPoll() {
   clearInterval(selPollTimer);
@@ -6714,7 +6718,7 @@ function insMarker(doc, attr, key, k, title, onOpen) {
    в #viewer-wrap); она открывает ту же вставку. Пересчёт — после листания, смены размера и появления вставок. */
 let insTapsTimer = null;
 // Safari и на Mac не запускает обработчики внутри книги (iframe без allow-scripts) — двойники нужны и ему
-const INS_TWINS = IS_TOUCH || (/Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent));
+const INS_TWINS = IS_TOUCH || SAFARI_DESKTOP;
 function insTapsSoon() { if (!INS_TWINS || !pageShown) return; clearTimeout(insTapsTimer); insTapsTimer = setTimeout(insTapsSync, 120); }
 function insTapsSync() {
   const host = $('viewer-wrap'), view = $('viewer');
